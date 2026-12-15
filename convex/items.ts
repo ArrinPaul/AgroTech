@@ -1,0 +1,401 @@
+import { ConvexError, v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+import type { QueryCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { ALL_ROLES, MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { enforceRateLimit } from "./lib/rateLimit";
+import { invalidateAiCache, logAudit } from "./lib/activity";
+import { itemStatusValidator as statusValidator } from "./lib/domain";
+import { applyItemQuantityChange, recordStockMovement } from "./lib/stockLedger";
+import { customFieldValuesValidator, validateItemCustomFields } from "./customFields";
+
+export async function allocatedQuantityForItem(ctx: QueryCtx, itemId: Id<"items">) {
+  const allocations = await ctx.db
+    .query("allocations")
+    .withIndex("by_item", (q) => q.eq("itemId", itemId))
+    .collect();
+  return allocations.reduce((sum, a) => sum + a.allocatedQuantity, 0);
+}
+
+function cleanName(name: string) {
+  const t = name.trim();
+  if (!t) throw new ConvexError("Item name is required");
+  if (t.length > 100) throw new ConvexError("Item name must be at most 100 characters");
+  return t;
+}
+
+async function resolveItemRefs(
+  ctx: QueryCtx,
+  organizationId: Id<"organizations">,
+  refs: {
+    categoryId?: Id<"itemCategories">;
+    parentItemId?: Id<"items">;
+    baseUnitId?: Id<"unitDefinitions">;
+    purchaseUnitId?: Id<"unitDefinitions">;
+    salesUnitId?: Id<"unitDefinitions">;
+  }
+) {
+  let categoryName: string | undefined;
+  if (refs.categoryId) {
+    const cat = await ctx.db.get(refs.categoryId);
+    if (!cat || cat.organizationId !== organizationId) {
+      throw new ConvexError("Category not found");
+    }
+    categoryName = cat.name;
+  }
+  if (refs.parentItemId) {
+    const parent = await ctx.db.get(refs.parentItemId);
+    if (!parent || parent.organizationId !== organizationId) {
+      throw new ConvexError("Parent item not found");
+    }
+  }
+  let baseUnitSymbol: string | undefined;
+  for (const [label, unitId] of [
+    ["Base unit", refs.baseUnitId],
+    ["Purchase unit", refs.purchaseUnitId],
+    ["Sales unit", refs.salesUnitId],
+  ] as const) {
+    if (!unitId) continue;
+    const unitDoc = await ctx.db.get(unitId);
+    if (!unitDoc || unitDoc.organizationId !== organizationId) {
+      throw new ConvexError(`${label} not found`);
+    }
+    if (label === "Base unit") baseUnitSymbol = unitDoc.symbol;
+  }
+  return { categoryName, baseUnitSymbol };
+}
+
+/** Create a new inventory item (Admin / Manager). */
+export const createItem = mutation({
+  args: {
+    name: v.string(),
+    quantity: v.number(),
+    status: v.optional(statusValidator),
+    sku: v.optional(v.string()),
+    barcode: v.optional(v.string()),
+    category: v.optional(v.string()),
+    categoryId: v.optional(v.id("itemCategories")),
+    parentItemId: v.optional(v.id("items")),
+    variantAttributes: v.optional(v.record(v.string(), v.string())),
+    unit: v.optional(v.string()),
+    baseUnitId: v.optional(v.id("unitDefinitions")),
+    purchaseUnitId: v.optional(v.id("unitDefinitions")),
+    salesUnitId: v.optional(v.id("unitDefinitions")),
+    unitCost: v.optional(v.number()),
+    customFields: v.optional(customFieldValuesValidator),
+    organizationId: v.id("organizations"),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
+    await enforceRateLimit(ctx, user._id, "create_crop");
+    if (!Number.isFinite(args.quantity) || args.quantity < 0) {
+      throw new ConvexError("Quantity cannot be negative");
+    }
+    if (args.unitCost !== undefined && (!Number.isFinite(args.unitCost) || args.unitCost < 0)) {
+      throw new ConvexError("Unit cost cannot be negative");
+    }
+    const name = cleanName(args.name);
+    const { categoryName, baseUnitSymbol } = await resolveItemRefs(ctx, args.organizationId, {
+      categoryId: args.categoryId,
+      parentItemId: args.parentItemId,
+      baseUnitId: args.baseUnitId,
+      purchaseUnitId: args.purchaseUnitId,
+      salesUnitId: args.salesUnitId,
+    });
+    const category = args.category?.trim() || categoryName || undefined;
+    const customFields = await validateItemCustomFields(ctx, args.organizationId, category, args.customFields);
+    const now = Date.now();
+    const itemId = await ctx.db.insert("items", {
+      name,
+      sku: args.sku?.trim() || undefined,
+      barcode: args.barcode?.trim() || undefined,
+      category,
+      categoryId: args.categoryId,
+      parentItemId: args.parentItemId,
+      variantAttributes: args.variantAttributes,
+      unit: args.unit?.trim() || baseUnitSymbol || undefined,
+      baseUnitId: args.baseUnitId,
+      purchaseUnitId: args.purchaseUnitId,
+      salesUnitId: args.salesUnitId,
+      unitCost: args.unitCost,
+      quantity: args.quantity,
+      status: args.status ?? "PLANTED",
+      customFields,
+      organizationId: args.organizationId,
+      createdAt: now,
+      updatedAt: now,
+    });
+    if (args.quantity > 0) {
+      await recordStockMovement(ctx, {
+        organizationId: args.organizationId,
+        entityType: "item",
+        entityId: itemId,
+        type: "IN",
+        delta: args.quantity,
+        balanceAfter: args.quantity,
+        reason: "Initial item quantity",
+        referenceType: "item",
+        referenceId: itemId,
+        performedBy: user._id,
+        createdAt: now,
+      });
+    }
+    await logAudit(ctx, {
+      action: "CREATE_ITEM",
+      entityType: "item",
+      entityId: itemId,
+      performedBy: user._id,
+      organizationId: args.organizationId,
+      details: { name, quantity: args.quantity },
+    });
+    await invalidateAiCache(ctx, args.organizationId);
+    return itemId;
+  },
+});
+
+/** Get item by ID. */
+export const getItem = query({
+  args: { id: v.id("items") },
+  handler: async (ctx, args) => {
+    const { doc } = await requireOrgDoc(ctx, "items", args.id, "Item");
+    return doc;
+  },
+});
+
+/** List items by organization. */
+export const listItems = query({
+  args: {
+    organizationId: v.id("organizations"),
+    status: v.optional(statusValidator),
+  },
+  handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
+    let items = await ctx.db
+      .query("items")
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .collect();
+    items = items.filter((item) => !item.deletedAt);
+    if (args.status) {
+      items = items.filter((item) => item.status === args.status);
+    }
+    return items;
+  },
+});
+
+/** Update item. Name/quantity need Admin/Manager; status-only change is open to Operators. */
+export const updateItem = mutation({
+  args: {
+    id: v.id("items"),
+    name: v.optional(v.string()),
+    quantity: v.optional(v.number()),
+    status: v.optional(statusValidator),
+    sku: v.optional(v.string()),
+    barcode: v.optional(v.string()),
+    category: v.optional(v.string()),
+    categoryId: v.optional(v.id("itemCategories")),
+    variantAttributes: v.optional(v.record(v.string(), v.string())),
+    unit: v.optional(v.string()),
+    baseUnitId: v.optional(v.id("unitDefinitions")),
+    purchaseUnitId: v.optional(v.id("unitDefinitions")),
+    salesUnitId: v.optional(v.id("unitDefinitions")),
+    unitCost: v.optional(v.number()),
+    customFields: v.optional(customFieldValuesValidator),
+  },
+  handler: async (ctx, args) => {
+    const statusOnly =
+      args.name === undefined &&
+      args.quantity === undefined &&
+      args.sku === undefined &&
+      args.barcode === undefined &&
+      args.category === undefined &&
+      args.categoryId === undefined &&
+      args.variantAttributes === undefined &&
+      args.unit === undefined &&
+      args.baseUnitId === undefined &&
+      args.purchaseUnitId === undefined &&
+      args.salesUnitId === undefined &&
+      args.unitCost === undefined &&
+      args.customFields === undefined;
+    const { doc: item, user } = await requireOrgDoc(
+      ctx, "items", args.id, "Item", statusOnly ? ALL_ROLES : MANAGE_ROLES
+    );
+
+    const { categoryName, baseUnitSymbol } = await resolveItemRefs(ctx, item.organizationId, {
+      categoryId: args.categoryId,
+      baseUnitId: args.baseUnitId,
+      purchaseUnitId: args.purchaseUnitId,
+      salesUnitId: args.salesUnitId,
+    });
+
+    const updates: {
+      name?: string;
+      status?: typeof item.status;
+      sku?: string;
+      barcode?: string;
+      category?: string;
+      categoryId?: Id<"itemCategories">;
+      variantAttributes?: Record<string, string>;
+      unit?: string;
+      baseUnitId?: Id<"unitDefinitions">;
+      purchaseUnitId?: Id<"unitDefinitions">;
+      salesUnitId?: Id<"unitDefinitions">;
+      unitCost?: number;
+      customFields?: typeof item.customFields;
+      updatedAt: number;
+    } = {
+      updatedAt: Date.now(),
+    };
+    if (args.name !== undefined) updates.name = cleanName(args.name);
+    if (args.status !== undefined) updates.status = args.status;
+    if (args.sku !== undefined) updates.sku = args.sku.trim() || undefined;
+    if (args.barcode !== undefined) updates.barcode = args.barcode.trim() || undefined;
+    if (args.categoryId !== undefined) {
+      updates.categoryId = args.categoryId;
+      if (args.category === undefined && categoryName) updates.category = categoryName;
+    }
+    if (args.category !== undefined) updates.category = args.category.trim() || undefined;
+    if (args.variantAttributes !== undefined) updates.variantAttributes = args.variantAttributes;
+    if (args.baseUnitId !== undefined) {
+      updates.baseUnitId = args.baseUnitId;
+      if (args.unit === undefined && baseUnitSymbol) updates.unit = baseUnitSymbol;
+    }
+    if (args.purchaseUnitId !== undefined) updates.purchaseUnitId = args.purchaseUnitId;
+    if (args.salesUnitId !== undefined) updates.salesUnitId = args.salesUnitId;
+    if (args.unit !== undefined) updates.unit = args.unit.trim() || undefined;
+    if (args.unitCost !== undefined) {
+      if (!Number.isFinite(args.unitCost) || args.unitCost < 0) {
+        throw new ConvexError("Unit cost cannot be negative");
+      }
+      updates.unitCost = args.unitCost;
+    }
+    if (args.customFields !== undefined || args.category !== undefined) {
+      const nextCategory = args.category !== undefined ? updates.category : item.category;
+      const nextCustomFields = args.customFields !== undefined ? args.customFields : item.customFields;
+      updates.customFields = await validateItemCustomFields(ctx, item.organizationId, nextCategory, nextCustomFields);
+    }
+    if (args.quantity !== undefined) {
+      if (!Number.isFinite(args.quantity) || args.quantity < 0) {
+        throw new ConvexError("Quantity cannot be negative");
+      }
+      const allocated = await allocatedQuantityForItem(ctx, args.id);
+      if (args.quantity < allocated) {
+        throw new ConvexError(`Quantity cannot be less than what is already allocated (${allocated})`);
+      }
+      const delta = args.quantity - item.quantity;
+      if (delta !== 0) {
+        await applyItemQuantityChange(ctx, {
+          itemId: args.id,
+          delta,
+          type: "ADJUST",
+          reason: "Item quantity updated",
+          performedBy: user._id,
+          referenceType: "item",
+          referenceId: args.id,
+          now: updates.updatedAt,
+        });
+      }
+    }
+
+    await ctx.db.patch(args.id, updates);
+    await logAudit(ctx, {
+      action: statusOnly ? "UPDATE_ITEM_STATUS" : "UPDATE_ITEM",
+      entityType: "item",
+      entityId: args.id,
+      performedBy: user._id,
+      organizationId: item.organizationId,
+      details: { name: updates.name, quantity: args.quantity, status: updates.status, previousStatus: item.status },
+    });
+    await invalidateAiCache(ctx, item.organizationId);
+    return args.id;
+  },
+});
+
+/** Update item status (any member). */
+export const updateItemStatus = mutation({
+  args: { id: v.id("items"), status: statusValidator },
+  handler: async (ctx, args) => {
+    const { doc: item, user } = await requireOrgDoc(ctx, "items", args.id, "Item");
+    await ctx.db.patch(args.id, { status: args.status, updatedAt: Date.now() });
+    await logAudit(ctx, {
+      action: "UPDATE_ITEM_STATUS",
+      entityType: "item",
+      entityId: args.id,
+      performedBy: user._id,
+      organizationId: item.organizationId,
+      details: { status: args.status, previousStatus: item.status },
+    });
+    return args.id;
+  },
+});
+
+/** Delete item (Admin / Manager). Blocked while allocations exist. */
+export const deleteItem = mutation({
+  args: { id: v.id("items") },
+  handler: async (ctx, args) => {
+    const { doc: item, user } = await requireOrgDoc(ctx, "items", args.id, "Item", MANAGE_ROLES);
+    await enforceRateLimit(ctx, user._id, "delete_crop");
+    const allocation = await ctx.db
+      .query("allocations")
+      .withIndex("by_item", (q) => q.eq("itemId", args.id))
+      .first();
+    if (allocation) {
+      throw new ConvexError(`Cannot delete "${item.name}": it still has allocations. Deallocate them first.`);
+    }
+
+    const itemResources = await ctx.db
+      .query("itemResources")
+      .withIndex("by_item", (q) => q.eq("itemId", args.id))
+      .collect();
+    for (const link of itemResources) {
+      await ctx.db.delete(link._id);
+    }
+
+    await ctx.db.delete(args.id);
+    await logAudit(ctx, {
+      action: "DELETE_ITEM",
+      entityType: "item",
+      entityId: args.id,
+      performedBy: user._id,
+      organizationId: item.organizationId,
+      details: { name: item.name },
+    });
+    await invalidateAiCache(ctx, item.organizationId);
+    return args.id;
+  },
+});
+
+/** Item status breakdown. */
+export const getItemStatusDistribution = query({
+  args: { organizationId: v.id("organizations") },
+  handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
+    const items = await ctx.db
+      .query("items")
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .collect();
+
+    const distribution: Record<string, { count: number; totalQuantity: number }> = {
+      PLANTED: { count: 0, totalQuantity: 0 },
+      GROWING: { count: 0, totalQuantity: 0 },
+      HARVESTED: { count: 0, totalQuantity: 0 },
+      STORED: { count: 0, totalQuantity: 0 },
+    };
+    for (const item of items) {
+      distribution[item.status].count++;
+      distribution[item.status].totalQuantity += item.quantity;
+    }
+    return distribution;
+  },
+});
+
+/** List variant items belonging to a parent item. */
+export const listItemVariants = query({
+  args: { parentItemId: v.id("items") },
+  handler: async (ctx, args) => {
+    await requireOrgDoc(ctx, "items", args.parentItemId, "Item");
+    return await ctx.db
+      .query("items")
+      .withIndex("by_parent_item", (q) => q.eq("parentItemId", args.parentItemId))
+      .collect();
+  },
+});

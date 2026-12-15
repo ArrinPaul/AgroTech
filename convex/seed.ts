@@ -36,17 +36,17 @@ async function seedOrganization(ctx: MutationCtx, organizationId: Id<"organizati
 
   const wh = async (name: string, location: string, totalCapacity: number) =>
     ctx.db.insert("warehouses", { ...base, name, location, totalCapacity, usedCapacity: 0 });
-  const crop = async (name: string, quantity: number, status: Doc<"crops">["status"], sku?: string, unit?: string) =>
-    ctx.db.insert("crops", { ...base, name, quantity, status, sku, unit });
+  const item = async (name: string, quantity: number, status: Doc<"items">["status"], sku?: string, unit?: string) =>
+    ctx.db.insert("items", { ...base, name, quantity, status, sku, unit });
   const res = async (name: string, type: Doc<"resources">["type"], stockQuantity: number, unit: string) =>
     ctx.db.insert("resources", { ...base, name, type, stockQuantity, unit });
-  const link = (cropId: Id<"crops">, resourceId: Id<"resources">, requiredQuantity: number) =>
-    ctx.db.insert("cropResources", { cropId, resourceId, requiredQuantity, createdAt: now });
+  const link = (itemId: Id<"items">, resourceId: Id<"resources">, requiredQuantity: number) =>
+    ctx.db.insert("itemResources", { itemId, resourceId, requiredQuantity, createdAt: now });
 
   if (industry !== "AGRICULTURE") {
     const presets: Record<string, {
       whs: [string, string, number][];
-      items: [string, number, Doc<"crops">["status"], string, string][];
+      items: [string, number, Doc<"items">["status"], string, string][];
       resources: [string, Doc<"resources">["type"], number, string][];
     }> = {
       RETAIL: {
@@ -116,7 +116,7 @@ async function seedOrganization(ctx: MutationCtx, organizationId: Id<"organizati
     };
     const cfg = presets[industry] ?? presets.GENERAL;
     const whIds = await Promise.all(cfg.whs.map(([n, l, c]) => wh(n, l, c)));
-    const itemIds = await Promise.all(cfg.items.map(([n, q, s, sku, u]) => crop(n, q, s, sku, u)));
+    const itemIds = await Promise.all(cfg.items.map(([n, q, s, sku, u]) => item(n, q, s, sku, u)));
     const resIds = await Promise.all(cfg.resources.map(([n, t, q, u]) => res(n, t, q, u)));
     await link(itemIds[0], resIds[0], 1);
     await link(itemIds[1], resIds[1], 2);
@@ -125,12 +125,12 @@ async function seedOrganization(ctx: MutationCtx, organizationId: Id<"organizati
     await ctx.db.patch(resIds[0], { stockQuantity: cfg.resources[0][2] - qty, updatedAt: now });
     await ctx.db.patch(whIds[0], { usedCapacity: qty, updatedAt: now });
     const allocId = await ctx.db.insert("allocations", {
-      cropId: itemIds[0], warehouseId: whIds[0], allocatedQuantity: qty,
+      itemId: itemIds[0], warehouseId: whIds[0], allocatedQuantity: qty,
       createdBy: user._id, organizationId, createdAt: now - 2 * DAY,
     });
     await ctx.db.insert("resourceUsageHistory", {
       resourceId: resIds[0], quantityUsed: qty, allocationId: allocId,
-      cropId: itemIds[0], organizationId, timestamp: now - 2 * DAY,
+      itemId: itemIds[0], organizationId, timestamp: now - 2 * DAY,
     });
     await logAudit(ctx, {
       action: "SEED_DATA", entityType: "system", entityId: organizationId,
@@ -149,12 +149,12 @@ async function seedOrganization(ctx: MutationCtx, organizationId: Id<"organizati
   const w3 = await wh("Eastside Grain Depot", "Highway 9 Spur", 2400);
   await wh("West Covered Yard", "West Perimeter", 850);
 
-  const wheat = await crop("Hard Red Winter Wheat", 520, "HARVESTED");
-  const rice = await crop("Jasmine Long-Grain Rice", 340, "GROWING");
-  const corn = await crop("Dent Corn (Hybrid 412)", 760, "PLANTED");
-  const soybean = await crop("Non-GMO Soybean", 240, "STORED");
-  const barley = await crop("Two-Row Malting Barley", 410, "GROWING");
-  const sunflower = await crop("High-Oleic Sunflower", 180, "PLANTED");
+  const wheat = await item("Hard Red Winter Wheat", 520, "HARVESTED");
+  const rice = await item("Jasmine Long-Grain Rice", 340, "GROWING");
+  const corn = await item("Dent Corn (Hybrid 412)", 760, "PLANTED");
+  const soybean = await item("Non-GMO Soybean", 240, "STORED");
+  const barley = await item("Two-Row Malting Barley", 410, "GROWING");
+  const sunflower = await item("High-Oleic Sunflower", 180, "PLANTED");
 
   const npk = await res("NPK 15-15-15 Granular", "FERTILIZER", 950, "kg");
   const urea = await res("Urea 46-0-0", "FERTILIZER", 820, "kg");
@@ -172,20 +172,20 @@ async function seedOrganization(ctx: MutationCtx, organizationId: Id<"organizati
   await link(sunflower, urea, 1);
 
   // Allocations, applied with full bookkeeping
-  const plan: { cropId: Id<"crops">; warehouseId: Id<"warehouses">; qty: number; daysAgo: number }[] = [
-    { cropId: wheat, warehouseId: w1, qty: 150, daysAgo: 20 },
-    { cropId: wheat, warehouseId: w1, qty: 100, daysAgo: 7 },
-    { cropId: soybean, warehouseId: w2, qty: 100, daysAgo: 3 },
-    { cropId: rice, warehouseId: w3, qty: 150, daysAgo: 1 },
+  const plan: { itemId: Id<"items">; warehouseId: Id<"warehouses">; qty: number; daysAgo: number }[] = [
+    { itemId: wheat, warehouseId: w1, qty: 150, daysAgo: 20 },
+    { itemId: wheat, warehouseId: w1, qty: 100, daysAgo: 7 },
+    { itemId: soybean, warehouseId: w2, qty: 100, daysAgo: 3 },
+    { itemId: rice, warehouseId: w3, qty: 150, daysAgo: 1 },
   ];
 
   for (const p of plan) {
     const at = now - p.daysAgo * DAY;
-    const links = await ctx.db.query("cropResources").withIndex("by_crop", (q) => q.eq("cropId", p.cropId)).collect();
+    const links = await ctx.db.query("itemResources").withIndex("by_item", (q) => q.eq("itemId", p.itemId)).collect();
     const warehouse = (await ctx.db.get(p.warehouseId))!;
     await ctx.db.patch(p.warehouseId, { usedCapacity: warehouse.usedCapacity + p.qty });
     const allocationId = await ctx.db.insert("allocations", {
-      cropId: p.cropId,
+      itemId: p.itemId,
       warehouseId: p.warehouseId,
       allocatedQuantity: p.qty,
       createdBy: user._id,
@@ -197,13 +197,13 @@ async function seedOrganization(ctx: MutationCtx, organizationId: Id<"organizati
       const used = l.requiredQuantity * p.qty;
       await ctx.db.patch(l.resourceId, { stockQuantity: r.stockQuantity - used });
       await ctx.db.insert("resourceUsageHistory", {
-        resourceId: l.resourceId, quantityUsed: used, allocationId, cropId: p.cropId, organizationId, timestamp: at,
+        resourceId: l.resourceId, quantityUsed: used, allocationId, itemId: p.itemId, organizationId, timestamp: at,
       });
     }
     await ctx.db.insert("auditLogs", {
       action: "ALLOCATION_CREATED", entityType: "allocation", entityId: allocationId,
       performedBy: user._id, organizationId,
-      details: { cropId: p.cropId, warehouseId: p.warehouseId, quantity: p.qty, sample: true },
+      details: { itemId: p.itemId, warehouseId: p.warehouseId, quantity: p.qty, sample: true },
       timestamp: at,
     });
   }

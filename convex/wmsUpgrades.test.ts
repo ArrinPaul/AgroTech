@@ -78,7 +78,7 @@ describe("WMS upgrades: purchase orders, valuation, expiry alerts, thresholds, a
     const res = await a.as.ADMIN.mutation(api.seed.seedData, { organizationId: a.orgId });
     expect(res.success).toBe(true);
 
-    const items = await a.as.OPERATOR.query(api.crops.listCrops, { organizationId: a.orgId });
+    const items = await a.as.OPERATOR.query(api.items.listItems, { organizationId: a.orgId });
     expect(items.some((i) => i.name.includes("Wireless Headphones"))).toBe(true);
   });
 });

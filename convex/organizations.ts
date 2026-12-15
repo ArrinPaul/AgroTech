@@ -8,13 +8,17 @@ import { industryValidator } from "./lib/domain";
 
 // Create a new organization (signed-in users only; caller is not moved into it)
 export const createOrganization = mutation({
-  args: { name: v.string() },
+  args: {
+    name: v.string(),
+    industry: v.optional(industryValidator),
+  },
   handler: async (ctx, args) => {
     await requireUser(ctx);
     const name = args.name.trim();
     if (!name) throw new ConvexError("Organization name is required");
     return await ctx.db.insert("organizations", {
       name,
+      industry: args.industry,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
@@ -42,6 +46,23 @@ export const listOrganizations = query({
   },
 });
 
+const customDomainConfigValidator = v.object({
+  terms: v.optional(
+    v.object({
+      item: v.optional(v.string()),
+      items: v.optional(v.string()),
+      resource: v.optional(v.string()),
+      resources: v.optional(v.string()),
+      warehouse: v.optional(v.string()),
+      warehouses: v.optional(v.string()),
+      allocation: v.optional(v.string()),
+      allocations: v.optional(v.string()),
+    })
+  ),
+  statusLabels: v.optional(v.record(v.string(), v.string())),
+  resourceTypeLabels: v.optional(v.record(v.string(), v.string())),
+});
+
 // Update organization name and/or industry profile (Admin only)
 export const updateOrganization = mutation({
   args: {
@@ -50,6 +71,15 @@ export const updateOrganization = mutation({
     industry: v.optional(industryValidator),
     capacityWarningPct: v.optional(v.number()),
     capacityCriticalPct: v.optional(v.number()),
+    valuationMethod: v.optional(
+      v.union(v.literal("FIFO"), v.literal("FEFO"), v.literal("WEIGHTED_AVG"))
+    ),
+    locale: v.optional(v.string()),
+    currency: v.optional(v.string()),
+    timezone: v.optional(v.string()),
+    notificationEmail: v.optional(v.string()),
+    emailNotificationsEnabled: v.optional(v.boolean()),
+    customDomainConfig: v.optional(customDomainConfigValidator),
   },
   handler: async (ctx, args) => {
     const me = await requireOrganization(ctx, args.id, ["ADMIN"]);
@@ -58,6 +88,13 @@ export const updateOrganization = mutation({
       industry?: typeof args.industry;
       capacityWarningPct?: number;
       capacityCriticalPct?: number;
+      valuationMethod?: typeof args.valuationMethod;
+      locale?: string;
+      currency?: string;
+      timezone?: string;
+      notificationEmail?: string;
+      emailNotificationsEnabled?: boolean;
+      customDomainConfig?: typeof args.customDomainConfig;
       updatedAt: number;
     } = {
       updatedAt: Date.now(),
@@ -82,6 +119,33 @@ export const updateOrganization = mutation({
       }
       updates.capacityCriticalPct = args.capacityCriticalPct;
     }
+    if (args.customDomainConfig !== undefined) {
+      updates.customDomainConfig = args.customDomainConfig;
+    }
+    if (args.valuationMethod !== undefined) {
+      updates.valuationMethod = args.valuationMethod;
+    }
+    if (args.locale !== undefined) {
+      const locale = args.locale.trim();
+      if (!locale) throw new ConvexError("Locale cannot be empty");
+      updates.locale = locale;
+    }
+    if (args.currency !== undefined) {
+      const currency = args.currency.trim().toUpperCase();
+      if (!/^[A-Z]{3}$/.test(currency)) throw new ConvexError("Currency must be a 3-letter ISO code");
+      updates.currency = currency;
+    }
+    if (args.timezone !== undefined) {
+      const tz = args.timezone.trim();
+      if (!tz) throw new ConvexError("Timezone cannot be empty");
+      updates.timezone = tz;
+    }
+    if (args.notificationEmail !== undefined) {
+      updates.notificationEmail = args.notificationEmail.trim() || undefined;
+    }
+    if (args.emailNotificationsEnabled !== undefined) {
+      updates.emailNotificationsEnabled = args.emailNotificationsEnabled;
+    }
     await ctx.db.patch(args.id, updates);
     await logAudit(ctx, {
       action: "UPDATE_ORGANIZATION", entityType: "organization", entityId: args.id,
@@ -91,6 +155,7 @@ export const updateOrganization = mutation({
         industry: updates.industry,
         capacityWarningPct: updates.capacityWarningPct,
         capacityCriticalPct: updates.capacityCriticalPct,
+        customDomainConfigUpdated: updates.customDomainConfig !== undefined,
       },
     });
     return args.id;

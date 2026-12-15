@@ -1,9 +1,9 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query, internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { requireOrgDoc, requireOrganization } from "./lib/auth";
-import { checkResourceAlert, checkWarehouseAlert } from "./lib/activity";
+import { MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { checkResourceAlert, checkWarehouseAlert, logAudit } from "./lib/activity";
 
 // Alerts are created automatically by allocations, deallocations and stock
 // changes (see lib/activity.ts). There is deliberately no public createAlert.
@@ -113,6 +113,7 @@ async function scan(ctx: MutationCtx, organizationId: Id<"organizations">) {
   for (const wh of warehouses) await checkWarehouseAlert(ctx, wh._id);
   for (const res of resources) await checkResourceAlert(ctx, res._id);
   await checkExpiringForOrg(ctx, organizationId);
+  await checkOverduePurchaseOrders(ctx, organizationId);
   const after = await ctx.db
     .query("alerts")
     .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
@@ -120,9 +121,23 @@ async function scan(ctx: MutationCtx, organizationId: Id<"organizations">) {
   return after.length - before.length;
 }
 
+async function getAlertRule(
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">,
+  ruleType: "LOW_STOCK" | "EXPIRY_WINDOW" | "CAPACITY" | "OVERDUE_PO"
+) {
+  return await ctx.db
+    .query("alertRules")
+    .withIndex("by_org_type", (q) => q.eq("organizationId", organizationId).eq("ruleType", ruleType))
+    .first();
+}
+
 async function checkExpiringForOrg(ctx: MutationCtx, organizationId: Id<"organizations">) {
+  const rule = await getAlertRule(ctx, organizationId, "EXPIRY_WINDOW");
+  if (rule && !rule.enabled) return;
+  const windowDays = rule ? rule.thresholdValue : 14;
   const now = Date.now();
-  const fourteenDays = 14 * 86400_000;
+  const windowMs = windowDays * 86400_000;
   const allocations = await ctx.db
     .query("allocations")
     .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
@@ -135,20 +150,29 @@ async function checkExpiringForOrg(ctx: MutationCtx, organizationId: Id<"organiz
   for (const alloc of allocations) {
     if (!alloc.expiresAt) continue;
     const isExpired = alloc.expiresAt < now;
-    const isSoon = alloc.expiresAt <= now + fourteenDays;
+    const isSoon = alloc.expiresAt <= now + windowMs;
     if (!isExpired && !isSoon) continue;
 
     const severity = isExpired ? "critical" : "warning";
+    const alertType = rule ? "EXPIRY_WARNING" : "SYSTEM_ALERT";
     const already = existing.some(
-      (a) => a.type === "SYSTEM_ALERT" && a.entityId === alloc._id && a.severity === severity && !a.dismissed
+      (a) =>
+        (a.type === "SYSTEM_ALERT" || a.type === "EXPIRY_WARNING") &&
+        a.entityId === alloc._id &&
+        a.severity === severity &&
+        !a.dismissed
     );
     if (already) continue;
 
-    const crop = await ctx.db.get(alloc.cropId);
+    const crop = alloc.itemId
+      ? await ctx.db.get(alloc.itemId)
+      : alloc.cropId
+        ? await ctx.db.get(alloc.cropId)
+        : null;
     const label = alloc.batchNumber ? `${crop?.name ?? "Item"} (${alloc.batchNumber})` : crop?.name ?? "Batch";
     await ctx.db.insert("alerts", {
       organizationId,
-      type: "SYSTEM_ALERT",
+      type: alertType,
       title: isExpired ? `Expired Batch: ${label}` : `Expiring Soon: ${label}`,
       message: isExpired
         ? `${label} (${alloc.allocatedQuantity} units) expired on ${new Date(alloc.expiresAt).toLocaleDateString()}.`
@@ -162,6 +186,106 @@ async function checkExpiringForOrg(ctx: MutationCtx, organizationId: Id<"organiz
     });
   }
 }
+
+async function checkOverduePurchaseOrders(ctx: MutationCtx, organizationId: Id<"organizations">) {
+  const rule = await getAlertRule(ctx, organizationId, "OVERDUE_PO");
+  if (rule && !rule.enabled) return;
+  const overdueDays = rule ? rule.thresholdValue : 7;
+  const cutoff = Date.now() - overdueDays * 86400_000;
+
+  const pos = await ctx.db
+    .query("purchaseOrders")
+    .withIndex("by_status", (q) => q.eq("organizationId", organizationId).eq("status", "ORDERED"))
+    .collect();
+  if (pos.length === 0) return;
+
+  const existing = await ctx.db
+    .query("alerts")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .collect();
+
+  const now = Date.now();
+  for (const po of pos) {
+    if (po.createdAt > cutoff) continue;
+    const already = existing.some(
+      (a) => a.type === "OVERDUE_PO" && a.entityId === po._id && !a.dismissed
+    );
+    if (already) continue;
+    const resource = await ctx.db.get(po.resourceId);
+    await ctx.db.insert("alerts", {
+      organizationId,
+      type: "OVERDUE_PO",
+      title: `Overdue Purchase Order: ${resource?.name ?? "Supply"}`,
+      message: `Purchase order for ${po.quantity} units of ${resource?.name ?? "supply"} has been open for over ${overdueDays} days.`,
+      severity: "warning",
+      entityType: "purchaseOrder",
+      entityId: po._id,
+      read: false,
+      dismissed: false,
+      createdAt: now,
+    });
+  }
+}
+
+export const listAlertRules = query({
+  args: { organizationId: v.id("organizations") },
+  handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
+    return await ctx.db
+      .query("alertRules")
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .collect();
+  },
+});
+
+export const upsertAlertRule = mutation({
+  args: {
+    organizationId: v.id("organizations"),
+    ruleType: v.union(
+      v.literal("LOW_STOCK"),
+      v.literal("EXPIRY_WINDOW"),
+      v.literal("CAPACITY"),
+      v.literal("OVERDUE_PO")
+    ),
+    enabled: v.boolean(),
+    thresholdValue: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
+    if (!Number.isFinite(args.thresholdValue) || args.thresholdValue <= 0) {
+      throw new ConvexError("Threshold value must be greater than 0");
+    }
+    const existing = await getAlertRule(ctx, args.organizationId, args.ruleType);
+    const now = Date.now();
+    let id: Id<"alertRules">;
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        enabled: args.enabled,
+        thresholdValue: args.thresholdValue,
+        updatedAt: now,
+      });
+      id = existing._id;
+    } else {
+      id = await ctx.db.insert("alertRules", {
+        organizationId: args.organizationId,
+        ruleType: args.ruleType,
+        enabled: args.enabled,
+        thresholdValue: args.thresholdValue,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    await logAudit(ctx, {
+      action: "UPSERT_ALERT_RULE",
+      entityType: "alertRule",
+      entityId: id,
+      performedBy: user._id,
+      organizationId: args.organizationId,
+      details: { ruleType: args.ruleType, enabled: args.enabled, thresholdValue: args.thresholdValue },
+    });
+    return id;
+  },
+});
 
 // Re-check every warehouse and resource now (button in the notification panel)
 export const scanAlerts = mutation({

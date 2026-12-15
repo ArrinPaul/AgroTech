@@ -117,4 +117,32 @@ describe("allocations.deallocate", () => {
     expect(rest.history).toHaveLength(0);
     expect(rest.audit.some((l) => l.action === "ALLOCATION_DELETED" && l.entityId === allocationId)).toBe(true);
   });
+
+  it("enforces bin capacity when allocating to a storage bin", async () => {
+    const { a, warehouseId, cropId } = await setup();
+    const binId = await a.as.MANAGER.mutation(api.storageBins.createBin, {
+      warehouseId,
+      code: "B-101",
+      capacity: 60,
+    });
+
+    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+      cropId,
+      warehouseId,
+      binId,
+      quantity: 40,
+      organizationId: a.orgId,
+    });
+
+    await expectConvexError(
+      a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+        cropId,
+        warehouseId,
+        binId,
+        quantity: 25,
+        organizationId: a.orgId,
+      }),
+      /Insufficient capacity in bin B-101/
+    );
+  });
 });

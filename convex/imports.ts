@@ -3,7 +3,9 @@ import { mutation } from "./_generated/server";
 import { MANAGE_ROLES, requireOrganization } from "./lib/auth";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { recordStockMovement } from "./lib/stockLedger";
 import { itemStatusValidator, resourceTypeValidator } from "./lib/domain";
+import { customFieldValuesValidator, validateItemCustomFields } from "./customFields";
 
 const MAX_IMPORT_ROWS = 200;
 
@@ -86,6 +88,7 @@ export const bulkImportItems = mutation({
         sku: v.optional(v.string()),
         category: v.optional(v.string()),
         unit: v.optional(v.string()),
+        customFields: v.optional(customFieldValuesValidator),
       })
     ),
   },
@@ -113,24 +116,56 @@ export const bulkImportItems = mutation({
         errors.push({ row: i + 1, message: "Quantity cannot be negative" });
         continue;
       }
-      await ctx.db.insert("crops", {
+      const category = row.category?.trim() || undefined;
+      let validatedCustomFields;
+      try {
+        validatedCustomFields = await validateItemCustomFields(
+          ctx,
+          args.organizationId,
+          category,
+          row.customFields
+        );
+      } catch (err) {
+        errors.push({
+          row: i + 1,
+          message: err instanceof ConvexError ? String(err.data) : "Invalid custom field value",
+        });
+        continue;
+      }
+      const itemId = await ctx.db.insert("items", {
         name,
         quantity: row.quantity,
         status: row.status ?? "PLANTED",
         sku: row.sku?.trim() || undefined,
-        category: row.category?.trim() || undefined,
+        category,
         unit: row.unit?.trim() || undefined,
+        customFields: validatedCustomFields,
         organizationId: args.organizationId,
         createdAt: now,
         updatedAt: now,
       });
+      if (row.quantity > 0) {
+        await recordStockMovement(ctx, {
+          organizationId: args.organizationId,
+          entityType: "item",
+          entityId: itemId,
+          type: "IN",
+          delta: row.quantity,
+          balanceAfter: row.quantity,
+          reason: "Bulk CSV import",
+          referenceType: "item",
+          referenceId: itemId,
+          performedBy: user._id,
+          createdAt: now,
+        });
+      }
       imported++;
     }
 
     if (imported > 0) {
       await logAudit(ctx, {
         action: "BULK_IMPORT_ITEMS",
-        entityType: "crop",
+        entityType: "item",
         entityId: args.organizationId,
         performedBy: user._id,
         organizationId: args.organizationId,
@@ -188,6 +223,21 @@ export const bulkImportResources = mutation({
         createdAt: now,
         updatedAt: now,
       });
+      if (row.stockQuantity > 0) {
+        await recordStockMovement(ctx, {
+          organizationId: args.organizationId,
+          entityType: "resource",
+          entityId: resourceId,
+          type: "IN",
+          delta: row.stockQuantity,
+          balanceAfter: row.stockQuantity,
+          reason: "Bulk CSV import",
+          referenceType: "resource",
+          referenceId: resourceId,
+          performedBy: user._id,
+          createdAt: now,
+        });
+      }
       await checkResourceAlert(ctx, resourceId);
       imported++;
     }

@@ -1,5 +1,7 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, internalMutation } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
 import { MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
@@ -61,10 +63,11 @@ export const listWarehouses = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     await requireOrganization(ctx, args.organizationId);
-    return await ctx.db
+    const warehouses = await ctx.db
       .query("warehouses")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
+    return warehouses.filter((w) => !w.deletedAt);
   },
 });
 
@@ -161,5 +164,84 @@ export const getOrganizationWarehouseUtilization = query({
       totalCapacity: warehouse.totalCapacity,
       utilization: warehouse.totalCapacity > 0 ? (warehouse.usedCapacity / warehouse.totalCapacity) * 100 : 0,
     }));
+  },
+});
+
+async function reconcileSingleWarehouse(
+  ctx: MutationCtx,
+  warehouse: Doc<"warehouses">,
+  now: number,
+  performedBy?: Id<"users">
+) {
+  const allocations = await ctx.db
+    .query("allocations")
+    .withIndex("by_warehouse", (q) => q.eq("warehouseId", warehouse._id))
+    .collect();
+  const actualUsed = allocations.reduce((sum, a) => sum + a.allocatedQuantity, 0);
+  const corrected = actualUsed !== warehouse.usedCapacity;
+  if (corrected) {
+    await ctx.db.patch(warehouse._id, {
+      usedCapacity: actualUsed,
+      updatedAt: now,
+    });
+    if (performedBy) {
+      await logAudit(ctx, {
+        action: "RECONCILE_WAREHOUSE_CAPACITY",
+        entityType: "warehouse",
+        entityId: warehouse._id,
+        performedBy,
+        organizationId: warehouse.organizationId,
+        details: { previousUsed: warehouse.usedCapacity, reconciledUsed: actualUsed },
+      });
+    }
+  }
+  return {
+    warehouseId: warehouse._id,
+    previousUsed: warehouse.usedCapacity,
+    reconciledUsed: actualUsed,
+    corrected,
+  };
+}
+
+/** Reconcile stored warehouse usedCapacity against actual allocations for an org (Admin only). */
+export const reconcileOrgCapacity = mutation({
+  args: { organizationId: v.id("organizations") },
+  handler: async (ctx, args) => {
+    const user = await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
+    const warehouses = await ctx.db
+      .query("warehouses")
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .collect();
+    const now = Date.now();
+    const results = [];
+    for (const wh of warehouses) {
+      results.push(await reconcileSingleWarehouse(ctx, wh, now, user._id));
+    }
+    if (results.some((r) => r.corrected)) {
+      await invalidateAiCache(ctx, args.organizationId);
+    }
+    return results;
+  },
+});
+
+/** Scheduled internal job to reconcile warehouse usedCapacity across all organizations. */
+export const reconcileWarehouseCapacity = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const warehouses = await ctx.db.query("warehouses").collect();
+    const now = Date.now();
+    let corrected = 0;
+    const touchedOrgs = new Set<Id<"organizations">>();
+    for (const wh of warehouses) {
+      const res = await reconcileSingleWarehouse(ctx, wh, now);
+      if (res.corrected) {
+        corrected++;
+        touchedOrgs.add(wh.organizationId);
+      }
+    }
+    for (const orgId of touchedOrgs) {
+      await invalidateAiCache(ctx, orgId);
+    }
+    return { checked: warehouses.length, corrected };
   },
 });

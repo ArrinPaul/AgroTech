@@ -5,6 +5,7 @@ import type { Id } from "./_generated/dataModel";
 import { ALL_ROLES, MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { invalidateAiCache, logAudit } from "./lib/activity";
+import { applyCropQuantityChange, recordStockMovement } from "./lib/stockLedger";
 import { itemStatusValidator as statusValidator } from "./lib/domain";
 
 export async function allocatedQuantityForCrop(ctx: QueryCtx, cropId: Id<"crops">) {
@@ -45,6 +46,7 @@ export const createCrop = mutation({
       throw new ConvexError("Unit cost cannot be negative");
     }
     const name = cleanName(args.name);
+    const now = Date.now();
     const cropId = await ctx.db.insert("crops", {
       name,
       sku: args.sku?.trim() || undefined,
@@ -55,9 +57,24 @@ export const createCrop = mutation({
       quantity: args.quantity,
       status: args.status ?? "PLANTED",
       organizationId: args.organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
+      createdAt: now,
+      updatedAt: now,
     });
+    if (args.quantity > 0) {
+      await recordStockMovement(ctx, {
+        organizationId: args.organizationId,
+        entityType: "crop",
+        entityId: cropId,
+        type: "IN",
+        delta: args.quantity,
+        balanceAfter: args.quantity,
+        reason: "Initial item quantity",
+        referenceType: "crop",
+        referenceId: cropId,
+        performedBy: user._id,
+        createdAt: now,
+      });
+    }
     await logAudit(ctx, {
       action: "CREATE_CROP", entityType: "crop", entityId: cropId,
       performedBy: user._id, organizationId: args.organizationId, details: { name, quantity: args.quantity },
@@ -154,7 +171,19 @@ export const updateCrop = mutation({
       if (args.quantity < allocated) {
         throw new ConvexError(`Quantity cannot be less than what is already allocated (${allocated})`);
       }
-      updates.quantity = args.quantity;
+      const delta = args.quantity - crop.quantity;
+      if (delta !== 0) {
+        await applyCropQuantityChange(ctx, {
+          cropId: args.id,
+          delta,
+          type: "ADJUST",
+          reason: "Item quantity updated",
+          performedBy: user._id,
+          referenceType: "crop",
+          referenceId: args.id,
+          now: updates.updatedAt,
+        });
+      }
     }
 
     await ctx.db.patch(args.id, updates);

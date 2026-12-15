@@ -118,4 +118,51 @@ describe("transfers", () => {
       })
     );
   });
+
+  it("enforces destination bin capacity on transfer creation and receipt", async () => {
+    const { t, a } = await seedWorld();
+    const fromId = await insertWarehouse(t, a.orgId, { name: "Source", totalCapacity: 500 });
+    const toId = await insertWarehouse(t, a.orgId, { name: "Dest", totalCapacity: 500 });
+    const cropId = await insertCrop(t, a.orgId, { name: "Valves", quantity: 200 });
+    const toBinId = await a.as.MANAGER.mutation(api.storageBins.createBin, {
+      warehouseId: toId,
+      code: "Z-01",
+      capacity: 50,
+    });
+
+    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+      cropId,
+      warehouseId: fromId,
+      quantity: 120,
+      organizationId: a.orgId,
+    });
+
+    await expectConvexError(
+      a.as.OPERATOR.mutation(api.transfers.createTransfer, {
+        cropId,
+        fromWarehouseId: fromId,
+        toWarehouseId: toId,
+        toBinId,
+        quantity: 60,
+        organizationId: a.orgId,
+      }),
+      /Insufficient capacity in bin Z-01/
+    );
+
+    const transferId = await a.as.OPERATOR.mutation(api.transfers.createTransfer, {
+      cropId,
+      fromWarehouseId: fromId,
+      toWarehouseId: toId,
+      toBinId,
+      quantity: 40,
+      organizationId: a.orgId,
+    });
+    await a.as.OPERATOR.mutation(api.transfers.receiveTransfer, { id: transferId });
+
+    const destAllocations = await a.as.OPERATOR.query(api.allocations.getAllocationsForWarehouse, {
+      warehouseId: toId,
+    });
+    expect(destAllocations).toHaveLength(1);
+    expect(destAllocations[0].binId).toBe(toBinId);
+  });
 });

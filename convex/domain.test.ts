@@ -111,4 +111,29 @@ describe("universal domain & industry profiles", () => {
     expect(fc.crops[0].name).toBe("USB-C Hub Pro");
     expect(fc.crops[0].projections.length).toBe(6);
   });
+
+  it("supports creating org with industry and saving customDomainConfig overrides", async () => {
+    const { t, a } = await seedWorld();
+    const newOrgId = await a.as.ADMIN.mutation(api.organizations.createOrganization, {
+      name: "Cold Co",
+      industry: "COLD_CHAIN",
+    });
+    const created = await t.run(async (ctx) => ctx.db.get(newOrgId));
+    expect(created?.industry).toBe("COLD_CHAIN");
+
+    await a.as.ADMIN.mutation(api.organizations.updateOrganization, {
+      id: a.orgId,
+      locale: "hi",
+      currency: "INR",
+      timezone: "Asia/Kolkata",
+      customDomainConfig: {
+        terms: { item: "Pallet", items: "Pallets" },
+      },
+    });
+    const updated = await a.as.OPERATOR.query(api.organizations.getOrganization, { id: a.orgId });
+    expect(updated?.customDomainConfig?.terms?.item).toBe("Pallet");
+    expect(updated?.locale).toBe("hi");
+    expect(updated?.currency).toBe("INR");
+    expect(updated?.timezone).toBe("Asia/Kolkata");
+  });
 });

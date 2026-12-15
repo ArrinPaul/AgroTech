@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { ALL_ROLES, MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { LOW_STOCK_THRESHOLD, checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { applyResourceStockChange, recordStockMovement } from "./lib/stockLedger";
 import { resourceTypeValidator as typeValidator } from "./lib/domain";
 
 function cleanName(name: string) {
@@ -50,6 +51,7 @@ export const createResource = mutation({
       }
     }
     const name = cleanName(args.name);
+    const now = Date.now();
     const resourceId = await ctx.db.insert("resources", {
       name,
       type: args.type,
@@ -61,9 +63,24 @@ export const createResource = mutation({
       reorderQuantity: args.reorderQuantity,
       supplierId: args.supplierId,
       organizationId: args.organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
+      createdAt: now,
+      updatedAt: now,
     });
+    if (args.stockQuantity > 0) {
+      await recordStockMovement(ctx, {
+        organizationId: args.organizationId,
+        entityType: "resource",
+        entityId: resourceId,
+        type: "IN",
+        delta: args.stockQuantity,
+        balanceAfter: args.stockQuantity,
+        reason: "Initial resource stock",
+        referenceType: "resource",
+        referenceId: resourceId,
+        performedBy: user._id,
+        createdAt: now,
+      });
+    }
     await logAudit(ctx, {
       action: "CREATE_RESOURCE", entityType: "resource", entityId: resourceId,
       performedBy: user._id, organizationId: args.organizationId,
@@ -189,12 +206,15 @@ export const adjustStock = mutation({
     if (!Number.isFinite(args.delta) || args.delta === 0) {
       throw new ConvexError("Adjustment must be a non-zero number");
     }
-    const newStock = resource.stockQuantity + args.delta;
-    if (newStock < 0) {
-      throw new ConvexError(`Insufficient stock: only ${resource.stockQuantity} available`);
-    }
-
-    await ctx.db.patch(args.id, { stockQuantity: newStock, updatedAt: Date.now() });
+    const newStock = await applyResourceStockChange(ctx, {
+      resourceId: args.id,
+      delta: args.delta,
+      type: "ADJUST",
+      reason: args.delta > 0 ? "Manual restock" : "Manual stock deduction",
+      performedBy: user._id,
+      referenceType: "resource",
+      referenceId: args.id,
+    });
     await logAudit(ctx, {
       action: args.delta > 0 ? "RESTOCK_RESOURCE" : "DEDUCT_RESOURCE", entityType: "resource", entityId: args.id,
       performedBy: user._id, organizationId: resource.organizationId,
@@ -212,12 +232,18 @@ export const deleteResource = mutation({
   handler: async (ctx, args) => {
     const { doc: resource, user } = await requireOrgDoc(ctx, "resources", args.id, "Resource", MANAGE_ROLES);
     await enforceRateLimit(ctx, user._id, "delete_resource");
-    const link = await ctx.db
-      .query("cropResources")
+    const itemLink = await ctx.db
+      .query("itemResources")
       .withIndex("by_resource", (q) => q.eq("resourceId", args.id))
       .first();
-    if (link) {
-      throw new ConvexError(`Cannot delete "${resource.name}": it is linked to crops. Unlink it first.`);
+    const cropLink = itemLink
+      ? null
+      : await ctx.db
+          .query("cropResources")
+          .withIndex("by_resource", (q) => q.eq("resourceId", args.id))
+          .first();
+    if (itemLink || cropLink) {
+      throw new ConvexError(`Cannot delete "${resource.name}": it is linked to items. Unlink it first.`);
     }
 
     await ctx.db.delete(args.id);
@@ -357,7 +383,140 @@ export const getResourceStockSummary = query({
   },
 });
 
-// List all crop-resource links for an organization
+// List all item-resource links for an organization
+export const listItemResources = query({
+  args: { organizationId: v.id("organizations") },
+  handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
+    const items = await ctx.db
+      .query("items")
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .collect();
+    const perItem = await Promise.all(
+      items.map((item) =>
+        ctx.db.query("itemResources").withIndex("by_item", (q) => q.eq("itemId", item._id)).collect()
+      )
+    );
+    return perItem.flat();
+  },
+});
+
+// Link resource to item (Admin / Manager). Re-linking updates the quantity.
+export const linkResourceToItem = mutation({
+  args: {
+    itemId: v.id("items"),
+    resourceId: v.id("resources"),
+    requiredQuantity: v.number(),
+  },
+  handler: async (ctx, args) => {
+    if (!Number.isFinite(args.requiredQuantity) || args.requiredQuantity <= 0) {
+      throw new ConvexError("Required quantity must be greater than 0");
+    }
+    const { doc: item, user } = await requireOrgDoc(ctx, "items", args.itemId, "Item", MANAGE_ROLES);
+    const resource = await ctx.db.get(args.resourceId);
+    if (!resource || resource.organizationId !== item.organizationId) {
+      throw new ConvexError("Resource not found");
+    }
+
+    const existing = await ctx.db
+      .query("itemResources")
+      .withIndex("by_item", (q) => q.eq("itemId", args.itemId))
+      .collect();
+    const alreadyLinked = existing.find((link) => link.resourceId === args.resourceId);
+
+    let linkId = alreadyLinked?._id;
+    if (alreadyLinked) {
+      await ctx.db.patch(alreadyLinked._id, { requiredQuantity: args.requiredQuantity });
+    } else {
+      linkId = await ctx.db.insert("itemResources", {
+        itemId: args.itemId,
+        resourceId: args.resourceId,
+        requiredQuantity: args.requiredQuantity,
+        createdAt: Date.now(),
+      });
+    }
+    await logAudit(ctx, {
+      action: "LINK_RESOURCE",
+      entityType: "item",
+      entityId: args.itemId,
+      performedBy: user._id,
+      organizationId: item.organizationId,
+      details: { item: item.name, resource: resource.name, requiredQuantity: args.requiredQuantity },
+    });
+    await invalidateAiCache(ctx, item.organizationId);
+    return linkId!;
+  },
+});
+
+// Unlink resource from item (Admin / Manager)
+export const unlinkResourceFromItem = mutation({
+  args: {
+    itemId: v.id("items"),
+    resourceId: v.id("resources"),
+  },
+  handler: async (ctx, args) => {
+    const { doc: item, user } = await requireOrgDoc(ctx, "items", args.itemId, "Item", MANAGE_ROLES);
+    const links = await ctx.db
+      .query("itemResources")
+      .withIndex("by_item", (q) => q.eq("itemId", args.itemId))
+      .collect();
+    const link = links.find((l) => l.resourceId === args.resourceId);
+    if (link) {
+      await ctx.db.delete(link._id);
+      const resource = await ctx.db.get(args.resourceId);
+      await logAudit(ctx, {
+        action: "UNLINK_RESOURCE",
+        entityType: "item",
+        entityId: args.itemId,
+        performedBy: user._id,
+        organizationId: item.organizationId,
+        details: { item: item.name, resource: resource?.name },
+      });
+      await invalidateAiCache(ctx, item.organizationId);
+    }
+    return args.itemId;
+  },
+});
+
+// Get resources for an item
+export const getResourcesForItem = query({
+  args: { itemId: v.id("items") },
+  handler: async (ctx, args) => {
+    await requireOrgDoc(ctx, "items", args.itemId, "Item");
+    const links = await ctx.db
+      .query("itemResources")
+      .withIndex("by_item", (q) => q.eq("itemId", args.itemId))
+      .collect();
+    return await Promise.all(
+      links.map(async (link) => ({
+        ...(await ctx.db.get(link.resourceId)),
+        requiredQuantity: link.requiredQuantity,
+        linkId: link._id,
+      }))
+    );
+  },
+});
+
+// Get items using a resource
+export const getItemsForResource = query({
+  args: { resourceId: v.id("resources") },
+  handler: async (ctx, args) => {
+    await requireOrgDoc(ctx, "resources", args.resourceId, "Resource");
+    const links = await ctx.db
+      .query("itemResources")
+      .withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId))
+      .collect();
+    return await Promise.all(
+      links.map(async (link) => ({
+        ...(await ctx.db.get(link.itemId)),
+        requiredQuantity: link.requiredQuantity,
+        linkId: link._id,
+      }))
+    );
+  },
+});
+
+// List all crop-resource links for an organization (compat)
 export const listCropResources = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
