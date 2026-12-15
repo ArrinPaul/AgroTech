@@ -1,0 +1,588 @@
+import { useState, useMemo, useId } from "react";
+import { ShoppingCart, Plus, Trash2, ClipboardCheck, PackageCheck, Truck, XCircle, Printer } from "lucide-react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { useData } from "../contexts/DataContext";
+import { useOrganization } from "../contexts/OrganizationContext";
+import { usePermissions } from "../hooks/usePermissions";
+import { useToast } from "../components/Toast";
+import { getFriendlyErrorMessage } from "../utils/errors";
+import Modal from "../components/Modal";
+import SearchBar from "../components/SearchBar";
+import EmptyState from "../components/EmptyState";
+import { SkeletonTable } from "../components/Skeleton";
+import { PageHeader, Button, KPI } from "../components/ui";
+import { getDomainConfig } from "../config/domain";
+
+type SalesOrderStatus = "DRAFT" | "RESERVED" | "PICKED" | "SHIPPED" | "CANCELLED";
+
+const SO_STATUS_META: Record<SalesOrderStatus, { label: string; badgeClass: string }> = {
+  DRAFT: { label: "Draft", badgeClass: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30" },
+  RESERVED: { label: "Reserved", badgeClass: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30" },
+  PICKED: { label: "Picked", badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+  SHIPPED: { label: "Shipped", badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+  CANCELLED: { label: "Cancelled", badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
+};
+
+interface OrderLineDraft {
+  itemId: string;
+  warehouseId: string;
+  binId: string;
+  lotId: string;
+  quantity: string;
+}
+
+export default function SalesOrdersPage() {
+  const { crops, warehouses, isLoading } = useData();
+  const { currentOrgId, selectedOrganization } = useOrganization();
+  const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
+  const { canManage } = usePermissions();
+  const { addToast } = useToast();
+  const uid = useId();
+
+  const orders = useQuery(
+    api.salesOrders.listSalesOrders,
+    currentOrgId ? { organizationId: currentOrgId } : "skip"
+  );
+  const bins = useQuery(
+    api.storageBins.listBins,
+    currentOrgId ? { organizationId: currentOrgId } : "skip"
+  );
+  const lots = useQuery(
+    api.lots.listLots,
+    currentOrgId ? { organizationId: currentOrgId } : "skip"
+  );
+
+  const createSalesOrder = useMutation(api.salesOrders.createSalesOrder);
+  const reserveSalesOrder = useMutation(api.salesOrders.reserveSalesOrder);
+  const pickSalesOrder = useMutation(api.salesOrders.pickSalesOrder);
+  const shipSalesOrder = useMutation(api.salesOrders.shipSalesOrder);
+  const cancelSalesOrder = useMutation(api.salesOrders.cancelSalesOrder);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<SalesOrderStatus | "ALL">("ALL");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [pickListOrderId, setPickListOrderId] = useState<Id<"salesOrders"> | null>(null);
+
+  const pickList = useQuery(
+    api.salesOrders.getPickList,
+    pickListOrderId ? { id: pickListOrderId } : "skip"
+  );
+  const pickListOrder = useMemo(
+    () => orders?.find((o) => o._id === pickListOrderId) ?? null,
+    [orders, pickListOrderId]
+  );
+
+  // Create form state
+  const [orderNumber, setOrderNumber] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [notes, setNotes] = useState("");
+  const [lines, setLines] = useState<OrderLineDraft[]>([
+    { itemId: "", warehouseId: "", binId: "", lotId: "", quantity: "1" },
+  ]);
+  const [creating, setCreating] = useState(false);
+
+  const filteredOrders = useMemo(() => {
+    const list = orders ?? [];
+    const q = searchQuery.trim().toLowerCase();
+    return list.filter((o) => {
+      if (statusFilter !== "ALL" && o.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        o.orderNumber.toLowerCase().includes(q) ||
+        o.customerName.toLowerCase().includes(q) ||
+        o.lines.some((l) => l.itemName.toLowerCase().includes(q))
+      );
+    });
+  }, [orders, searchQuery, statusFilter]);
+
+  const counts = useMemo(() => {
+    const list = orders ?? [];
+    return {
+      total: list.length,
+      draft: list.filter((o) => o.status === "DRAFT").length,
+      active: list.filter((o) => o.status === "RESERVED" || o.status === "PICKED").length,
+      shipped: list.filter((o) => o.status === "SHIPPED").length,
+    };
+  }, [orders]);
+
+  async function handleCreateOrder(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentOrgId || !orderNumber.trim() || !customerName.trim()) return;
+
+    const parsedLines: Array<{
+      itemId: Id<"items">;
+      warehouseId: Id<"warehouses">;
+      binId?: Id<"storageBins">;
+      lotId?: Id<"lots">;
+      quantity: number;
+    }> = [];
+
+    for (const l of lines) {
+      if (!l.itemId || !l.warehouseId) {
+        addToast(`Select an ${domain.terms.item.toLowerCase()} and ${domain.terms.warehouse.toLowerCase()} for each line`, "error");
+        return;
+      }
+      const qty = Number(l.quantity);
+      if (!Number.isFinite(qty) || qty <= 0) {
+        addToast("Line quantity must be greater than 0", "error");
+        return;
+      }
+      parsedLines.push({
+        itemId: l.itemId as Id<"items">,
+        warehouseId: l.warehouseId as Id<"warehouses">,
+        binId: l.binId ? (l.binId as Id<"storageBins">) : undefined,
+        lotId: l.lotId ? (l.lotId as Id<"lots">) : undefined,
+        quantity: qty,
+      });
+    }
+
+    setCreating(true);
+    try {
+      await createSalesOrder({
+        organizationId: currentOrgId,
+        orderNumber: orderNumber.trim(),
+        customerName: customerName.trim(),
+        customerEmail: customerEmail.trim() || undefined,
+        notes: notes.trim() || undefined,
+        lines: parsedLines,
+      });
+      addToast(`Sales order ${orderNumber.trim()} created`, "success");
+      setCreateOpen(false);
+      setOrderNumber("");
+      setCustomerName("");
+      setCustomerEmail("");
+      setNotes("");
+      setLines([{ itemId: "", warehouseId: "", binId: "", lotId: "", quantity: "1" }]);
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function runOrderAction(
+    label: string,
+    fn: () => Promise<unknown>
+  ) {
+    try {
+      await fn();
+      addToast(label, "success");
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Sales Orders & Pick Lists"
+        description={`Reserve, pick, and ship outbound ${domain.terms.items.toLowerCase()} from ${domain.terms.warehouses.toLowerCase()}`}
+        actions={
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus size={15} /> New Sales Order
+          </Button>
+        }
+      />
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <KPI label="Total Orders" value={counts.total} icon={<ShoppingCart size={18} />} />
+        <KPI label="Draft" value={counts.draft} icon={<ClipboardCheck size={18} />} />
+        <KPI label="Reserved / Picked" value={counts.active} icon={<PackageCheck size={18} />} />
+        <KPI label="Shipped" value={counts.shipped} icon={<Truck size={18} />} />
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SearchBar
+          value={searchQuery}
+          onSearch={setSearchQuery}
+          placeholder={`Search order #, customer, or ${domain.terms.item.toLowerCase()}...`}
+        />
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(["ALL", "DRAFT", "RESERVED", "PICKED", "SHIPPED", "CANCELLED"] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                statusFilter === st
+                  ? "bg-[var(--accent)] text-white"
+                  : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+              }`}
+            >
+              {st === "ALL" ? "All" : SO_STATUS_META[st].label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Orders Table */}
+      {isLoading || orders === undefined ? (
+        <SkeletonTable rows={5} cols={6} />
+      ) : filteredOrders.length === 0 ? (
+        <EmptyState
+          icon={<ShoppingCart size={36} />}
+          title="No sales orders found"
+          description={searchQuery || statusFilter !== "ALL" ? "Try clearing your search or status filter." : "Create your first sales order to reserve stock and generate a pick list."}
+          action={
+            !searchQuery && statusFilter === "ALL" ? (
+              <Button onClick={() => setCreateOpen(true)}>
+                <Plus size={14} /> New Sales Order
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="card overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <th className="py-3 px-4">Order #</th>
+                <th className="py-3 px-4">Customer</th>
+                <th className="py-3 px-4">Lines</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Created</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)] text-sm">
+              {filteredOrders.map((order) => {
+                const meta = SO_STATUS_META[order.status];
+                const totalUnits = order.lines.reduce((s, l) => s + l.quantity, 0);
+                return (
+                  <tr key={order._id} className="hover:bg-[var(--bg-hover)]/50">
+                    <td className="py-3 px-4 font-mono text-xs font-semibold text-[var(--text-primary)]">
+                      {order.orderNumber}
+                    </td>
+                    <td className="py-3 px-4 text-xs">
+                      <p className="font-medium text-[var(--text-primary)]">{order.customerName}</p>
+                      {order.customerEmail && (
+                        <p className="text-[11px] text-[var(--text-muted)]">{order.customerEmail}</p>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-xs text-[var(--text-secondary)]">
+                      <span>{order.lines.length} line{order.lines.length === 1 ? "" : "s"} · {totalUnits.toLocaleString()} units</span>
+                      <p className="text-[11px] text-[var(--text-muted)] truncate max-w-[240px]">
+                        {order.lines.map((l) => `${l.itemName} (${l.quantity})`).join(", ")}
+                      </p>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded border ${meta.badgeClass}`}>
+                        {meta.label}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-xs text-[var(--text-muted)]">
+                      {new Date(order.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => setPickListOrderId(order._id)}
+                        >
+                          Pick List
+                        </Button>
+                        {order.status === "DRAFT" && (
+                          <Button
+                            type="button"
+                            onClick={() => runOrderAction(`Order ${order.orderNumber} reserved`, () => reserveSalesOrder({ id: order._id }))}
+                          >
+                            Reserve
+                          </Button>
+                        )}
+                        {order.status === "RESERVED" && (
+                          <Button
+                            type="button"
+                            onClick={() => runOrderAction(`Order ${order.orderNumber} picked`, () => pickSalesOrder({ id: order._id }))}
+                          >
+                            Mark Picked
+                          </Button>
+                        )}
+                        {(order.status === "RESERVED" || order.status === "PICKED") && (
+                          <Button
+                            type="button"
+                            onClick={() => runOrderAction(`Order ${order.orderNumber} shipped`, () => shipSalesOrder({ id: order._id }))}
+                          >
+                            Ship
+                          </Button>
+                        )}
+                        {canManage && order.status !== "SHIPPED" && order.status !== "CANCELLED" && (
+                          <button
+                            type="button"
+                            onClick={() => runOrderAction(`Order ${order.orderNumber} cancelled`, () => cancelSalesOrder({ id: order._id }))}
+                            className="text-xs text-rose-600 hover:underline inline-flex items-center gap-1 px-2 py-1"
+                            aria-label={`Cancel ${order.orderNumber}`}
+                          >
+                            <XCircle size={13} /> Cancel
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Pick List Modal */}
+      <Modal
+        open={!!pickListOrderId}
+        onClose={() => setPickListOrderId(null)}
+        title={pickListOrder ? `Pick List — ${pickListOrder.orderNumber}` : "Pick List"}
+      >
+        <div className="space-y-4">
+          {pickListOrder && (
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <span>Customer: <strong className="text-[var(--text-primary)]">{pickListOrder.customerName}</strong></span>
+              <span className={`px-2 py-0.5 rounded border text-[11px] font-medium ${SO_STATUS_META[pickListOrder.status].badgeClass}`}>
+                {SO_STATUS_META[pickListOrder.status].label}
+              </span>
+            </div>
+          )}
+
+          {pickList === undefined ? (
+            <p className="text-xs text-[var(--text-muted)] py-4">Loading pick list...</p>
+          ) : pickList.length === 0 ? (
+            <p className="text-xs text-[var(--text-muted)] py-4">No lines in this order.</p>
+          ) : (
+            <div className="overflow-x-auto border border-[var(--border)] rounded-lg">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)] text-[11px] uppercase text-[var(--text-muted)]">
+                    <th className="py-2 px-3">{domain.terms.warehouse} / Bin</th>
+                    <th className="py-2 px-3">{domain.terms.item}</th>
+                    <th className="py-2 px-3">Lot</th>
+                    <th className="py-2 px-3 text-right">Pick Qty</th>
+                    <th className="py-2 px-3 text-right">Picked</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {pickList.map((item) => (
+                    <tr key={item.lineId}>
+                      <td className="py-2 px-3">
+                        <span className="font-medium text-[var(--text-primary)]">{item.warehouseName}</span>
+                        <span className="ml-1.5 font-mono text-[11px] text-[var(--text-muted)]">[{item.binCode}]</span>
+                      </td>
+                      <td className="py-2 px-3">
+                        <span className="text-[var(--text-primary)]">{item.itemName}</span>
+                        {item.sku && <span className="ml-1.5 font-mono text-[11px] text-[var(--text-muted)]">({item.sku})</span>}
+                      </td>
+                      <td className="py-2 px-3 font-mono text-[var(--text-muted)]">
+                        {item.lotNumber ?? "—"}
+                      </td>
+                      <td className="py-2 px-3 text-right tabular-nums font-medium">{item.quantity}</td>
+                      <td className="py-2 px-3 text-right tabular-nums text-[var(--text-secondary)]">{item.pickedQuantity}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="flex justify-between items-center pt-2 no-print">
+            <Button type="button" variant="secondary" onClick={() => window.print()}>
+              <Printer size={14} /> Print Pick List
+            </Button>
+            <div className="flex gap-2">
+              {pickListOrder?.status === "RESERVED" && (
+                <Button
+                  type="button"
+                  onClick={() => runOrderAction(`Order ${pickListOrder.orderNumber} picked`, () => pickSalesOrder({ id: pickListOrder._id }))}
+                >
+                  Mark Picked
+                </Button>
+              )}
+              <Button type="button" variant="secondary" onClick={() => setPickListOrderId(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Create Sales Order Modal */}
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New Sales Order">
+        <form onSubmit={handleCreateOrder} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor={`${uid}-so-num`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Order Number *
+              </label>
+              <input
+                id={`${uid}-so-num`}
+                required
+                value={orderNumber}
+                onChange={(e) => setOrderNumber(e.target.value)}
+                className="input font-mono"
+                placeholder="SO-2026-001"
+              />
+            </div>
+            <div>
+              <label htmlFor={`${uid}-cust`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Customer Name *
+              </label>
+              <input
+                id={`${uid}-cust`}
+                required
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                className="input"
+                placeholder="Acme Foods Co."
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor={`${uid}-email`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Customer Email
+              </label>
+              <input
+                id={`${uid}-email`}
+                type="email"
+                value={customerEmail}
+                onChange={(e) => setCustomerEmail(e.target.value)}
+                className="input"
+                placeholder="orders@acme.com"
+              />
+            </div>
+            <div>
+              <label htmlFor={`${uid}-notes`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Notes
+              </label>
+              <input
+                id={`${uid}-notes`}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="input"
+                placeholder="Delivery instructions"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2.5 pt-2 border-t border-[var(--border)]">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Order Lines ({lines.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setLines((p) => [...p, { itemId: "", warehouseId: "", binId: "", lotId: "", quantity: "1" }])}
+                className="text-xs font-medium hover:underline"
+                style={{ color: "var(--accent)" }}
+              >
+                + Add Line
+              </button>
+            </div>
+
+            {lines.map((line, idx) => {
+              const whBins = (bins ?? []).filter((b) => b.warehouseId === line.warehouseId);
+              const itemLots = (lots ?? []).filter((l) => l.itemId === line.itemId && l.status === "ACTIVE");
+              return (
+                <div key={idx} className="p-3 rounded-lg border border-[var(--border)] space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      aria-label={`Line ${idx + 1} item`}
+                      required
+                      value={line.itemId}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLines((p) => p.map((row, i) => (i === idx ? { ...row, itemId: val, lotId: "" } : row)));
+                      }}
+                      className="input text-xs"
+                    >
+                      <option value="">Select {domain.terms.item.toLowerCase()}...</option>
+                      {crops.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                    </select>
+                    <select
+                      aria-label={`Line ${idx + 1} warehouse`}
+                      required
+                      value={line.warehouseId}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLines((p) => p.map((row, i) => (i === idx ? { ...row, warehouseId: val, binId: "" } : row)));
+                      }}
+                      className="input text-xs"
+                    >
+                      <option value="">Select {domain.terms.warehouse.toLowerCase()}...</option>
+                      {warehouses.map((w) => <option key={w._id} value={w._id}>{w.name}</option>)}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 items-center">
+                    <select
+                      aria-label={`Line ${idx + 1} bin`}
+                      value={line.binId}
+                      disabled={whBins.length === 0}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLines((p) => p.map((row, i) => (i === idx ? { ...row, binId: val } : row)));
+                      }}
+                      className="input text-xs"
+                    >
+                      <option value="">Any bin</option>
+                      {whBins.map((b) => <option key={b._id} value={b._id}>{b.code}</option>)}
+                    </select>
+                    <select
+                      aria-label={`Line ${idx + 1} lot`}
+                      value={line.lotId}
+                      disabled={itemLots.length === 0}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLines((p) => p.map((row, i) => (i === idx ? { ...row, lotId: val } : row)));
+                      }}
+                      className="input text-xs"
+                    >
+                      <option value="">Any lot</option>
+                      {itemLots.map((l) => <option key={l._id} value={l._id}>{l.lotNumber}</option>)}
+                    </select>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        aria-label={`Line ${idx + 1} quantity`}
+                        type="number"
+                        min={1}
+                        step="any"
+                        required
+                        value={line.quantity}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setLines((p) => p.map((row, i) => (i === idx ? { ...row, quantity: val } : row)));
+                        }}
+                        className="input text-xs"
+                        placeholder="Qty"
+                      />
+                      {lines.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setLines((p) => p.filter((_, i) => i !== idx))}
+                          className="text-rose-600 p-1 hover:bg-rose-500/10 rounded"
+                          aria-label={`Remove line ${idx + 1}`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={creating}>
+              Create Order
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
