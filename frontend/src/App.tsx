@@ -7,11 +7,12 @@ import { OrganizationProvider } from "./contexts/OrganizationContext";
 import { DataProvider } from "./contexts/ConvexDataContext";
 import { ToastProvider } from "./components/Toast";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { BRAND } from "./config/brand";
 import MainLayout from "./layouts/MainLayout";
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const WarehousesPage = lazy(() => import("./pages/WarehousesPage"));
-const CropsPage = lazy(() => import("./pages/CropsPage"));
-const CropDetailPage = lazy(() => import("./pages/CropDetailPage"));
+const ItemsPage = lazy(() => import("./pages/ItemsPage"));
+const ItemDetailPage = lazy(() => import("./pages/ItemDetailPage"));
 const ResourcesPage = lazy(() => import("./pages/ResourcesPage"));
 const AllocationsPage = lazy(() => import("./pages/AllocationsPage"));
 const AllocationDetailPage = lazy(() => import("./pages/AllocationDetailPage"));
@@ -30,7 +31,7 @@ function LoadingFallback() {
     <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--bg-primary)" }}>
       <div className="flex flex-col items-center gap-3">
         <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs text-[var(--text-muted)] font-medium">Loading AgroTech...</span>
+        <span className="text-xs text-[var(--text-muted)] font-medium">Loading {BRAND.name}...</span>
       </div>
     </div>
   );
@@ -152,8 +153,10 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<MainLayout />}>
                 <Route path="warehouses" element={page(<WarehousesPage />)} />
-                <Route path="crops" element={page(<CropsPage />)} />
-                <Route path="crops/:id" element={page(<CropDetailPage />)} />
+                <Route path="items" element={page(<ItemsPage />)} />
+                <Route path="items/:id" element={page(<ItemDetailPage />)} />
+                <Route path="crops" element={page(<ItemsPage />)} />
+                <Route path="crops/:id" element={page(<ItemDetailPage />)} />
                 <Route path="resources" element={page(<ResourcesPage />)} />
                 <Route path="allocations" element={page(<AllocationsPage />)} />
                 <Route path="allocations/:id" element={page(<AllocationDetailPage />)} />

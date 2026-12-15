@@ -1,7 +1,7 @@
-# Welcome to your Convex functions directory!
+# Convex Backend
 
-Write your Convex functions here.
-See https://docs.convex.dev/functions for more.
+Server functions, schema, crons, and multi-tenant helpers for the Universal Inventory & Warehouse Platform.
+See [Convex docs](https://docs.convex.dev/functions) and `node_modules/convex/docs/what-to-use-when.md` before modifying backend functions.
 
 A query function that takes two arguments looks like:
 

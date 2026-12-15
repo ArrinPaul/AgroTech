@@ -112,8 +112,8 @@ test.describe("Responsive Design", () => {
     await page.goto("/login");
 
     // Below the lg breakpoint the compact header is shown
-    await expect(page.getByRole("heading", { name: "Sign in to AgroTech" })).toBeVisible();
-    await expect(page.getByText("AgroTech", { exact: true }).nth(1)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in to StockLedger" })).toBeVisible();
+    await expect(page.getByText("StockLedger", { exact: true }).nth(1)).toBeVisible();
     await expect(
       page.locator('[class*="cl-"], [data-clerk]').first()
     ).toBeVisible({ timeout: 10000 });
@@ -124,8 +124,8 @@ test.describe("Responsive Design", () => {
     await page.goto("/login");
 
     // Below the lg breakpoint the compact header is shown
-    await expect(page.getByRole("heading", { name: "Sign in to AgroTech" })).toBeVisible();
-    await expect(page.getByText("AgroTech", { exact: true }).nth(1)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in to StockLedger" })).toBeVisible();
+    await expect(page.getByText("StockLedger", { exact: true }).nth(1)).toBeVisible();
     await expect(
       page.locator('[class*="cl-"], [data-clerk]').first()
     ).toBeVisible({ timeout: 10000 });

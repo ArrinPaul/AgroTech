@@ -17,7 +17,7 @@ import {
 } from "../components/ui";
 
 const LazyWarehouseChart = lazy(() => import("../components/charts/WarehouseUtilChart"));
-const LazyCropPieChart = lazy(() => import("../components/charts/CropPieChart"));
+const LazyItemPieChart = lazy(() => import("../components/charts/ItemPieChart"));
 const LazyResourceStockChart = lazy(() => import("../components/charts/ResourceStockChart"));
 const LazyAllocationHistoryChart = lazy(() => import("../components/charts/AllocationHistoryChart"));
 
@@ -50,7 +50,7 @@ function ChartFallback() {
 export default function DashboardPage() {
   const { warehouses, crops, resources, allocations, suggestions, isLoading } = useData();
   const { selectedOrganization } = useOrganization();
-  const domain = getDomainConfig(selectedOrganization?.industry);
+  const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const navigate = useNavigate();
   const { canManage } = usePermissions();
   const { addToast } = useToast();
@@ -213,7 +213,7 @@ export default function DashboardPage() {
           <CardHeader title={`${domain.terms.item} Status Distribution`} description="Count of batches by lifecycle stage" />
           <CardBody>
             <Suspense fallback={<ChartFallback />}>
-              <LazyCropPieChart data={cropStatusData} />
+              <LazyItemPieChart data={cropStatusData} />
             </Suspense>
           </CardBody>
         </Card>

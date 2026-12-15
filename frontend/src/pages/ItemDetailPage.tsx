@@ -17,7 +17,7 @@ export default function CropDetailPage() {
     const navigate = useNavigate();
     const { crops, getResourcesForCrop, getAllocationsForCrop, isLoading } = useData();
     const { selectedOrganization } = useOrganization();
-    const domain = getDomainConfig(selectedOrganization?.industry);
+    const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
 
     const crop = crops.find((c) => c._id === id);
     if (!crop && isLoading) {
@@ -32,7 +32,7 @@ export default function CropDetailPage() {
             <div className="text-center py-20">
                 <Sprout size={40} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
                 <p className="font-medium" style={{ color: "var(--text-muted)" }}>{domain.terms.item} not found</p>
-                <button onClick={() => navigate("/crops")} className="text-sm hover:underline mt-2" style={{ color: "var(--brand-600)" }}>
+                <button onClick={() => navigate("/items")} className="text-sm hover:underline mt-2" style={{ color: "var(--brand-600)" }}>
                     Back to {domain.terms.items}
                 </button>
             </div>
@@ -51,7 +51,7 @@ export default function CropDetailPage() {
             <PageHeader
                 title={crop.name}
                 description={`${domain.terms.item} details, linked ${domain.terms.resources.toLowerCase()}, and allocation history.`}
-                backTo={{ label: `Back to ${domain.terms.items.toLowerCase()}`, to: "/crops" }}
+                backTo={{ label: `Back to ${domain.terms.items.toLowerCase()}`, to: "/items" }}
                 actions={<StatusPill tone={STATUS_TONE[crop.status] ?? "neutral"} dot>{statusMeta.label}</StatusPill>}
             />
 
@@ -121,6 +121,23 @@ export default function CropDetailPage() {
                     </table>
                 )}
             </div>
+
+            {/* Custom Fields */}
+            {crop.customFields && Object.keys(crop.customFields).length > 0 && (
+                <div className="card p-5">
+                    <h2 className="font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
+                        Custom Attributes
+                    </h2>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                        {Object.entries(crop.customFields).map(([k, v]) => (
+                            <div key={k} className="rounded-lg p-3" style={{ background: "var(--surface-hover)" }}>
+                                <p className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>{k}</p>
+                                <p className="font-medium mt-0.5" style={{ color: "var(--text-primary)" }}>{String(v)}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             {/* Allocation History */}
             <div className="card p-5">

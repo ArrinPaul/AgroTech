@@ -1,13 +1,13 @@
-# Design System — AgroTech Operations Platform
+# Design System — Universal Inventory & Warehouse Operations Platform
 
 ## 1. Visual Identity & Tone
 
-**Direction:** Calm, trustworthy agricultural operations software ("Operational Ledger"). Built for warehouse managers, agronomists, and field operators who spend hours scanning capacities, stock levels, and allocation logs.
+**Direction:** Calm, trustworthy operational software ("Operational Ledger"). Built for warehouse managers, inventory planners, and floor operators across industries (Agriculture, General, Retail, Manufacturing, Cold Chain) who spend hours scanning capacities, stock levels, and ledger movements.
 
 - **Neutral-led:** 90%+ of the interface uses warm stone and slate neutrals. Color is reserved for primary actions, active navigation, and semantic status.
 - **Borders over shadows:** Structure comes from crisp `1px` borders, subtle surface elevation steps, and generous whitespace — never glow shadows, glassmorphism, or decorative gradients.
 - **Legible data density:** Tabular numbers (`tabular-nums`) and monospace alignment for quantities, capacities, percentages, and timestamps.
-- **Plain, calm copy:** Sentence case, active verbs, no exclamation marks, no marketing hype, no emojis. Consistent domain nouns: **Warehouse**, **Crop**, **Resource**, **Allocation**.
+- **Plain, calm copy:** Sentence case, active verbs, no exclamation marks, no marketing hype, no emojis. Consistent core nouns: **Warehouse**, **Item** (themed per industry preset), **Resource / Supply**, **Allocation**, **Stock Movement**.
 
 ---
 

@@ -45,7 +45,7 @@ function downloadCSV(filename: string, csv: string) {
 export default function ReportsPage() {
     const { selectedOrganization } = useOrganization();
     const { crops, resources } = useData();
-    const domain = getDomainConfig(selectedOrganization?.industry);
+    const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
     const totalValuation =
         crops.reduce((s, c) => s + (c.quantity ?? 0) * (c.unitCost ?? 0), 0) +
         resources.reduce((s, r) => s + (r.stockQuantity ?? 0) * (r.unitCost ?? 0), 0);

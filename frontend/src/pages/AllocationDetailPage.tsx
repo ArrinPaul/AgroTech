@@ -10,7 +10,7 @@ export default function AllocationDetailPage() {
     const navigate = useNavigate();
     const { allocations, warehouses, crops, cropResources, resources, isLoading } = useData();
     const { selectedOrganization } = useOrganization();
-    const domain = getDomainConfig(selectedOrganization?.industry);
+    const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
 
     const allocation = allocations.find((a) => a._id === id);
     if (!allocation && isLoading) {

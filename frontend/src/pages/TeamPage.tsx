@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { Users, UserPlus, Shield, Building2 } from "lucide-react";
+import { Users, UserPlus, Shield, Building2, SlidersHorizontal, Trash2 } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useOrganization } from "../contexts/OrganizationContext";
@@ -12,6 +12,7 @@ import { SkeletonTable } from "../components/Skeleton";
 import { getFriendlyErrorMessage } from "../utils/errors";
 import { PageHeader, Button } from "../components/ui";
 import { INDUSTRY_PRESETS } from "../config/domain";
+import { BRAND } from "../config/brand";
 import type { IndustryProfile, Role } from "../types";
 
 const ROLES: Role[] = ["ADMIN", "MANAGER", "OPERATOR"];
@@ -30,12 +31,33 @@ export default function TeamPage() {
   const removeUser = useMutation(api.users.deleteUser);
   const addMember = useMutation(api.users.addMemberByEmail);
   const updateOrganization = useMutation(api.organizations.updateOrganization);
+  const customFields = useQuery(api.customFields.listCustomFields, currentOrgId ? { organizationId: currentOrgId } : "skip");
+  const createCustomField = useMutation(api.customFields.createCustomField);
+  const deleteCustomField = useMutation(api.customFields.deleteCustomField);
   const { addToast } = useToast();
 
   const [savingIndustry, setSavingIndustry] = useState(false);
   const [warnPct, setWarnPct] = useState<string>(() => String(selectedOrganization?.capacityWarningPct ?? 85));
   const [critPct, setCritPct] = useState<string>(() => String(selectedOrganization?.capacityCriticalPct ?? 95));
   const [savingThresholds, setSavingThresholds] = useState(false);
+
+  const [termItem, setTermItem] = useState(() => selectedOrganization?.customDomainConfig?.terms?.item ?? "");
+  const [termItems, setTermItems] = useState(() => selectedOrganization?.customDomainConfig?.terms?.items ?? "");
+  const [termResource, setTermResource] = useState(() => selectedOrganization?.customDomainConfig?.terms?.resource ?? "");
+  const [termWarehouse, setTermWarehouse] = useState(() => selectedOrganization?.customDomainConfig?.terms?.warehouse ?? "");
+  const [savingTerms, setSavingTerms] = useState(false);
+
+  const [cfName, setCfName] = useState("");
+  const [cfType, setCfType] = useState<"text" | "number" | "boolean" | "select" | "date">("text");
+  const [cfCategory, setCfCategory] = useState("");
+  const [cfOptions, setCfOptions] = useState("");
+  const [cfRequired, setCfRequired] = useState(false);
+  const [creatingCf, setCreatingCf] = useState(false);
+
+  const [locale, setLocale] = useState(() => selectedOrganization?.locale ?? "en");
+  const [currency, setCurrency] = useState(() => selectedOrganization?.currency ?? "USD");
+  const [timezone, setTimezone] = useState(() => selectedOrganization?.timezone ?? "UTC");
+  const [savingRegional, setSavingRegional] = useState(false);
 
   const [email, setEmail] = useState("");
   const [newRole, setNewRole] = useState<Role>("OPERATOR");
@@ -107,6 +129,56 @@ export default function TeamPage() {
     }
   }
 
+  async function handleSaveTerms(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentOrgId) return;
+    setSavingTerms(true);
+    try {
+      await updateOrganization({
+        id: currentOrgId,
+        customDomainConfig: {
+          ...selectedOrganization?.customDomainConfig,
+          terms: {
+            item: termItem.trim() || undefined,
+            items: termItems.trim() || undefined,
+            resource: termResource.trim() || undefined,
+            warehouse: termWarehouse.trim() || undefined,
+          },
+        },
+      });
+      addToast("Custom terminology saved", "success");
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    } finally {
+      setSavingTerms(false);
+    }
+  }
+
+  async function handleCreateCustomField(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentOrgId || !cfName.trim()) return;
+    setCreatingCf(true);
+    try {
+      await createCustomField({
+        organizationId: currentOrgId,
+        name: cfName.trim(),
+        fieldType: cfType,
+        category: cfCategory.trim() || undefined,
+        options: cfType === "select" ? cfOptions.split(",").map((s) => s.trim()).filter(Boolean) : undefined,
+        required: cfRequired,
+      });
+      setCfName("");
+      setCfCategory("");
+      setCfOptions("");
+      setCfRequired(false);
+      addToast("Custom field created", "success");
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    } finally {
+      setCreatingCf(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -174,6 +246,124 @@ export default function TeamPage() {
         )}
       </div>
 
+      {isAdmin && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!currentOrgId) return;
+            setSavingRegional(true);
+            try {
+              await updateOrganization({ id: currentOrgId, locale, currency, timezone });
+              addToast("Regional settings saved", "success");
+            } catch (err) {
+              addToast(getFriendlyErrorMessage(err), "error");
+            } finally {
+              setSavingRegional(false);
+            }
+          }}
+          className="card p-5 space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Language, Currency & Timezone
+            </h2>
+            <Button type="submit" variant="secondary" disabled={savingRegional}>
+              {savingRegional ? "Saving…" : "Save Regional"}
+            </Button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <select value={locale} onChange={(e) => setLocale(e.target.value)} className="input text-xs" aria-label="Organization language">
+              <option value="en">English (en)</option>
+              <option value="hi">हिन्दी (hi)</option>
+            </select>
+            <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="input text-xs" aria-label="Organization currency">
+              <option value="USD">USD ($)</option>
+              <option value="INR">INR (₹)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+            </select>
+            <select value={timezone} onChange={(e) => setTimezone(e.target.value)} className="input text-xs" aria-label="Organization timezone">
+              <option value="UTC">UTC</option>
+              <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+              <option value="America/New_York">America/New_York (EST)</option>
+              <option value="Europe/London">Europe/London (GMT)</option>
+            </select>
+          </div>
+        </form>
+      )}
+
+      {isAdmin && (
+        <form onSubmit={handleSaveTerms} className="card p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Custom Terminology Overrides
+            </h2>
+            <Button type="submit" variant="secondary" disabled={savingTerms}>
+              {savingTerms ? "Saving…" : "Save Terms"}
+            </Button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input type="text" value={termItem} onChange={(e) => setTermItem(e.target.value)} placeholder="Item singular (e.g. Lot)" className="input text-xs" aria-label="Custom item singular term" />
+            <input type="text" value={termItems} onChange={(e) => setTermItems(e.target.value)} placeholder="Items plural (e.g. Lots)" className="input text-xs" aria-label="Custom items plural term" />
+            <input type="text" value={termResource} onChange={(e) => setTermResource(e.target.value)} placeholder="Supply singular" className="input text-xs" aria-label="Custom resource singular term" />
+            <input type="text" value={termWarehouse} onChange={(e) => setTermWarehouse(e.target.value)} placeholder="Facility singular" className="input text-xs" aria-label="Custom warehouse singular term" />
+          </div>
+        </form>
+      )}
+
+      <div className="card overflow-hidden">
+        <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Custom Item Fields
+            </h2>
+          </div>
+          <span className="text-xs text-[var(--text-muted)]">{customFields?.length ?? 0} defined</span>
+        </div>
+        {isAdmin && (
+          <form onSubmit={handleCreateCustomField} className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2.5">
+            <input type="text" required value={cfName} onChange={(e) => setCfName(e.target.value)} placeholder="Field name (e.g. Lot Grade)" className="input text-xs w-44" aria-label="Custom field name" />
+            <select value={cfType} onChange={(e) => setCfType(e.target.value as typeof cfType)} className="input text-xs w-28" aria-label="Custom field type">
+              <option value="text">Text</option>
+              <option value="number">Number</option>
+              <option value="boolean">Yes/No</option>
+              <option value="select">Select</option>
+              <option value="date">Date</option>
+            </select>
+            <input type="text" value={cfCategory} onChange={(e) => setCfCategory(e.target.value)} placeholder="Category (optional)" className="input text-xs w-36" aria-label="Custom field category" />
+            {cfType === "select" && (
+              <input type="text" value={cfOptions} onChange={(e) => setCfOptions(e.target.value)} placeholder="Options (comma-separated)" className="input text-xs w-44" aria-label="Custom field options" />
+            )}
+            <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] px-1">
+              <input type="checkbox" checked={cfRequired} onChange={(e) => setCfRequired(e.target.checked)} />
+              Required
+            </label>
+            <Button type="submit" variant="secondary" loading={creatingCf}>Add Field</Button>
+          </form>
+        )}
+        {customFields && customFields.length > 0 && (
+          <div className="divide-y divide-[var(--border)]">
+            {customFields.map((f) => (
+              <div key={f._id} className="px-5 py-2.5 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-3">
+                  <span className="font-medium text-[var(--text-primary)]">{f.name}</span>
+                  <span className="font-mono text-[var(--text-muted)]">{f.key}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-[var(--surface-hover)] text-[var(--text-secondary)]">{f.fieldType}</span>
+                  {f.category && <span className="text-[var(--text-muted)]">Category: {f.category}</span>}
+                  {f.required && <span className="text-rose-600 font-medium">Required</span>}
+                </div>
+                {isAdmin && (
+                  <button type="button" onClick={() => deleteCustomField({ id: f._id })} className="text-rose-600 hover:underline flex items-center gap-1" aria-label={`Delete custom field ${f.name}`}>
+                    <Trash2 size={12} /> Remove
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <div className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-2">
           <Shield size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
@@ -221,7 +411,7 @@ export default function TeamPage() {
             </Button>
           </div>
           <p className="text-xs text-[var(--text-muted)]">
-            Invited teammates must have an existing AgroTech account to join this organization.
+            Invited teammates must have an existing {BRAND.name} account to join this organization.
           </p>
         </form>
       )}

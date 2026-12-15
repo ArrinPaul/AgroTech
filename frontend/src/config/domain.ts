@@ -1,4 +1,4 @@
-import type { CropStatus, IndustryProfile, ResourceType } from "../types";
+import type { CropStatus, CustomDomainConfig, IndustryProfile, ResourceType } from "../types";
 
 export interface StatusOption {
   value: CropStatus;
@@ -176,8 +176,30 @@ export const INDUSTRY_PRESETS: Record<IndustryProfile, DomainConfig> = {
   },
 };
 
-export function getDomainConfig(industry?: IndustryProfile): DomainConfig {
-  return INDUSTRY_PRESETS[industry ?? "AGRICULTURE"] ?? INDUSTRY_PRESETS.AGRICULTURE;
+export function getDomainConfig(industry?: IndustryProfile, custom?: CustomDomainConfig): DomainConfig {
+  const base = INDUSTRY_PRESETS[industry ?? "AGRICULTURE"] ?? INDUSTRY_PRESETS.AGRICULTURE;
+  if (!custom) return base;
+  return {
+    ...base,
+    terms: {
+      item: custom.terms?.item?.trim() || base.terms.item,
+      items: custom.terms?.items?.trim() || base.terms.items,
+      resource: custom.terms?.resource?.trim() || base.terms.resource,
+      resources: custom.terms?.resources?.trim() || base.terms.resources,
+      warehouse: custom.terms?.warehouse?.trim() || base.terms.warehouse,
+      warehouses: custom.terms?.warehouses?.trim() || base.terms.warehouses,
+      allocation: custom.terms?.allocation?.trim() || base.terms.allocation,
+      allocations: custom.terms?.allocations?.trim() || base.terms.allocations,
+    },
+    statuses: base.statuses.map((s) => ({
+      ...s,
+      label: custom.statusLabels?.[s.value]?.trim() || s.label,
+    })),
+    resourceTypes: base.resourceTypes.map((r) => ({
+      ...r,
+      label: custom.resourceTypeLabels?.[r.value]?.trim() || r.label,
+    })),
+  };
 }
 
 const ALL_STATUS_LABELS: Record<CropStatus, StatusOption> = {

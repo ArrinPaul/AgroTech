@@ -33,12 +33,31 @@ export interface User {
   createdAt: number;
 }
 
+export interface CustomDomainConfig {
+  terms?: Partial<{
+    item: string;
+    items: string;
+    resource: string;
+    resources: string;
+    warehouse: string;
+    warehouses: string;
+    allocation: string;
+    allocations: string;
+  }>;
+  statusLabels?: Record<string, string>;
+  resourceTypeLabels?: Record<string, string>;
+}
+
 export interface Organization {
   _id: string;
   name: string;
   industry?: IndustryProfile;
   capacityWarningPct?: number;
   capacityCriticalPct?: number;
+  locale?: string;
+  currency?: string;
+  timezone?: string;
+  customDomainConfig?: CustomDomainConfig;
   createdAt: number;
 }
 
@@ -62,6 +81,7 @@ export interface Crop {
   unitCost?: number;
   quantity: number;
   status: CropStatus;
+  customFields?: Record<string, string | number | boolean>;
   organizationId: string;
   createdAt: number;
 }
@@ -82,14 +102,19 @@ export interface Resource {
 
 export interface CropResource {
   _id: string;
-  cropId: string;
+  itemId?: string;
+  cropId?: string;
   resourceId: string;
   requiredQuantity: number;
 }
 
+export type Item = Crop;
+export type ItemResource = CropResource;
+
 export interface Allocation {
   _id: string;
-  cropId: string;
+  itemId?: string;
+  cropId?: string;
   warehouseId: string;
   allocatedQuantity: number;
   batchNumber?: string;

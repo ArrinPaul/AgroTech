@@ -6,7 +6,7 @@ import { BRAND } from "../config/brand";
 const QUICK_LINKS = [
   { to: "/", label: "Operations Dashboard" },
   { to: "/warehouses", label: "Warehouse Capacity" },
-  { to: "/crops", label: "Crop Inventory" },
+  { to: "/items", label: "Inventory Items" },
   { to: "/allocations", label: "Stock Allocations" },
 ];
 

@@ -28,10 +28,10 @@ interface DataContextType {
   deleteWarehouse: (id: Id<"warehouses">) => Promise<void>;
   getWarehouse: (id: Id<"warehouses">) => Warehouse | undefined;
   
-  // Crops
+  // Crops / Items
   crops: Crop[] | undefined;
-  createCrop: (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number }) => Promise<void>;
-  updateCrop: (id: Id<"crops">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number }) => Promise<void>;
+  createCrop: (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => Promise<void>;
+  updateCrop: (id: Id<"crops">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => Promise<void>;
   deleteCrop: (id: Id<"crops">) => Promise<void>;
   getCrop: (id: Id<"crops">) => Crop | undefined;
   
@@ -86,7 +86,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   ) as Warehouse[] | undefined;
   
   const crops = useQuery(
-    api.crops.listCrops,
+    api.items.listItems,
     currentOrgId ? { organizationId: currentOrgId } : "skip"
   ) as Crop[] | undefined;
   
@@ -96,7 +96,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   ) as Resource[] | undefined;
   
   const cropResources = useQuery(
-    api.resources.listCropResources,
+    api.resources.listItemResources,
     currentOrgId ? { organizationId: currentOrgId } : "skip"
   ) as CropResource[] | undefined;
   
@@ -120,17 +120,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const updateWarehouseMutation = useMutation(api.warehouses.updateWarehouse);
   const deleteWarehouseMutation = useMutation(api.warehouses.deleteWarehouse);
   
-  const createCropMutation = useMutation(api.crops.createCrop);
-  const updateCropMutation = useMutation(api.crops.updateCrop);
-  const deleteCropMutation = useMutation(api.crops.deleteCrop);
+  const createCropMutation = useMutation(api.items.createItem);
+  const updateCropMutation = useMutation(api.items.updateItem);
+  const deleteCropMutation = useMutation(api.items.deleteItem);
   
   const createResourceMutation = useMutation(api.resources.createResource);
   const updateResourceMutation = useMutation(api.resources.updateResource);
   const deleteResourceMutation = useMutation(api.resources.deleteResource);
   const adjustStockMutation = useMutation(api.resources.adjustStock);
   
-  const linkResourceMutation = useMutation(api.resources.linkResourceToCrop);
-  const unlinkResourceMutation = useMutation(api.resources.unlinkResourceFromCrop);
+  const linkResourceMutation = useMutation(api.resources.linkResourceToItem);
+  const unlinkResourceMutation = useMutation(api.resources.unlinkResourceFromItem);
   
   const allocateMutation = useMutation(api.allocations.allocateCropToWarehouse);
   const deallocateMutation = useMutation(api.allocations.deallocate);
@@ -157,7 +157,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [warehouses]);
 
   // Crop operations
-  const createCrop = useCallback(async (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number }) => {
+  const createCrop = useCallback(async (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => {
     if (!currentOrgId) throw new Error("No organization selected");
     await createCropMutation({
       ...data,
@@ -165,12 +165,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   }, [currentOrgId, createCropMutation]);
 
-  const updateCrop = useCallback(async (id: Id<"crops">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number }) => {
-    await updateCropMutation({ id, ...data });
+  const updateCrop = useCallback(async (id: Id<"crops">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => {
+    await updateCropMutation({ id: id as unknown as Id<"items">, ...data });
   }, [updateCropMutation]);
 
   const deleteCrop = useCallback(async (id: Id<"crops">) => {
-    await deleteCropMutation({ id });
+    await deleteCropMutation({ id: id as unknown as Id<"items"> });
   }, [deleteCropMutation]);
 
   const getCrop = useCallback((id: Id<"crops">) => {
@@ -202,19 +202,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return resources?.find((r) => r._id === id);
   }, [resources]);
 
-  // Crop-Resource linking
+  // Item-Resource linking
   const linkResource = useCallback(async (cropId: Id<"crops">, resourceId: Id<"resources">, requiredQuantity: number) => {
-    await linkResourceMutation({ cropId, resourceId, requiredQuantity });
+    await linkResourceMutation({ itemId: cropId as unknown as Id<"items">, resourceId, requiredQuantity });
   }, [linkResourceMutation]);
 
   const unlinkResource = useCallback(async (cropId: Id<"crops">, resourceId: Id<"resources">) => {
-    await unlinkResourceMutation({ cropId, resourceId });
+    await unlinkResourceMutation({ itemId: cropId as unknown as Id<"items">, resourceId });
   }, [unlinkResourceMutation]);
 
   const getResourcesForCrop = useCallback((cropId: Id<"crops">) => {
     if (!cropResources || !resources) return [];
     return cropResources
-      .filter((cr) => cr.cropId === cropId)
+      .filter((cr) => (cr.itemId ?? cr.cropId) === cropId)
       .map((cr) => ({
         ...cr,
         resource: resources.find((r) => r._id === cr.resourceId),
@@ -227,7 +227,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       .filter((cr) => cr.resourceId === resourceId)
       .map((cr) => ({
         ...cr,
-        crop: crops.find((c) => c._id === cr.cropId),
+        crop: crops.find((c) => c._id === (cr.itemId ?? cr.cropId)),
       }));
   }, [cropResources, crops]);
 
@@ -235,7 +235,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const allocate = useCallback(async (cropId: Id<"crops">, warehouseId: Id<"warehouses">, quantity: number, opts?: { batchNumber?: string; expiresAt?: number; binId?: Id<"storageBins"> }) => {
     if (!currentOrgId) throw new Error("No organization selected");
     await allocateMutation({
-      cropId,
+      itemId: cropId as unknown as Id<"items">,
       warehouseId,
       quantity,
       batchNumber: opts?.batchNumber,
@@ -256,7 +256,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const getAllocationsForCrop = useCallback((cropId: Id<"crops">) => {
     if (!allocations) return [];
-    return allocations.filter((a) => a.cropId === cropId);
+    return allocations.filter((a) => (a.itemId ?? a.cropId) === cropId);
   }, [allocations]);
 
   // Smart warehouse recommendation (Phase 4.4)

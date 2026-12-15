@@ -4,12 +4,12 @@
  * logo mark, and primary accent color.
  */
 export const BRAND = {
-  name: "AgroTech",
-  shortName: "AgroTech",
-  tagline: "Warehouse & Inventory Operations",
+  name: "StockLedger",
+  shortName: "StockLedger",
+  tagline: "Universal Warehouse & Inventory Operations",
   /** Optional hex override for the primary accent color (defaults to CSS --color-accent). */
   accentColor: undefined as string | undefined,
   /** Optional dark-mode hex override for the primary accent color. */
   accentColorDark: undefined as string | undefined,
-  supportEmail: "support@agrotech.local",
+  supportEmail: "support@stockledger.local",
 } as const;

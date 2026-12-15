@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { BRAND } from "../config/brand";
 
 type ReportSection = {
   title: string;
@@ -34,11 +35,11 @@ export function exportToPDF(options: PDFExportOptions) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
   doc.setTextColor(255, 255, 255);
-  doc.text("AgroTech", 14, 14);
+  doc.text(BRAND.name, 14, 14);
 
   doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
-  doc.text("Smart Crop & Warehouse Management", 14, 21);
+  doc.text(BRAND.tagline, 14, 21);
 
   // Title on right
   doc.setFontSize(12);
@@ -143,7 +144,7 @@ export function exportToPDF(options: PDFExportOptions) {
         doc.setFontSize(7);
         doc.setTextColor(156, 163, 175);
         doc.text(
-          `AgroTech Report — Page ${doc.getCurrentPageInfo().pageNumber}`,
+          `${BRAND.name} Report — Page ${doc.getCurrentPageInfo().pageNumber}`,
           pageWidth / 2,
           pageH - 8,
           { align: "center" }

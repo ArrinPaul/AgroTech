@@ -1,5 +1,5 @@
 import { useState, useMemo, useId } from "react";
-import { Plus, Pencil, Trash2, SlidersHorizontal, FlaskConical, AlertTriangle, Download, Upload, CheckSquare, Check, Truck, ShoppingCart } from "lucide-react";
+import { Plus, Pencil, Trash2, SlidersHorizontal, FlaskConical, AlertTriangle, Download, Upload, CheckSquare, Check, Truck, ShoppingCart, QrCode, Printer } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -12,6 +12,8 @@ import { usePermissions } from "../hooks/usePermissions";
 import { validateStringLength, validateNumberRange } from "../utils/security";
 import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
+import BarcodeScannerModal from "../components/BarcodeScannerModal";
+import { exportBarcodeLabels } from "../utils/labelExport";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
@@ -377,13 +379,14 @@ export default function ResourcesPage() {
   const { currentOrgId, selectedOrganization } = useOrganization();
   const bulkImportResources = useMutation(api.imports.bulkImportResources);
   const suppliers = useQuery(api.suppliers.listSuppliers, currentOrgId ? { organizationId: currentOrgId } : "skip");
-  const domain = getDomainConfig(selectedOrganization?.industry);
+  const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const { canManage } = usePermissions();
   const { addToast } = useToast();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<ResourceType | "ALL">("ALL");
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const [suppliersOpen, setSuppliersOpen] = useState(false);
   const [posOpen, setPosOpen] = useState(false);
   const createPO = useMutation(api.purchaseOrders.createPurchaseOrder);
@@ -539,6 +542,26 @@ export default function ResourcesPage() {
         description={`${filtered.length} of ${resources.length} resources${bulkSelectMode && selectedResources.size > 0 ? ` — ${selectedResources.size} selected` : ""}`}
         actions={
           <>
+            <Button variant="secondary" onClick={() => setScanOpen(true)}>
+              <QrCode size={14} aria-hidden="true" />
+              Scan
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() =>
+                exportBarcodeLabels(
+                  filtered.map((r) => ({
+                    title: r.name,
+                    code: r.barcode || r._id,
+                    subtitle: `${r.stockQuantity} ${r.unit ?? "units"} • ${r.type}`,
+                  })),
+                  "resource_labels.pdf"
+                )
+              }
+            >
+              <Printer size={14} aria-hidden="true" />
+              Labels
+            </Button>
             <Button variant="secondary" onClick={() => setPosOpen(true)}>
               <ShoppingCart size={14} aria-hidden="true" />
               Purchase Orders
@@ -845,6 +868,14 @@ export default function ResourcesPage() {
         onConfirm={handleDelete}
         title="Delete Resource"
         message={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}
+      />
+
+      <BarcodeScannerModal
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+        onSelect={(res) => {
+          if (res.kind === "resource") setAdjustTarget(res.resource as Resource);
+        }}
       />
     </div>
   );

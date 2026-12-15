@@ -1,8 +1,8 @@
-# AgroTech
+# Universal Inventory & Warehouse Platform (AgroTech)
 
-AgroTech is a smart crop and warehouse management platform. Farms and agribusinesses use it to track crops through their lifecycle, manage warehouses and their capacity, allocate crops to storage, and keep stock of fertilizers and pesticides, with alerts when capacity or stock runs low.
+A multi-tenant, industry-configurable inventory and warehouse management platform. Organizations choose an industry profile (**Agriculture**, **General**, **Retail**, **Manufacturing**, or **Cold Chain**) to track items (`items`) through their lifecycle, manage warehouses and storage bins (`warehouses`, `storageBins`), allocate inventory, record immutable stock ledger movements (`stockMovements`), transfer stock between facilities, manage suppliers and purchase orders, and receive automated capacity/expiry/depletion alerts.
 
-The platform is multi-tenant. Every signed-in user belongs to an organization, and all data (warehouses, crops, resources, allocations, alerts, audit logs) is scoped to that organization. Users never see another organization's data.
+The platform is multi-tenant. Every signed-in user belongs to an organization, and all business data (warehouses, storage bins, items, supplies/resources, allocations, stock movements, transfers, purchase orders, suppliers, alerts, audit logs) is scoped to that organization. Users never see another organization's data.
 
 ## Stack
 

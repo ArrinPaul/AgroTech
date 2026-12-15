@@ -219,7 +219,7 @@ test.describe("Authenticated App", () => {
   });
 
   test("breadcrumb shows current page", async ({ page }) => {
-    await expect(page.locator("text=AgroTech")).toBeVisible();
+    await expect(page.locator("text=StockLedger")).toBeVisible();
 
     // Navigate to warehouses and check breadcrumb updates
     await page.locator('a[href="/warehouses"]').click();

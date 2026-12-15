@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { IndustryProfile } from "../types";
+import type { CustomDomainConfig, IndustryProfile } from "../types";
 
 interface OrgSummary {
   _id: Id<"organizations">;
@@ -10,6 +10,10 @@ interface OrgSummary {
   industry?: IndustryProfile;
   capacityWarningPct?: number;
   capacityCriticalPct?: number;
+  locale?: string;
+  currency?: string;
+  timezone?: string;
+  customDomainConfig?: CustomDomainConfig;
 }
 
 interface OrganizationContextType {

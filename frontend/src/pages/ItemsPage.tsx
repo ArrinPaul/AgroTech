@@ -1,7 +1,7 @@
 import { useState, useMemo, useId } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Pencil, Trash2, ChevronDown, Eye, Download, Upload, Check, CheckSquare, Sprout, Package, Warehouse } from "lucide-react";
-import { useMutation } from "convex/react";
+import { Plus, Pencil, Trash2, ChevronDown, Eye, Download, Upload, Check, CheckSquare, Sprout, Package, Warehouse, QrCode, Printer } from "lucide-react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
@@ -11,6 +11,8 @@ import { usePermissions } from "../hooks/usePermissions";
 import { validateStringLength, validateNumberRange } from "../utils/security";
 import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
+import BarcodeScannerModal from "../components/BarcodeScannerModal";
+import { exportBarcodeLabels } from "../utils/labelExport";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
@@ -32,11 +34,31 @@ const STATUS_STYLE: Record<CropStatus, { bg: string; text: string; border: strin
   QA_HOLD: { bg: "var(--status-danger-bg)", text: "var(--status-danger-text)", border: "var(--status-danger-border)" },
 };
 
-type FormData = { name: string; quantity: string; sku: string; barcode: string; category: string; unit: string; unitCost: string };
+type FormData = {
+  name: string;
+  quantity: string;
+  sku: string;
+  barcode: string;
+  category: string;
+  unit: string;
+  unitCost: string;
+  customFields?: Record<string, string | number | boolean>;
+};
 
-function CropForm({ initial, itemLabel, onSubmit, onClose }: {
+interface CustomFieldDef {
+  _id: string;
+  name: string;
+  key: string;
+  fieldType: "text" | "number" | "boolean" | "select" | "date";
+  options?: string[];
+  required: boolean;
+  category?: string;
+}
+
+function CropForm({ initial, itemLabel, customFieldDefs, onSubmit, onClose }: {
   initial?: Partial<FormData>;
   itemLabel?: string;
+  customFieldDefs?: CustomFieldDef[];
   onSubmit: (d: FormData) => Promise<void> | void;
   onClose: () => void;
 }) {
@@ -49,6 +71,7 @@ function CropForm({ initial, itemLabel, onSubmit, onClose }: {
     category: initial?.category ?? "",
     unit: initial?.unit ?? "",
     unitCost: initial?.unitCost ?? "",
+    customFields: initial?.customFields ?? {},
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -129,6 +152,62 @@ function CropForm({ initial, itemLabel, onSubmit, onClose }: {
           placeholder="e.g. 500" />
         {errors.quantity && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.quantity}</p>}
       </div>
+      {(() => {
+        const applicable = (customFieldDefs ?? []).filter(
+          (d) => !d.category || (form.category.trim() && d.category.toLowerCase() === form.category.trim().toLowerCase())
+        );
+        if (applicable.length === 0) return null;
+        return (
+          <div className="space-y-2 pt-2 border-t border-[var(--border)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Custom Fields</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {applicable.map((f) => {
+                const val = form.customFields?.[f.key];
+                const setCf = (v: string | number | boolean | undefined) => {
+                  setForm((p) => {
+                    const next = { ...(p.customFields ?? {}) };
+                    if (v === undefined || v === "") delete next[f.key];
+                    else next[f.key] = v;
+                    return { ...p, customFields: next };
+                  });
+                };
+                return (
+                  <div key={f._id}>
+                    <label className="block text-[12px] font-medium mb-1" style={{ color: "var(--text-secondary)" }}>
+                      {f.name}{f.required ? " *" : ""}
+                    </label>
+                    {f.fieldType === "boolean" ? (
+                      <label className="flex items-center gap-2 text-xs py-1.5">
+                        <input type="checkbox" checked={Boolean(val)} onChange={(e) => setCf(e.target.checked)} />
+                        <span>{f.name}</span>
+                      </label>
+                    ) : f.fieldType === "select" ? (
+                      <select required={f.required} value={String(val ?? "")} onChange={(e) => setCf(e.target.value)} className="input text-xs">
+                        <option value="">Select…</option>
+                        {(f.options ?? []).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+                      </select>
+                    ) : (
+                      <input
+                        type={f.fieldType === "number" ? "number" : f.fieldType === "date" ? "date" : "text"}
+                        required={f.required}
+                        value={val === undefined ? "" : String(val)}
+                        onChange={(e) =>
+                          setCf(
+                            f.fieldType === "number"
+                              ? e.target.value === "" ? undefined : Number(e.target.value)
+                              : e.target.value
+                          )
+                        }
+                        className="input text-xs"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
       <div className="flex justify-end gap-3 pt-2">
         <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
@@ -203,7 +282,11 @@ export default function CropsPage() {
   const { crops, resources, cropResources, allocations, createCrop, updateCrop, deleteCrop, linkResource, unlinkResource, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const bulkImportItems = useMutation(api.imports.bulkImportItems);
-  const domain = getDomainConfig(selectedOrganization?.industry);
+  const customFieldDefs = useQuery(
+    api.customFields.listCustomFields,
+    currentOrgId ? { organizationId: currentOrgId } : "skip"
+  );
+  const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const { canManage } = usePermissions();
   const navigate = useNavigate();
   const { addToast } = useToast();
@@ -211,6 +294,7 @@ export default function CropsPage() {
   const [statusFilter, setStatusFilter] = useState<CropStatus | "ALL">("ALL");
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Crop | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Crop | null>(null);
   const [resourcesTarget, setResourcesTarget] = useState<Crop | null>(null);
@@ -255,6 +339,7 @@ export default function CropsPage() {
       category: form.category.trim() || undefined,
       unit: form.unit.trim() || undefined,
       unitCost,
+      customFields: form.customFields && Object.keys(form.customFields).length > 0 ? form.customFields : undefined,
     });
     if (err) { addToast(err, "error"); return; }
     addToast(`${domain.terms.item} created`, "success");
@@ -274,6 +359,7 @@ export default function CropsPage() {
       category: form.category.trim() || undefined,
       unit: form.unit.trim() || undefined,
       unitCost,
+      customFields: form.customFields,
     });
     if (err) { addToast(err, "error"); return; }
     addToast(`${domain.terms.item} updated`, "success");
@@ -397,6 +483,26 @@ export default function CropsPage() {
         description={`${filtered.length} of ${crops.length} ${domain.terms.items.toLowerCase()}${bulkSelectMode && selectedCrops.size > 0 ? ` — ${selectedCrops.size} selected` : ""}`}
         actions={
           <>
+            <Button variant="secondary" onClick={() => setScanOpen(true)}>
+              <QrCode size={14} aria-hidden="true" />
+              Scan
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() =>
+                exportBarcodeLabels(
+                  filtered.map((c) => ({
+                    title: c.name,
+                    code: c.barcode || c.sku || c._id,
+                    subtitle: `${c.quantity} ${c.unit ?? "units"} • ${c.status}`,
+                  })),
+                  "item_labels.pdf"
+                )
+              }
+            >
+              <Printer size={14} aria-hidden="true" />
+              Labels
+            </Button>
             <Button variant="secondary" onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
               Export CSV
@@ -614,13 +720,14 @@ export default function CropsPage() {
       )}
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={`Add ${domain.terms.item}`}>
-        <CropForm itemLabel={domain.terms.item} onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
+        <CropForm itemLabel={domain.terms.item} customFieldDefs={customFieldDefs} onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
       </Modal>
 
       <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title={`Edit ${domain.terms.item}`}>
         {editTarget && (
           <CropForm
             itemLabel={domain.terms.item}
+            customFieldDefs={customFieldDefs}
             initial={{
               name: editTarget.name,
               quantity: String(editTarget.quantity),
@@ -629,6 +736,7 @@ export default function CropsPage() {
               category: editTarget.category ?? "",
               unit: editTarget.unit ?? "",
               unitCost: editTarget.unitCost !== undefined ? String(editTarget.unitCost) : "",
+              customFields: editTarget.customFields,
             }}
             onSubmit={handleEdit}
             onClose={() => setEditTarget(null)}
@@ -683,6 +791,16 @@ export default function CropsPage() {
         onConfirm={handleDelete}
         title="Delete Crop"
         message={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}
+      />
+
+      <BarcodeScannerModal
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+        onSelect={(res) => {
+          if (res.kind === "item") navigate(`/items/${res.item._id}`);
+          else if (res.kind === "lot" && res.item) navigate(`/items/${res.item._id}`);
+          else if (res.kind === "resource") navigate("/resources");
+        }}
       />
     </div>
   );

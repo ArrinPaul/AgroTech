@@ -48,7 +48,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
 
   const resourceChecks = selectedCrop
     ? cropResources
-      .filter((cr) => cr.cropId === selectedCrop._id)
+      .filter((cr) => (cr.itemId ?? cr.cropId) === selectedCrop._id)
       .map((cr) => {
         const res = resources.find((r) => r._id === cr.resourceId);
         const needed = cr.requiredQuantity * qty;
@@ -57,7 +57,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
     : [];
 
   const alreadyAllocated = selectedCrop
-    ? allocations.filter((a) => a.cropId === selectedCrop._id).reduce((s, a) => s + a.allocatedQuantity, 0)
+    ? allocations.filter((a) => (a.itemId ?? a.cropId) === selectedCrop._id).reduce((s, a) => s + a.allocatedQuantity, 0)
     : 0;
   const unallocated = selectedCrop ? selectedCrop.quantity - alreadyAllocated : null;
   const cropQtyOk = unallocated === null || qty <= unallocated;
@@ -103,7 +103,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
           className="input">
           <option value="">Choose a crop…</option>
           {crops.map((c) => {
-            const left = c.quantity - allocations.filter((a) => a.cropId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0);
+            const left = c.quantity - allocations.filter((a) => (a.itemId ?? a.cropId) === c._id).reduce((s, a) => s + a.allocatedQuantity, 0);
             return <option key={c._id} value={c._id} disabled={left <= 0}>{c.name} ({left} of {c.quantity} unallocated, {c.status})</option>;
           })}
         </select>
@@ -261,7 +261,9 @@ function TransferForm({
     const map = new Map<string, number>();
     for (const a of allocations) {
       if (a.warehouseId !== fromWarehouseId) continue;
-      map.set(a.cropId, (map.get(a.cropId) ?? 0) + a.allocatedQuantity);
+      const targetId = a.itemId ?? a.cropId;
+      if (!targetId) continue;
+      map.set(targetId, (map.get(targetId) ?? 0) + a.allocatedQuantity);
     }
     return map;
   }, [allocations, fromWarehouseId]);
@@ -284,7 +286,7 @@ function TransferForm({
     try {
       await createTransfer({
         organizationId: currentOrgId,
-        cropId: cropId as Id<"crops">,
+        itemId: cropId as Id<"items">,
         fromWarehouseId: fromWarehouseId as Id<"warehouses">,
         toWarehouseId: toWarehouseId as Id<"warehouses">,
         quantity: qty,
@@ -373,7 +375,7 @@ function TransferForm({
 export default function AllocationsPage() {
   const { allocations, deallocate, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
-  const domain = getDomainConfig(selectedOrganization?.industry);
+  const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const { addToast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
