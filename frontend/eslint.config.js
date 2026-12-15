@@ -21,7 +21,7 @@ export default defineConfig([
     },
     rules: {
       // Allow context files to export both Provider components and hooks
-      'react-refresh/only-export-components': ['warn', { allowExportNames: ['useAuthContext', 'useData', 'useOrganization', 'useHasRole', 'useCurrentUser'] }],
+      'react-refresh/only-export-components': ['warn', { allowExportNames: ['useAuthContext', 'useData', 'useOrganization', 'useHasRole', 'useCurrentUser', 'useToast', 'useTheme', 'KEYBOARD_SHORTCUTS', 'useGlobalKeyboardShortcuts', 'useFocusTrap', 'useAnnouncer'] }],
       // Allow explicit any in utility functions with proper generic constraints
       '@typescript-eslint/no-explicit-any': 'warn',
     },

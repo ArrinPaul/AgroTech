@@ -52,6 +52,11 @@ async function clerkSignIn(page: Page) {
 }
 
 test.describe("Authenticated App", () => {
+  test.skip(
+    !process.env.CLERK_TEST_EMAIL || !process.env.CLERK_TEST_PASSWORD,
+    "CLERK_TEST_EMAIL / CLERK_TEST_PASSWORD not set"
+  );
+
   test.beforeEach(async ({ page }) => {
     const signedIn = await clerkSignIn(page);
     if (!signedIn) {

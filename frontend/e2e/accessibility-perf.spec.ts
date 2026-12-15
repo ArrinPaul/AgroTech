@@ -3,9 +3,10 @@ import { test, expect } from "@playwright/test";
 test.describe("Accessibility", () => {
   test("login page has proper heading hierarchy", async ({ page }) => {
     await page.goto("/login");
-    const h1 = page.locator("h1");
-    await expect(h1.first()).toBeVisible();
-    await expect(h1.first()).toContainText("AgroTech");
+    // Exactly one h1 is visible per layout (brand panel on desktop, logo on mobile)
+    const visibleH1 = page.locator("h1:visible");
+    await expect(visibleH1).toHaveCount(1);
+    await expect(visibleH1).toContainText("Crop, resource, and warehouse ledger");
   });
 
   test("skip nav link exists for screen readers", async ({ page }) => {
@@ -110,7 +111,9 @@ test.describe("Responsive Design", () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/login");
 
-    await expect(page.locator("text=Welcome to AgroTech")).toBeVisible();
+    // Below the lg breakpoint the compact header is shown
+    await expect(page.getByRole("heading", { name: "Sign in to AgroTech" })).toBeVisible();
+    await expect(page.getByText("AgroTech", { exact: true }).nth(1)).toBeVisible();
     await expect(
       page.locator('[class*="cl-"], [data-clerk]').first()
     ).toBeVisible({ timeout: 10000 });
@@ -120,7 +123,9 @@ test.describe("Responsive Design", () => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto("/login");
 
-    await expect(page.locator("text=Welcome to AgroTech")).toBeVisible();
+    // Below the lg breakpoint the compact header is shown
+    await expect(page.getByRole("heading", { name: "Sign in to AgroTech" })).toBeVisible();
+    await expect(page.getByText("AgroTech", { exact: true }).nth(1)).toBeVisible();
     await expect(
       page.locator('[class*="cl-"], [data-clerk]').first()
     ).toBeVisible({ timeout: 10000 });
@@ -130,7 +135,7 @@ test.describe("Responsive Design", () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/sign-up");
 
-    await expect(page.locator("text=Join AgroTech")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
     await expect(
       page.locator('[class*="cl-"], [data-clerk]').first()
     ).toBeVisible({ timeout: 10000 });

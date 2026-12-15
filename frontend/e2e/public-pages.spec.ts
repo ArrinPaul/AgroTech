@@ -4,20 +4,15 @@ test.describe("Public Pages", () => {
   test("login page renders correctly", async ({ page }) => {
     await page.goto("/login");
 
-    // Check branding
-    await expect(page.locator("text=Welcome to AgroTech")).toBeVisible();
-    await expect(
-      page.locator("text=Smart Crop & Warehouse Management Platform")
-    ).toBeVisible();
+    // Desktop layout (default 1280px viewport): brand panel + sign-in heading
+    await expect(page.getByRole("heading", { name: /Crop, resource, and warehouse ledger/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Sign in to AgroTech/ })).toBeVisible();
+    await expect(page.getByText("Enter your account credentials to open your organization workspace.")).toBeVisible();
 
-    // Check feature list
-    await expect(page.locator("text=Full CRUD operations")).toBeVisible();
-    await expect(
-      page.locator("text=Real-time dashboard analytics")
-    ).toBeVisible();
-    await expect(
-      page.locator("text=AI-powered insights & suggestions")
-    ).toBeVisible();
+    // Feature list
+    await expect(page.getByText("Warehouse capacity")).toBeVisible();
+    await expect(page.getByText("Crop lifecycle")).toBeVisible();
+    await expect(page.getByText("Controlled allocations")).toBeVisible();
 
     // Clerk Sign-In component should render
     await expect(
@@ -28,10 +23,8 @@ test.describe("Public Pages", () => {
   test("sign-up page renders correctly", async ({ page }) => {
     await page.goto("/sign-up");
 
-    await expect(page.locator("text=Join AgroTech")).toBeVisible();
-    await expect(
-      page.locator("text=Start managing your farm operations today")
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Set up your agricultural workspace/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
 
     // Clerk Sign-Up component should render
     await expect(
