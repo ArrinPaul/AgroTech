@@ -1,32 +1,55 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useId } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Pencil, Trash2, ChevronDown, Eye, Download, Check, Users } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronDown, Eye, Download, Upload, Check, CheckSquare, Sprout, Package, Warehouse } from "lucide-react";
+import { useMutation } from "convex/react";
+import { api } from "../../../convex/_generated/api";
 import { useData } from "../contexts/DataContext";
+import { useOrganization } from "../contexts/OrganizationContext";
 import { useToast } from "../components/Toast";
 import { usePagination } from "../hooks/usePagination";
+import { usePermissions } from "../hooks/usePermissions";
 import { validateStringLength, validateNumberRange } from "../utils/security";
 import Modal from "../components/Modal";
+import CsvImportModal from "../components/CsvImportModal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
+import EmptyState from "../components/EmptyState";
+import { SkeletonTable } from "../components/Skeleton";
+import { PageHeader, Button, KPI } from "../components/ui";
+import { getDomainConfig, getStatusMeta } from "../config/domain";
 import type { Crop, CropStatus, Resource, CropResource } from "../types";
 
-const STATUSES: CropStatus[] = ["PLANTED", "GROWING", "HARVESTED", "STORED"];
-const STATUS_COLORS: Record<CropStatus, string> = {
-  PLANTED: "bg-green-100 text-green-700",
-  GROWING: "bg-blue-100 text-blue-700",
-  HARVESTED: "bg-amber-100 text-amber-700",
-  STORED: "bg-purple-100 text-purple-700",
+const STATUS_STYLE: Record<CropStatus, { bg: string; text: string; border: string }> = {
+  PLANTED: { bg: "var(--accent-subtle)", text: "var(--accent-text)", border: "var(--border)" },
+  GROWING: { bg: "var(--status-info-bg)", text: "var(--status-info-text)", border: "var(--status-info-border)" },
+  HARVESTED: { bg: "var(--status-warning-bg)", text: "var(--status-warning-text)", border: "var(--status-warning-border)" },
+  STORED: { bg: "var(--status-success-bg)", text: "var(--status-success-text)", border: "var(--status-success-border)" },
+  INBOUND: { bg: "var(--accent-subtle)", text: "var(--accent-text)", border: "var(--border)" },
+  IN_PROGRESS: { bg: "var(--status-info-bg)", text: "var(--status-info-text)", border: "var(--status-info-border)" },
+  READY: { bg: "var(--status-warning-bg)", text: "var(--status-warning-text)", border: "var(--status-warning-border)" },
+  DISPATCHED: { bg: "var(--status-info-bg)", text: "var(--status-info-text)", border: "var(--status-info-border)" },
+  QA_HOLD: { bg: "var(--status-danger-bg)", text: "var(--status-danger-text)", border: "var(--status-danger-border)" },
 };
 
-type FormData = { name: string; quantity: string };
+type FormData = { name: string; quantity: string; sku: string; barcode: string; category: string; unit: string; unitCost: string };
 
-function CropForm({ initial, onSubmit, onClose }: {
+function CropForm({ initial, itemLabel, onSubmit, onClose }: {
   initial?: Partial<FormData>;
-  onSubmit: (d: FormData) => void;
+  itemLabel?: string;
+  onSubmit: (d: FormData) => Promise<void> | void;
   onClose: () => void;
 }) {
-  const [form, setForm] = useState<FormData>({ name: initial?.name ?? "", quantity: initial?.quantity ?? "" });
+  const uid = useId();
+  const [form, setForm] = useState<FormData>({
+    name: initial?.name ?? "",
+    quantity: initial?.quantity ?? "",
+    sku: initial?.sku ?? "",
+    barcode: initial?.barcode ?? "",
+    category: initial?.category ?? "",
+    unit: initial?.unit ?? "",
+    unitCost: initial?.unitCost ?? "",
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -69,18 +92,42 @@ function CropForm({ initial, onSubmit, onClose }: {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Crop Name *</label>
-        <input required value={form.name} onChange={(e) => set("name", e.target.value)}
+        <label htmlFor={`${uid}-f1`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{itemLabel ?? "Item"} Name *</label>
+        <input id={`${uid}-f1`} required value={form.name} onChange={(e) => set("name", e.target.value)}
           className={`input ${errors.name ? "input-error" : ""}`}
-          placeholder="e.g. Wheat" />
-        {errors.name && <p className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.name}</p>}
+          placeholder="e.g. Hard Red Wheat or SKU-101" />
+        {errors.name && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.name}</p>}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <div>
+          <label htmlFor={`${uid}-sku`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>SKU</label>
+          <input id={`${uid}-sku`} value={form.sku} onChange={(e) => set("sku", e.target.value)} className="input" placeholder="SKU-001" />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-cat`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Category</label>
+          <input id={`${uid}-cat`} value={form.category} onChange={(e) => set("category", e.target.value)} className="input" placeholder="Grain / Parts" />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-unit`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Unit</label>
+          <input id={`${uid}-unit`} value={form.unit} onChange={(e) => set("unit", e.target.value)} className="input" placeholder="kg / pcs" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label htmlFor={`${uid}-bar`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Barcode / QR</label>
+          <input id={`${uid}-bar`} value={form.barcode} onChange={(e) => set("barcode", e.target.value)} className="input font-mono" placeholder="Scan or enter code" />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-cost`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Unit Cost ($)</label>
+          <input id={`${uid}-cost`} type="number" min={0} step="0.01" value={form.unitCost} onChange={(e) => set("unitCost", e.target.value)} className="input" placeholder="0.00" />
+        </div>
       </div>
       <div>
-        <label className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Quantity (units) *</label>
-        <input required type="number" min={1} value={form.quantity} onChange={(e) => set("quantity", e.target.value)}
+        <label htmlFor={`${uid}-f2`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Quantity (units) *</label>
+        <input id={`${uid}-f2`} required type="number" min={1} value={form.quantity} onChange={(e) => set("quantity", e.target.value)}
           className={`input ${errors.quantity ? "input-error" : ""}`}
           placeholder="e.g. 500" />
-        {errors.quantity && <p className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.quantity}</p>}
+        {errors.quantity && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.quantity}</p>}
       </div>
       <div className="flex justify-end gap-3 pt-2">
         <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
@@ -93,12 +140,13 @@ function CropForm({ initial, onSubmit, onClose }: {
   );
 }
 
-function ResourceLinkPanel({ crop, resources, cropResources, onLink, onUnlink }: {
+function ResourceLinkPanel({ crop, resources, cropResources, onLink, onUnlink, canManage }: {
   crop: Crop;
   resources: Resource[];
   cropResources: CropResource[];
   onLink: (resourceId: string, qty: number) => void;
   onUnlink: (resourceId: string) => void;
+  canManage: boolean;
 }) {
   const linked = cropResources.filter((cr) => cr.cropId === crop._id);
   const linkedIds = new Set(linked.map((cr) => cr.resourceId));
@@ -120,42 +168,49 @@ function ResourceLinkPanel({ crop, resources, cropResources, onLink, onUnlink }:
                   <p className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{res?.name ?? cr.resourceId}</p>
                   <p className="text-xs" style={{ color: "var(--text-muted)" }}>{cr.requiredQuantity} units / allocation unit</p>
                 </div>
-                <button onClick={() => onUnlink(cr.resourceId)} className="text-xs text-rose-500 hover:text-rose-700">Unlink</button>
+                {canManage && <button type="button" onClick={() => onUnlink(cr.resourceId)} aria-label={`Unlink ${res?.name ?? "resource"}`} className="text-xs text-rose-500 hover:text-rose-700">Unlink</button>}
               </div>
             );
           })}
         </div>
       )}
-      <div className="pt-3" style={{ borderTop: "1px solid var(--border-light)" }}>
+      {canManage && <div className="pt-3" style={{ borderTop: "1px solid var(--border-light)" }}>
         <p className="text-xs font-medium mb-2" style={{ color: "var(--text-secondary)" }}>Link a resource</p>
         <div className="flex gap-2">
-          <select value={selRes} onChange={(e) => setSelRes(e.target.value)}
+          <select aria-label="Resource to link" value={selRes} onChange={(e) => setSelRes(e.target.value)}
             className="input flex-1">
             <option value="">Select resource…</option>
             {resources.filter((r) => !linkedIds.has(r._id)).map((r) => (
               <option key={r._id} value={r._id}>{r.name} ({r.type})</option>
             ))}
           </select>
-          <input type="number" min={1} value={qty} onChange={(e) => setQty(e.target.value)}
-            className="input w-20"
+          <input type="number" min={0.01} step="any" value={qty} onChange={(e) => setQty(e.target.value)}
+            className="input w-24"
+            aria-label="Required quantity per allocated unit"
             placeholder="qty" />
-          <button disabled={!selRes} onClick={() => { onLink(selRes, Number(qty)); setSelRes(""); setQty("1"); }}
+          <button type="button" disabled={!selRes || !(Number(qty) > 0)} onClick={() => { onLink(selRes, Number(qty)); setSelRes(""); setQty("1"); }}
             className="btn btn-primary disabled:opacity-40">
             Link
           </button>
         </div>
-      </div>
+        <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>Quantity of the resource consumed per unit of crop allocated.</p>
+      </div>}
     </div>
   );
 }
 
 export default function CropsPage() {
-  const { crops, resources, cropResources, createCrop, updateCrop, deleteCrop, linkResource, unlinkResource } = useData();
+  const { crops, resources, cropResources, allocations, createCrop, updateCrop, deleteCrop, linkResource, unlinkResource, isLoading } = useData();
+  const { currentOrgId, selectedOrganization } = useOrganization();
+  const bulkImportItems = useMutation(api.imports.bulkImportItems);
+  const domain = getDomainConfig(selectedOrganization?.industry);
+  const { canManage } = usePermissions();
   const navigate = useNavigate();
   const { addToast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<CropStatus | "ALL">("ALL");
   const [createOpen, setCreateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Crop | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Crop | null>(null);
   const [resourcesTarget, setResourcesTarget] = useState<Crop | null>(null);
@@ -166,7 +221,12 @@ export default function CropsPage() {
   // Memoized filtered data
   const filtered = useMemo(() => {
     return crops.filter((c) => {
-      const matchSearch = !searchQuery || c.name.toLowerCase().includes(searchQuery.toLowerCase());
+      const q = searchQuery.toLowerCase();
+      const matchSearch =
+        !searchQuery ||
+        (c.name ?? "").toLowerCase().includes(q) ||
+        (c.sku ?? "").toLowerCase().includes(q) ||
+        (c.barcode ?? "").toLowerCase().includes(q);
       const matchStatus = statusFilter === "ALL" || c.status === statusFilter;
       return matchSearch && matchStatus;
     });
@@ -181,20 +241,42 @@ export default function CropsPage() {
     setItemsPerPage,
   } = usePagination(filtered, { initialPage: 1, itemsPerPage: 10 });
 
-  function handleCreate(form: FormData) {
+  async function handleCreate(form: FormData) {
     const qty = Number(form.quantity);
     if (qty <= 0) { addToast("Quantity must be > 0", "error"); return; }
-    createCrop({ name: form.name, quantity: qty });
-    addToast("Crop created", "success");
+    const defaultStatus = domain.statuses[0]?.value ?? "PLANTED";
+    const unitCost = form.unitCost.trim() ? Number(form.unitCost) : undefined;
+    const err = await createCrop({
+      name: form.name.trim(),
+      quantity: qty,
+      status: defaultStatus,
+      sku: form.sku.trim() || undefined,
+      barcode: form.barcode.trim() || undefined,
+      category: form.category.trim() || undefined,
+      unit: form.unit.trim() || undefined,
+      unitCost,
+    });
+    if (err) { addToast(err, "error"); return; }
+    addToast(`${domain.terms.item} created`, "success");
     setCreateOpen(false);
   }
 
-  function handleEdit(form: FormData) {
+  async function handleEdit(form: FormData) {
     if (!editTarget) return;
     const qty = Number(form.quantity);
     if (qty <= 0) { addToast("Quantity must be > 0", "error"); return; }
-    updateCrop(editTarget._id, { name: form.name, quantity: qty });
-    addToast("Crop updated", "success");
+    const unitCost = form.unitCost.trim() ? Number(form.unitCost) : undefined;
+    const err = await updateCrop(editTarget._id, {
+      name: form.name.trim(),
+      quantity: qty,
+      sku: form.sku.trim() || undefined,
+      barcode: form.barcode.trim() || undefined,
+      category: form.category.trim() || undefined,
+      unit: form.unit.trim() || undefined,
+      unitCost,
+    });
+    if (err) { addToast(err, "error"); return; }
+    addToast(`${domain.terms.item} updated`, "success");
     setEditTarget(null);
   }
 
@@ -205,23 +287,29 @@ export default function CropsPage() {
     addToast("Crop deleted", "success");
   }
 
-  // Optimistic UI update for status changes
-  function handleStatusChange(cropId: string, status: CropStatus) {
-    // Apply optimistic update
-    setOptimisticUpdates(prev => new Map(prev.set(cropId, { status })));
-    
-    // Perform actual update
-    updateCrop(cropId, { status });
-    addToast("Status updated", "success");
-    
-    // Clear optimistic update after a delay
+  // Optimistic UI update for status changes (rolled back if the server rejects it)
+  async function handleStatusChange(cropId: string, status: CropStatus) {
+    setOptimisticUpdates(prev => new Map(prev).set(cropId, { status }));
+    const err = await updateCrop(cropId, { status });
+    if (err) addToast(err, "error");
+    else addToast("Status updated", "success");
     setTimeout(() => {
       setOptimisticUpdates(prev => {
         const newMap = new Map(prev);
         newMap.delete(cropId);
         return newMap;
       });
-    }, 1000);
+    }, err ? 0 : 800);
+  }
+
+  async function handleLink(cropId: string, resourceId: string, qty: number) {
+    const err = await linkResource(cropId, resourceId, qty);
+    addToast(err ?? "Resource linked", err ? "error" : "success");
+  }
+
+  async function handleUnlink(cropId: string, resourceId: string) {
+    const err = await unlinkResource(cropId, resourceId);
+    addToast(err ?? "Resource unlinked", err ? "error" : "info");
   }
 
   // Bulk operations
@@ -245,11 +333,15 @@ export default function CropsPage() {
     }
   }
 
-  function handleBulkStatusUpdate(status: CropStatus) {
-    selectedCrops.forEach(cropId => {
-      updateCrop(cropId, { status });
-    });
-    addToast(`Updated ${selectedCrops.size} crops`, "success");
+  async function handleBulkStatusUpdate(status: CropStatus) {
+    const errors: string[] = [];
+    for (const cropId of selectedCrops) {
+      const err = await updateCrop(cropId, { status });
+      if (err) errors.push(err);
+    }
+    const done = selectedCrops.size - errors.length;
+    if (errors.length > 0) addToast(`Updated ${done} of ${selectedCrops.size}. ${errors[0]}`, "error");
+    else addToast(`Updated ${done} crops to ${status}`, "success");
     setSelectedCrops(new Set());
     setBulkSelectMode(false);
   }
@@ -261,10 +353,11 @@ export default function CropsPage() {
       if (err) errors.push(err);
     }
     
+    const deleted = selectedCrops.size - errors.length;
     if (errors.length > 0) {
-      addToast(`Some crops couldn deleting. ${errors[0]}`, "error");
+      addToast(`Deleted ${deleted} of ${selectedCrops.size}. ${errors[0]}`, "error");
     } else {
-      addToast(`Deleted ${selectedCrops.size} crops`, "success");
+      addToast(`Deleted ${deleted} crops`, "success");
     }
     
     setSelectedCrops(new Set());
@@ -273,17 +366,18 @@ export default function CropsPage() {
 
   // CSV Export
   function handleExport() {
-    const headers = ["Name", "Quantity", "Status", "Created", "Resources"];
+    const headers = ["Name", "Quantity", "Allocated", "Status", "Created", "Resources"];
     const rows = filtered.map(c => [
       c.name,
       c.quantity.toString(),
+      allocations.filter(a => a.cropId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0).toString(),
       c.status,
       new Date(c.createdAt).toLocaleDateString(),
       cropResources.filter(cr => cr.cropId === c._id).length.toString()
     ]);
     
     const csvContent = [headers, ...rows]
-      .map(row => row.map(cell => `"${cell}"`).join(","))
+      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
       .join("\n");
     
     const blob = new Blob([csvContent], { type: "text/csv" });
@@ -298,33 +392,37 @@ export default function CropsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-[var(--text-primary)] tracking-tight">Crops</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-1">
-            {filtered.length} of {crops.length} crops
-            {bulkSelectMode && selectedCrops.size > 0 && ` • ${selectedCrops.size} selected`}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={handleExport} className="btn btn-secondary flex items-center gap-2">
-            <Download size={16} /> Export CSV
-          </button>
-          <button 
-            onClick={() => setBulkSelectMode(!bulkSelectMode)} 
-            className={`flex items-center gap-2 px-3 py-2 text-sm rounded-lg border ${ 
-              bulkSelectMode 
-                ? "bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-900 dark:text-blue-300 dark:border-blue-700" 
-                : "bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)]"
-            }`}
-          >
-            <Users size={16} /> {bulkSelectMode ? "Cancel" : "Bulk Edit"}
-          </button>
-          <button onClick={() => setCreateOpen(true)} className="btn btn-primary flex items-center gap-2">
-            <Plus size={16} /> Add Crop
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title={domain.terms.items}
+        description={`${filtered.length} of ${crops.length} ${domain.terms.items.toLowerCase()}${bulkSelectMode && selectedCrops.size > 0 ? ` — ${selectedCrops.size} selected` : ""}`}
+        actions={
+          <>
+            <Button variant="secondary" onClick={handleExport}>
+              <Download size={14} aria-hidden="true" />
+              Export CSV
+            </Button>
+            {canManage && (
+              <Button variant="secondary" onClick={() => setImportOpen(true)}>
+                <Upload size={14} aria-hidden="true" />
+                Import CSV
+              </Button>
+            )}
+            <Button
+              variant={bulkSelectMode ? "primary" : "secondary"}
+              onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedCrops(new Set()); }}
+            >
+              <CheckSquare size={14} aria-hidden="true" />
+              {bulkSelectMode ? "Cancel selection" : "Bulk select"}
+            </Button>
+            {canManage && (
+              <Button variant="primary" onClick={() => setCreateOpen(true)}>
+                <Plus size={14} aria-hidden="true" />
+                Add Crop
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {/* Bulk Actions Bar */}
       {bulkSelectMode && selectedCrops.size > 0 && (
@@ -333,75 +431,102 @@ export default function CropsPage() {
             <span className="text-sm text-blue-700 dark:text-blue-300">
               {selectedCrops.size} crops selected
             </span>
-            <div className="flex gap-2">
-              {["PLANTED", "GROWING", "HARVESTED", "STORED"].map(status => (
+            <div className="flex gap-2 flex-wrap">
+              {domain.statuses.map(s => (
                 <button
-                  key={status}
-                  onClick={() => handleBulkStatusUpdate(status as CropStatus)}
+                  key={s.value}
+                  onClick={() => handleBulkStatusUpdate(s.value)}
                   className="px-3 py-1 text-xs bg-blue-100 dark:bg-blue-800 text-blue-700 dark:text-blue-300 rounded-md hover:bg-blue-200 dark:hover:bg-blue-700"
                 >
-                  Set {status}
+                  Set {s.label}
                 </button>
               ))}
-              <button
-                onClick={handleBulkDelete}
-                className="px-3 py-1 text-xs bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-300 rounded-md hover:bg-red-200 dark:hover:bg-red-700"
-              >
-                Delete All
-              </button>
+              {canManage && (
+                <button
+                  onClick={handleBulkDelete}
+                  className="px-3 py-1 text-xs bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-300 rounded-md hover:bg-red-200 dark:hover:bg-red-700"
+                >
+                  Delete All
+                </button>
+              )}
             </div>
           </div>
         </div>
       )}
 
+      {/* Summary Strip */}
+      {crops.length > 0 && (() => {
+        const totalQty = crops.reduce((s, c) => s + (c.quantity ?? 0), 0);
+        const readyCount = crops.filter((c) => c.status === "HARVESTED" || c.status === "STORED").length;
+        const readyQty = crops.filter((c) => c.status === "HARVESTED" || c.status === "STORED").reduce((s, c) => s + (c.quantity ?? 0), 0);
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <KPI label="Tracked Varieties" value={crops.length} meta={`${cropResources.length} resource links`} icon={<Sprout size={17} />} />
+            <KPI label="Total Volume" value={`${totalQty.toLocaleString()} units`} meta="Across all stages" icon={<Package size={17} />} />
+            <KPI label="Harvested & Stored" value={`${readyQty.toLocaleString()} units`} meta={`${readyCount} ready batches`} icon={<Warehouse size={17} />} />
+          </div>
+        );
+      })()}
+
       {/* Filters */}
-      <div className="flex gap-3 flex-wrap">
+      <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
         <SearchBar
-          placeholder="Search crops by name..."
+          placeholder={`Search ${domain.terms.items.toLowerCase()} by name...`}
           onSearch={setSearchQuery}
           delay={300}
           className="flex-1 min-w-48"
         />
-        <div className="flex gap-1">
-          {(["ALL", ...STATUSES] as const).map((s) => (
-            <button key={s} onClick={() => setStatusFilter(s)}
-              className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors ${
-                statusFilter === s 
-                  ? "bg-[var(--brand-600)] text-white" 
-                  : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
-              }`}>
-              {s}
-            </button>
+        <select
+          aria-label={`Filter by ${domain.terms.item.toLowerCase()} status`}
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as CropStatus | "ALL")}
+          className="input w-full sm:w-44"
+        >
+          <option value="ALL">All statuses ({crops.length})</option>
+          {domain.statuses.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
           ))}
-        </div>
+        </select>
       </div>
 
       {/* Table */}
+      {isLoading && crops.length === 0 ? (
+        <SkeletonTable rows={5} cols={5} />
+      ) : crops.length === 0 ? (
+        <EmptyState
+          icon={<Plus size={28} />}
+          title="No crops yet"
+          description={canManage ? "Add your first crop to start allocating it to warehouses." : "Ask an Admin or Manager to add a crop."}
+          action={canManage ? <button onClick={() => setCreateOpen(true)} className="btn btn-primary"><Plus size={15} /> Add Crop</button> : undefined}
+        />
+      ) : (
       <div className="card overflow-hidden">
         <table className="w-full text-sm">
           <thead>
             <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
               {bulkSelectMode && (
-                <th className="px-5 py-3.5">
+                <th scope="col" className="px-5 py-3.5">
                   <input 
-                    type="checkbox" 
+                    type="checkbox" aria-label="Select all crops on this page"
                     checked={selectedCrops.size === paginatedData.items.length && paginatedData.items.length > 0}
                     onChange={toggleSelectAll}
                     className="rounded border-[var(--border)] text-[var(--brand-600)] focus:ring-[var(--brand-500)]"
                   />
                 </th>
               )}
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Quantity</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Status</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Resources</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Created</th>
-              <th className="px-5 py-3.5" />
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Quantity</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Status</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Resources</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Created</th>
+              <th scope="col" className="px-5 py-3.5"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             {paginatedData.items.length === 0 && (
-              <tr><td colSpan={bulkSelectMode ? 7 : 6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No crops found</td></tr>
+              <tr><td colSpan={bulkSelectMode ? 7 : 6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No crops match your filters</td></tr>
             )}
             {paginatedData.items.map((c) => {
               const linkedCount = cropResources.filter((cr) => cr.cropId === c._id).length;
@@ -414,6 +539,7 @@ export default function CropsPage() {
                     <td className="px-5 py-4">
                       <input 
                         type="checkbox" 
+                        aria-label={`Select ${c.name}`}
                         checked={selectedCrops.has(c._id)}
                         onChange={() => toggleCropSelection(c._id)}
                         className="rounded border-[var(--border)] text-[var(--brand-600)] focus:ring-[var(--brand-500)]"
@@ -423,30 +549,45 @@ export default function CropsPage() {
                   <td className="px-5 py-4 font-medium" style={{ color: "var(--text-primary)" }}>
                     <button onClick={() => navigate(`/crops/${c._id}`)} className="text-[var(--brand-700)] hover:underline">{c.name}</button>
                   </td>
-                  <td className="px-5 py-4" style={{ color: "var(--text-secondary)" }}>{c.quantity.toLocaleString()} units</td>
+                  <td className="px-5 py-4" style={{ color: "var(--text-secondary)" }}>{(c.quantity ?? 0).toLocaleString()} units</td>
                   <td className="px-5 py-4">
                     <div className="relative inline-block">
-                      <select value={displayStatus} onChange={(e) => handleStatusChange(c._id, e.target.value as CropStatus)}
-                        className={`appearance-none pr-6 pl-2.5 py-1 rounded-full text-xs font-medium border-0 cursor-pointer ${STATUS_COLORS[displayStatus]} ${
-                          optimisticUpdate ? 'ring-2 ring-green-300' : ''
+                      <select aria-label={`Status for ${c.name}`} value={displayStatus} onChange={(e) => handleStatusChange(c._id, e.target.value as CropStatus)}
+                        style={{
+                          backgroundColor: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).bg,
+                          color: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).text,
+                          borderColor: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).border,
+                        }}
+                        className={`appearance-none pr-6 pl-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${
+                          optimisticUpdate ? 'ring-2 ring-[var(--accent)]' : ''
                         }`}>
-                        {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                        {domain.statuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                        {!domain.statuses.some((s) => s.value === displayStatus) && (
+                          <option value={displayStatus}>{getStatusMeta(displayStatus, selectedOrganization?.industry).label}</option>
+                        )}
                       </select>
                       <ChevronDown size={11} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       {optimisticUpdate && <Check size={12} className="absolute -right-2 -top-2 text-[var(--brand-600)]" />}
                     </div>
                   </td>
                   <td className="px-5 py-4">
-                    <button onClick={() => setResourcesTarget(c)} className="text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                    <button
+                      onClick={() => setResourcesTarget(c)}
+                      className={`text-xs hover:underline ${
+                        linkedCount > 0
+                          ? "text-[var(--accent-text)] font-medium"
+                          : "text-[var(--text-muted)]"
+                      }`}
+                    >
                       {linkedCount} linked
                     </button>
                   </td>
                   <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{new Date(c.createdAt).toLocaleDateString()}</td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1 justify-end">
-                      <button onClick={() => navigate(`/crops/${c._id}`)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-all" title="View details"><Eye size={15} /></button>
-                      <button onClick={() => setEditTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-all"><Pencil size={15} /></button>
-                      <button onClick={() => setDeleteTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all"><Trash2 size={15} /></button>
+                      <button onClick={() => navigate(`/crops/${c._id}`)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-all" title="View details" aria-label={`View ${c.name}`}><Eye size={15} aria-hidden="true" /></button>
+                      {canManage && <button onClick={() => setEditTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-all" aria-label={`Edit ${c.name}`}><Pencil size={15} aria-hidden="true" /></button>}
+                      {canManage && <button onClick={() => setDeleteTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${c.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
                     </div>
                   </td>
                 </tr>
@@ -470,15 +611,25 @@ export default function CropsPage() {
           />
         )}
       </div>
+      )}
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Add Crop">
-        <CropForm onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={`Add ${domain.terms.item}`}>
+        <CropForm itemLabel={domain.terms.item} onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
       </Modal>
 
-      <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title="Edit Crop">
+      <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title={`Edit ${domain.terms.item}`}>
         {editTarget && (
           <CropForm
-            initial={{ name: editTarget.name, quantity: String(editTarget.quantity) }}
+            itemLabel={domain.terms.item}
+            initial={{
+              name: editTarget.name,
+              quantity: String(editTarget.quantity),
+              sku: editTarget.sku ?? "",
+              barcode: editTarget.barcode ?? "",
+              category: editTarget.category ?? "",
+              unit: editTarget.unit ?? "",
+              unitCost: editTarget.unitCost !== undefined ? String(editTarget.unitCost) : "",
+            }}
             onSubmit={handleEdit}
             onClose={() => setEditTarget(null)}
           />
@@ -491,11 +642,40 @@ export default function CropsPage() {
             crop={resourcesTarget}
             resources={resources}
             cropResources={cropResources}
-            onLink={(resourceId, qty) => { linkResource(resourcesTarget._id, resourceId, qty); addToast("Resource linked", "success"); }}
-            onUnlink={(resourceId) => { unlinkResource(resourcesTarget._id, resourceId); addToast("Resource unlinked", "info"); }}
+            onLink={(resourceId, qty) => handleLink(resourcesTarget._id, resourceId, qty)}
+            onUnlink={(resourceId) => handleUnlink(resourcesTarget._id, resourceId)}
+            canManage={canManage}
           />
         )}
       </Modal>
+
+      <CsvImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        title={`Import ${domain.terms.items} from CSV`}
+        templateFilename="items_template.csv"
+        templateCsv={`name,quantity,status,sku,unit\nSample Item A,250,${domain.statuses[0]?.value ?? "PLANTED"},SKU-001,units`}
+        expectedColumns={["name", "quantity", "status (optional)", "sku (optional)", "unit (optional)"]}
+        parseRow={(cells, headers) => {
+          const idx = (k: string) => headers.indexOf(k);
+          const name = (idx("name") >= 0 ? cells[idx("name")] : cells[0]) ?? "";
+          const qtyRaw = (idx("quantity") >= 0 ? cells[idx("quantity")] : cells[1]) ?? "";
+          const statusRaw = (idx("status") >= 0 ? cells[idx("status")] : cells[2])?.toUpperCase();
+          const sku = (idx("sku") >= 0 ? cells[idx("sku")] : cells[3]) || undefined;
+          const unit = (idx("unit") >= 0 ? cells[idx("unit")] : cells[4]) || undefined;
+          const quantity = Number(qtyRaw);
+          if (!name.trim()) return { error: "Missing name" };
+          if (!Number.isFinite(quantity) || quantity < 0) return { error: "Quantity must be >= 0" };
+          const validStatus = domain.statuses.find((s) => s.value === statusRaw)?.value ?? domain.statuses[0]?.value;
+          return { row: { name: name.trim(), quantity, status: validStatus, sku, unit } };
+        }}
+        onImport={async (rows) => {
+          if (!currentOrgId) throw new Error("No organization selected");
+          const res = await bulkImportItems({ organizationId: currentOrgId, rows });
+          addToast(`Imported ${res.imported} ${domain.terms.items.toLowerCase()}`, "success");
+          return res;
+        }}
+      />
 
       <ConfirmDialog
         open={!!deleteTarget}

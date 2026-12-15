@@ -108,7 +108,7 @@ export default function WarehouseHeatmap({ onWarehouseClick, compact = false }: 
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>Critical</p>
           </div>
           <div className="rounded-lg p-3 text-center" style={{ background: "var(--surface-hover)" }}>
-            <p className="text-lg font-bold text-gray-400">{stats.emptyCount}</p>
+            <p className="text-lg font-mono font-semibold text-[var(--text-muted)]">{stats.emptyCount}</p>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>Empty</p>
           </div>
         </div>
@@ -120,12 +120,12 @@ export default function WarehouseHeatmap({ onWarehouseClick, compact = false }: 
           <button
             key={wh._id}
             onClick={() => onWarehouseClick?.(wh._id)}
-            className={`relative rounded-xl border-2 p-4 transition-all hover:shadow-lg hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-green-500 ${wh.level.bg} ${wh.level.border}`}
+            className={`relative rounded-md border p-4 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${wh.level.bg} ${wh.level.border}`}
             title={`${wh.name}: ${wh.utilization}% utilized (${wh.usedCapacity}/${wh.totalCapacity})`}
             aria-label={`Warehouse ${wh.name}, ${wh.utilization}% utilized, ${wh.remaining} units remaining`}
           >
             {/* Utilization bar background */}
-            <div className="absolute inset-0 rounded-xl overflow-hidden pointer-events-none">
+            <div className="absolute inset-0 rounded-md overflow-hidden pointer-events-none">
               <div
                 className="absolute bottom-0 left-0 right-0 opacity-20"
                 style={{

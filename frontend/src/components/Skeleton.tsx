@@ -15,7 +15,7 @@ export function Skeleton({ className = "", style }: SkeletonProps) {
 
 export function SkeletonCard() {
     return (
-        <div className="card relative overflow-hidden" style={{ padding: "1.25rem" }}>
+        <div role="status" aria-label="Loading" className="card relative overflow-hidden" style={{ padding: "1.25rem" }}>
             <div className="flex items-center" style={{ gap: "1rem" }}>
                 <Skeleton className="w-12 h-12" style={{ borderRadius: "0.875rem" }} />
                 <div className="flex-1" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
@@ -29,7 +29,7 @@ export function SkeletonCard() {
 
 export function SkeletonTable({ rows = 5, cols = 4 }: { rows?: number; cols?: number }) {
     return (
-        <div className="card" style={{ overflow: "hidden" }}>
+        <div role="status" aria-label="Loading" className="card" style={{ overflow: "hidden" }}>
             {/* Header */}
             <div
                 className="flex"
@@ -68,7 +68,7 @@ const CHART_HEIGHTS = [65, 42, 88, 53, 76, 35];
 
 export function SkeletonChart() {
     return (
-        <div className="card" style={{ padding: "1.25rem" }}>
+        <div role="status" aria-label="Loading" className="card" style={{ padding: "1.25rem" }}>
             <Skeleton className="h-5 w-40" style={{ marginBottom: "1rem" }} />
             <div className="flex items-end" style={{ gap: "0.75rem", height: "160px" }}>
                 {CHART_HEIGHTS.map((h, i) => (

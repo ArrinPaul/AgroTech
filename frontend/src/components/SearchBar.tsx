@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo, useId } from "react";
 import { 
   Search, 
   X, 
@@ -23,7 +23,7 @@ export interface SearchFilter {
 
 export interface SearchBarProps {
   onSearch: (query: string) => void;
-  onFilter?: (filters: Record<string, any>) => void;
+  onFilter?: (filters: Record<string, unknown>) => void;
   placeholder?: string;
   filters?: SearchFilter[];
   showFilterButton?: boolean;
@@ -43,6 +43,22 @@ const FILTER_ICONS = {
   multiSelect: Tag,
 };
 
+function toText(v: unknown): string {
+  return typeof v === "string" ? v : "";
+}
+
+function toStringArray(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((item): item is string => typeof item === "string") : [];
+}
+
+function toDateRange(v: unknown): { start: string; end: string } {
+  if (typeof v !== "object" || v === null) return { start: "", end: "" };
+  return {
+    start: toText("start" in v ? v.start : undefined),
+    end: toText("end" in v ? v.end : undefined),
+  };
+}
+
 export default function SearchBar({
   onSearch,
   onFilter,
@@ -57,9 +73,9 @@ export default function SearchBar({
 }: SearchBarProps) {
   const [searchValue, setSearchValue] = useState(value);
   const [showFilters, setShowFilters] = useState(false);
-  const [filterValues, setFilterValues] = useState<Record<string, any>>({});
-  const [activeFiltersCount, setActiveFiltersCount] = useState(0);
+  const [filterValues, setFilterValues] = useState<Record<string, unknown>>({});
   
+  const uid = useId();
   const searchRef = useRef<HTMLInputElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   
@@ -79,19 +95,22 @@ export default function SearchBar({
     onSearch(debouncedSearch);
   }, [debouncedSearch, onSearch]);
 
-  // Handle external value changes
-  useEffect(() => {
+  // Handle external value changes (adjust state during render, no effect needed)
+  const [prevValue, setPrevValue] = useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
     setSearchValue(value);
-  }, [value]);
+  }
 
   // Count active filters
-  useEffect(() => {
-    const count = Object.values(filterValues).filter(value => {
-      if (Array.isArray(value)) return value.length > 0;
-      return value !== "" && value !== null && value !== undefined;
-    }).length;
-    setActiveFiltersCount(count);
-  }, [filterValues]);
+  const activeFiltersCount = useMemo(
+    () =>
+      Object.values(filterValues).filter((v) => {
+        if (Array.isArray(v)) return v.length > 0;
+        return v !== "" && v !== null && v !== undefined;
+      }).length,
+    [filterValues]
+  );
 
   // Close filters when clicking outside
   useEffect(() => {
@@ -107,7 +126,7 @@ export default function SearchBar({
     }
   }, [showFilters]);
 
-  const handleFilterChange = (key: string, value: any) => {
+  const handleFilterChange = (key: string, value: unknown) => {
     const newFilterValues = { ...filterValues, [key]: value };
     
     // Remove empty values
@@ -133,18 +152,20 @@ export default function SearchBar({
   const renderFilterInput = (filter: SearchFilter) => {
     const value = filterValues[filter.key];
     const Icon = FILTER_ICONS[filter.type];
+    const fid = `${uid}-${filter.key}`;
     
     switch (filter.type) {
       case "text":
         return (
           <div className="space-y-2">
-            <label className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+            <label htmlFor={fid} className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
               <Icon size={14} className="inline mr-1" />
               {filter.label}
             </label>
             <input
               type="text"
-              value={value || ""}
+              id={fid}
+              value={toText(value)}
               onChange={(e) => handleFilterChange(filter.key, e.target.value)}
               placeholder={filter.placeholder}
               className="input"
@@ -155,12 +176,13 @@ export default function SearchBar({
       case "select":
         return (
           <div className="space-y-2">
-            <label className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+            <label htmlFor={fid} className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
               <Icon size={14} className="inline mr-1" />
               {filter.label}
             </label>
             <select
-              value={value || ""}
+              id={fid}
+              value={toText(value)}
               onChange={(e) => handleFilterChange(filter.key, e.target.value)}
               className="input"
             >
@@ -175,14 +197,14 @@ export default function SearchBar({
         );
       
       case "multiSelect": {
-        const selectedValues = (value as string[]) || [];
+        const selectedValues = toStringArray(value);
         return (
           <div className="space-y-2">
-            <label className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+            <span id={fid} className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
               <Icon size={14} className="inline mr-1" />
               {filter.label}
-            </label>
-            <div className="space-y-1 max-h-32 overflow-y-auto">
+            </span>
+            <div role="group" aria-labelledby={fid} className="space-y-1 max-h-32 overflow-y-auto">
               {filter.options?.map((option) => (
                 <label key={option.value} className="flex items-center gap-2 p-1">
                   <input
@@ -210,13 +232,14 @@ export default function SearchBar({
       case "number":
         return (
           <div className="space-y-2">
-            <label className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+            <label htmlFor={fid} className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
               <Icon size={14} className="inline mr-1" />
               {filter.label}
             </label>
             <input
               type="number"
-              value={value || ""}
+              id={fid}
+              value={toText(value)}
               onChange={(e) => handleFilterChange(filter.key, e.target.value)}
               placeholder={filter.placeholder}
               min={filter.min}
@@ -229,13 +252,14 @@ export default function SearchBar({
       case "date":
         return (
           <div className="space-y-2">
-            <label className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+            <label htmlFor={fid} className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
               <Icon size={14} className="inline mr-1" />
               {filter.label}
             </label>
             <input
               type="date"
-              value={value || ""}
+              id={fid}
+              value={toText(value)}
               onChange={(e) => handleFilterChange(filter.key, e.target.value)}
               className="input"
             />
@@ -243,26 +267,26 @@ export default function SearchBar({
         );
       
       case "dateRange": {
-        const dateRange = value || { start: "", end: "" };
+        const dateRange = toDateRange(value);
         return (
           <div className="space-y-2">
-            <label className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
-              <Icon size={14} className="inline mr-1" />
+            <span id={fid} className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+              <Icon size={14} className="inline mr-1" aria-hidden="true" />
               {filter.label}
-            </label>
-            <div className="grid grid-cols-2 gap-2">
+            </span>
+            <div role="group" aria-labelledby={fid} className="grid grid-cols-2 gap-2">
               <input
                 type="date"
                 value={dateRange.start || ""}
                 onChange={(e) => handleFilterChange(filter.key, { ...dateRange, start: e.target.value })}
-                placeholder="From"
+                aria-label={`${filter.label} from`}
                 className="input"
               />
               <input
                 type="date"
                 value={dateRange.end || ""}
                 onChange={(e) => handleFilterChange(filter.key, { ...dateRange, end: e.target.value })}
-                placeholder="To"
+                aria-label={`${filter.label} to`}
                 className="input"
               />
             </div>
@@ -281,7 +305,7 @@ export default function SearchBar({
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <Search size={18} className="text-gray-400" />
+            <Search size={18} className="text-[var(--text-muted)]" aria-hidden="true" />
           </div>
           <input
             ref={searchRef}
@@ -289,14 +313,17 @@ export default function SearchBar({
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
             placeholder={placeholder}
+            aria-label={placeholder}
             className="input pl-10 pr-10 py-2"
           />
           {searchValue && (
             <button
+              type="button"
+              aria-label="Clear search"
               onClick={clearSearch}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
-              <X size={16} />
+              <X size={16} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -304,6 +331,8 @@ export default function SearchBar({
         {/* Filter Button */}
         {showFilterButton && filters.length > 0 && (
           <button
+            type="button"
+            aria-expanded={showFilters}
             onClick={() => setShowFilters(!showFilters)}
             className={`relative flex items-center gap-2 px-4 py-2 border rounded-lg transition-colors ${
               showFilters || activeFiltersCount > 0
@@ -314,7 +343,7 @@ export default function SearchBar({
             <SlidersHorizontal size={18} />
             <span>Filters</span>
             {activeFiltersCount > 0 && (
-              <span className="absolute -top-2 -right-2 w-5 h-5 bg-blue-600 text-white text-xs rounded-full flex items-center justify-center">
+              <span className="ml-1 px-1.5 py-0.5 text-[11px] font-mono rounded-sm bg-[var(--accent)] text-white">
                 {activeFiltersCount}
               </span>
             )}
@@ -334,6 +363,7 @@ export default function SearchBar({
             <h3 className="font-medium" style={{ color: "var(--text-primary)" }}>Filters</h3>
             {activeFiltersCount > 0 && (
               <button
+                type="button"
                 onClick={clearAllFilters}
                 className="text-sm text-red-600 dark:text-red-400 hover:underline"
               >
@@ -352,6 +382,7 @@ export default function SearchBar({
           
           <div className="flex justify-end mt-4 pt-4" style={{ borderTop: "1px solid var(--border)" }}>
             <button
+              type="button"
               onClick={() => setShowFilters(false)}
               className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >

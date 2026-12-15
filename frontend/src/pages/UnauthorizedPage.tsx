@@ -1,53 +1,58 @@
 import { useNavigate } from "react-router-dom";
-import { ShieldOff, ArrowLeft, Home, Lock } from "lucide-react";
+import { ShieldOff, ArrowLeft, Home, Sprout } from "lucide-react";
+import { Button } from "../components/ui";
+import { BRAND } from "../config/brand";
 
 export default function UnauthorizedPage() {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
 
-    return (
-        <div className="min-h-screen flex items-center justify-center p-6 mesh-gradient relative overflow-hidden">
-            {/* Background decoration */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-1/3 -left-20 w-80 h-80 rounded-full bg-rose-500/5 blur-3xl" />
-                <div className="absolute bottom-1/3 -right-20 w-80 h-80 rounded-full bg-orange-500/5 blur-3xl" />
-                <div className="absolute top-[22%] right-[20%] opacity-[0.06]"><Lock size={44} className="rotate-[10deg]" /></div>
-                <div className="absolute bottom-[20%] left-[15%] opacity-[0.06]"><ShieldOff size={48} className="rotate-[-15deg]" /></div>
-            </div>
-
-            <div className="card text-center max-w-md w-full p-10 animate-scale-in relative">
-                {/* Top danger accent */}
-                <div className="absolute top-0 left-0 right-0 h-[2px] rounded-t-2xl" style={{ background: "linear-gradient(90deg, #ef4444, #f97316, transparent)" }} />
-                
-                <div
-                    className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 relative"
-                    style={{ background: "rgba(239,68,68,0.1)" }}
-                >
-                    <ShieldOff size={36} className="text-red-500" />
-                    <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-red-500/10 flex items-center justify-center">
-                        <Lock size={12} className="text-red-500" />
-                    </div>
-                </div>
-                <h1 className="text-7xl font-black font-display mb-2 bg-gradient-to-br from-rose-600 to-orange-500 bg-clip-text text-transparent">403</h1>
-                <h2 className="text-xl font-semibold font-display mb-3" style={{ color: "var(--text-secondary)" }}>Access Denied</h2>
-                <p className="text-sm mb-8 leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                    You don't have the required permissions to access this page.
-                    Contact your administrator to request access.
-                </p>
-                <div className="flex gap-3 justify-center">
-                    <button
-                        onClick={() => navigate(-1)}
-                        className="btn btn-secondary flex items-center gap-2"
-                    >
-                        <ArrowLeft size={15} /> Go Back
-                    </button>
-                    <button
-                        onClick={() => navigate("/")}
-                        className="btn btn-primary flex items-center gap-2"
-                    >
-                        <Home size={15} /> Dashboard
-                    </button>
-                </div>
-            </div>
+  return (
+    <div className="min-h-screen flex flex-col" style={{ background: "var(--bg-primary)" }}>
+      <header className="h-[60px] px-6 flex items-center gap-3" style={{ background: "var(--rail-bg)", borderBottom: "1px solid var(--rail-border)" }}>
+        <div className="w-8 h-8 rounded-md flex items-center justify-center text-white" style={{ background: "var(--rail-active-bg)" }}>
+          <Sprout size={17} aria-hidden="true" />
         </div>
-    );
+        <span className="font-display font-bold text-sm" style={{ color: "var(--rail-text)" }}>{BRAND.name}</span>
+      </header>
+
+      <main className="flex-1 flex items-center justify-center p-6">
+        <div className="card max-w-lg w-full p-8 space-y-6">
+          <div className="flex items-start gap-4">
+            <div
+              className="w-11 h-11 rounded-md border flex items-center justify-center flex-shrink-0"
+              style={{
+                background: "var(--status-danger-bg)",
+                borderColor: "var(--status-danger-border)",
+                color: "var(--status-danger-text)",
+              }}
+            >
+              <ShieldOff size={20} aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs font-mono font-semibold uppercase tracking-wider" style={{ color: "var(--status-danger-text)" }}>
+                Error 403 · Restricted Access
+              </p>
+              <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-1">
+                Access Denied
+              </h1>
+              <p className="text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
+                This workspace action requires <strong className="font-semibold text-[var(--text-primary)]">Manager</strong> or <strong className="font-semibold text-[var(--text-primary)]">Admin</strong> permissions. Contact your organization administrator to update your role.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-2.5 pt-2 border-t border-[var(--border)]">
+            <Button variant="secondary" onClick={() => navigate(-1)}>
+              <ArrowLeft size={14} aria-hidden="true" />
+              Go back
+            </Button>
+            <Button variant="primary" onClick={() => navigate("/")}>
+              <Home size={14} aria-hidden="true" />
+              Return to Dashboard
+            </Button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
 }

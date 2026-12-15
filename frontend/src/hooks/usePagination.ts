@@ -46,20 +46,16 @@ export function usePagination<T>(
   }, [data, currentPage, itemsPerPage]);
 
   const setPage = (page: number) => {
-    const validPage = Math.max(1, Math.min(page, paginatedData.totalPages));
+    const validPage = Math.max(1, Math.min(page, Math.max(1, paginatedData.totalPages)));
     setCurrentPage(validPage);
   };
 
   const nextPage = () => {
-    if (paginatedData.hasNext) {
-      setCurrentPage((prev) => prev + 1);
-    }
+    if (paginatedData.hasNext) setCurrentPage(paginatedData.currentPage + 1);
   };
 
   const prevPage = () => {
-    if (paginatedData.hasPrev) {
-      setCurrentPage((prev) => prev - 1);
-    }
+    if (paginatedData.hasPrev) setCurrentPage(paginatedData.currentPage - 1);
   };
 
   const goToFirstPage = () => {
@@ -75,8 +71,10 @@ export function usePagination<T>(
     setCurrentPage(1); // Reset to first page when changing items per page
   };
 
+  // paginate() clamps the page when the list shrinks (search, delete);
+  // report that effective page so the pager and the rows agree.
   return {
-    currentPage,
+    currentPage: paginatedData.totalPages > 0 ? paginatedData.currentPage : 1,
     itemsPerPage,
     paginatedData,
     setPage,

@@ -1,95 +1,84 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Warehouse, Sprout, FlaskConical, GitMerge,
-  BrainCircuit, AlertTriangle, Info, Plus,
-  ArrowUpRight, TrendingUp, Activity,
+  BrainCircuit, AlertTriangle, Info, Plus, ArrowUpRight,
 } from "lucide-react";
-import { useUser } from "@clerk/clerk-react";
+import { useMutation } from "convex/react";
+import { api } from "../../../convex/_generated/api";
 import { useData } from "../contexts/DataContext";
+import { useOrganization } from "../contexts/OrganizationContext";
+import { usePermissions } from "../hooks/usePermissions";
+import { useToast } from "../components/Toast";
+import { getFriendlyErrorMessage } from "../utils/errors";
+import { getDomainConfig } from "../config/domain";
+import {
+  PageHeader, KPI, Card, CardHeader, CardBody, Button, EmptyState, SkeletonCard,
+} from "../components/ui";
 
 const LazyWarehouseChart = lazy(() => import("../components/charts/WarehouseUtilChart"));
 const LazyCropPieChart = lazy(() => import("../components/charts/CropPieChart"));
 const LazyResourceStockChart = lazy(() => import("../components/charts/ResourceStockChart"));
 const LazyAllocationHistoryChart = lazy(() => import("../components/charts/AllocationHistoryChart"));
 
-const SEV_STYLES: Record<string, { bg: string; border: string; icon: string; dot: string }> = {
-  critical: { bg: "bg-rose-50 dark:bg-rose-500/8", border: "border-l-rose-500", icon: "text-rose-500", dot: "bg-rose-500" },
-  warning: { bg: "bg-amber-50 dark:bg-amber-500/8", border: "border-l-amber-500", icon: "text-amber-500", dot: "bg-amber-500" },
-  info: { bg: "bg-sky-50 dark:bg-sky-500/8", border: "border-l-sky-500", icon: "text-sky-500", dot: "bg-sky-500" },
+const SEV_STYLE: Record<string, { bg: string; border: string; text: string }> = {
+  critical: {
+    bg: "var(--status-danger-bg)",
+    border: "var(--status-danger-border)",
+    text: "var(--status-danger-text)",
+  },
+  warning: {
+    bg: "var(--status-warning-bg)",
+    border: "var(--status-warning-border)",
+    text: "var(--status-warning-text)",
+  },
+  info: {
+    bg: "var(--status-info-bg)",
+    border: "var(--status-info-border)",
+    text: "var(--status-info-text)",
+  },
 };
-const SEV_ICON: Record<string, typeof Info> = { critical: AlertTriangle, warning: AlertTriangle, info: Info };
 
-const STAT_CONFIGS = [
-  { key: "warehouses", label: "Total Warehouses", icon: Warehouse, gradient: "stat-gradient-emerald", iconBg: "bg-emerald-500", iconShadow: "shadow-emerald-500/25", trend: "+12%" },
-  { key: "crops", label: "Total Crops", icon: Sprout, gradient: "stat-gradient-blue", iconBg: "bg-blue-500", iconShadow: "shadow-blue-500/25", trend: "+8%" },
-  { key: "resources", label: "Resource Types", icon: FlaskConical, gradient: "stat-gradient-amber", iconBg: "bg-amber-500", iconShadow: "shadow-amber-500/25", trend: "+5%" },
-  { key: "allocations", label: "Active Allocations", icon: GitMerge, gradient: "stat-gradient-violet", iconBg: "bg-violet-500", iconShadow: "shadow-violet-500/25", trend: "+15%" },
-] as const;
-
-function StatCard({ label, value, icon: Icon, gradient, iconBg, iconShadow }: {
-  label: string; value: number | string; icon: typeof Warehouse;
-  gradient: string; iconBg: string; iconShadow: string;
-}) {
+function ChartFallback() {
   return (
-    <div className={`card card-hover p-5 relative overflow-hidden group`}>
-      <div className={`absolute inset-0 ${gradient} opacity-60 group-hover:opacity-80 transition-opacity duration-300`} />
-      {/* Decorative corner accent */}
-      <div className="absolute -top-8 -right-8 w-24 h-24 rounded-full opacity-[0.07]" style={{ background: "var(--brand-500)" }} />
-      <div className="relative flex items-center gap-4">
-        <div className={`w-12 h-12 rounded-xl ${iconBg} flex items-center justify-center shadow-lg ${iconShadow} flex-shrink-0 group-hover:scale-105 transition-transform duration-300`}>
-          <Icon size={22} className="text-white" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-[13px] text-[var(--text-muted)] mb-0.5">{label}</p>
-          <p className="text-2xl font-display font-bold text-[var(--text-primary)] tracking-tight">{value}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ChartCard({ title, icon: Icon, iconColor, children }: {
-  title: string; icon: typeof Warehouse; iconColor: string; children: React.ReactNode;
-}) {
-  return (
-    <div className="card p-6 relative overflow-hidden group">
-      <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: `linear-gradient(90deg, ${iconColor}, transparent)` }} />
-      <div className="flex items-center gap-2.5 mb-5">
-        <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: `${iconColor}15` }}>
-          <Icon size={16} style={{ color: iconColor }} />
-        </div>
-        <h2 className="font-display font-semibold text-[var(--text-primary)] text-[15px]">{title}</h2>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function ChartSpinner() {
-  return (
-    <div className="h-[200px] flex items-center justify-center">
-      <div className="w-7 h-7 border-2 border-[var(--brand-500)] border-t-transparent rounded-full animate-spin" />
+    <div role="status" aria-label="Loading chart" className="h-[200px] flex items-center justify-center">
+      <div className="w-6 h-6 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
     </div>
   );
 }
 
 export default function DashboardPage() {
-  const { warehouses, crops, resources, allocations, suggestions } = useData();
-  const { user } = useUser();
+  const { warehouses, crops, resources, allocations, suggestions, isLoading } = useData();
+  const { selectedOrganization } = useOrganization();
+  const domain = getDomainConfig(selectedOrganization?.industry);
   const navigate = useNavigate();
+  const { canManage } = usePermissions();
+  const { addToast } = useToast();
+  const loadSampleData = useMutation(api.seed.setupTestEnvironment);
+  const [seeding, setSeeding] = useState(false);
 
-  const statValues: Record<string, number> = {
-    warehouses: warehouses.length,
-    crops: crops.length,
-    resources: resources.length,
-    allocations: allocations.length,
-  };
+  const isEmpty = !isLoading && warehouses.length === 0 && crops.length === 0 && resources.length === 0;
+
+  async function handleLoadSample() {
+    setSeeding(true);
+    try {
+      const result = await loadSampleData({});
+      addToast(result.message, result.success ? "success" : "info");
+    } catch (e) {
+      addToast(getFriendlyErrorMessage(e), "error");
+    } finally {
+      setSeeding(false);
+    }
+  }
+
+  const totalCapacity = warehouses.reduce((s, w) => s + w.totalCapacity, 0);
+  const usedCapacity = warehouses.reduce((s, w) => s + w.usedCapacity, 0);
+  const avgUtil = totalCapacity > 0 ? Math.round((usedCapacity / totalCapacity) * 100) : 0;
 
   const warehouseUtilData = warehouses.map((w) => ({
-    name: w.name.length > 12 ? w.name.slice(0, 12) + "…" : w.name,
+    name: w.name.split(" - ")[0].split(" ").slice(0, 2).join(" "),
     used: w.usedCapacity,
-    free: w.totalCapacity - w.usedCapacity,
+    free: Math.max(0, w.totalCapacity - w.usedCapacity),
     pct: w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0,
   }));
 
@@ -101,7 +90,7 @@ export default function DashboardPage() {
   ).map(([name, value]) => ({ name, value }));
 
   const resourceData = resources.map((r) => ({
-    name: r.name.length > 12 ? r.name.slice(0, 12) + "…" : r.name,
+    name: r.name.split(" ").slice(0, 2).join(" "),
     stock: r.stockQuantity,
   }));
 
@@ -110,7 +99,7 @@ export default function DashboardPage() {
     const dayMap = new Map<string, number>();
     sorted.forEach((a) => {
       const dateStr = new Date(a.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-      dayMap.set(dateStr, (dayMap.get(dateStr) ?? 0) + a.allocatedQuantity);
+      dayMap.set(dateStr, (dayMap.get(dateStr) ?? 0) + (a.allocatedQuantity ?? 0));
     });
     let cumulative = 0;
     return Array.from(dayMap.entries()).map(([date, qty]) => {
@@ -126,176 +115,244 @@ export default function DashboardPage() {
   const topSuggestions = suggestions.slice(0, 5);
 
   return (
-    <div className="space-y-7">
-      {/* Header with welcome message */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-2xl font-display font-bold text-[var(--text-primary)] tracking-tight">Dashboard</h1>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10">
-              <Activity size={12} className="text-emerald-500" />
-              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Live</span>
-            </div>
-          </div>
-          <p className="text-sm text-[var(--text-muted)]">
-            Welcome back{user?.firstName ? `, ${user.firstName}` : ""}. Here's your farm overview.
-          </p>
-        </div>
-        <div className="flex gap-2.5">
-          <button
-            onClick={() => navigate("/warehouses")}
-            className="btn btn-secondary text-[13px]"
-          >
-            <Plus size={15} /> New Warehouse
-          </button>
-          <button
-            onClick={() => navigate("/allocations")}
-            className="btn btn-primary text-[13px]"
-          >
-            <Plus size={15} /> New Allocation
-          </button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Dashboard"
+        description={`Real-time overview of ${domain.terms.warehouses.toLowerCase()}, ${domain.terms.items.toLowerCase()}, and ${domain.terms.resources.toLowerCase()}.`}
+        actions={
+          <>
+            {canManage && (
+              <Button variant="secondary" onClick={() => navigate("/warehouses")}>
+                <Plus size={15} aria-hidden="true" />
+                New warehouse
+              </Button>
+            )}
+            <Button variant="primary" onClick={() => navigate("/allocations")}>
+              <Plus size={15} aria-hidden="true" />
+              New allocation
+            </Button>
+          </>
+        }
+      />
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 stagger-children">
-        {STAT_CONFIGS.map(({ key, label, icon, gradient, iconBg, iconShadow }) => (
-          <StatCard key={key} label={label} value={statValues[key]} icon={icon} gradient={gradient} iconBg={iconBg} iconShadow={iconShadow} />
-        ))}
-      </div>
+      {isEmpty && (
+        <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+              Organization has no records yet
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">
+              {canManage
+                ? "Create your first warehouse or load sample data to explore allocations, reports, and alerts."
+                : "Ask an Admin or Manager to add warehouses, crops, and resources."}
+            </p>
+          </div>
+          {canManage && (
+            <div className="flex flex-wrap gap-2 flex-shrink-0">
+              <Button variant="secondary" onClick={() => navigate("/warehouses")}>
+                <Plus size={14} aria-hidden="true" />
+                Add warehouse
+              </Button>
+              <Button variant="primary" loading={seeding} onClick={handleLoadSample}>
+                Load sample data
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* KPI Row */}
+      {isLoading ? (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <KPI
+            label={`Total ${domain.terms.warehouses}`}
+            value={warehouses.length}
+            meta={totalCapacity > 0 ? `${avgUtil}% overall utilization` : "No capacity configured"}
+            icon={<Warehouse size={18} />}
+          />
+          <KPI
+            label={`Total ${domain.terms.items}`}
+            value={crops.length}
+            meta={`${crops.filter((c) => c.status === "STORED").length} stored`}
+            icon={<Sprout size={18} />}
+          />
+          <KPI
+            label={domain.terms.resources}
+            value={resources.length}
+            meta={`${resources.filter((r) => r.stockQuantity < (r.minStockThreshold ?? 50)).length} low stock`}
+            icon={<FlaskConical size={18} />}
+          />
+          <KPI
+            label={`Active ${domain.terms.allocations}`}
+            value={allocations.length}
+            meta={`${usedCapacity.toLocaleString()} units stored`}
+            icon={<GitMerge size={18} />}
+          />
+        </div>
+      )}
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <ChartCard title="Warehouse Utilization" icon={Warehouse} iconColor="#059669">
-          <Suspense fallback={<ChartSpinner />}>
-            <LazyWarehouseChart data={warehouseUtilData} />
-          </Suspense>
-        </ChartCard>
-        <ChartCard title="Crop Status Distribution" icon={Sprout} iconColor="#3b82f6">
-          <Suspense fallback={<ChartSpinner />}>
-            <LazyCropPieChart data={cropStatusData} />
-          </Suspense>
-        </ChartCard>
+        <Card>
+          <CardHeader title="Warehouse Utilization" description="Used vs. available capacity per facility" />
+          <CardBody>
+            <Suspense fallback={<ChartFallback />}>
+              <LazyWarehouseChart data={warehouseUtilData} />
+            </Suspense>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader title={`${domain.terms.item} Status Distribution`} description="Count of batches by lifecycle stage" />
+          <CardBody>
+            <Suspense fallback={<ChartFallback />}>
+              <LazyCropPieChart data={cropStatusData} />
+            </Suspense>
+          </CardBody>
+        </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <ChartCard title="Resource Stock Levels" icon={FlaskConical} iconColor="#f59e0b">
-          <Suspense fallback={<ChartSpinner />}>
-            <LazyResourceStockChart data={resourceData} />
-          </Suspense>
-        </ChartCard>
-        <ChartCard title="Allocation History" icon={GitMerge} iconColor="#8b5cf6">
-          <Suspense fallback={<ChartSpinner />}>
-            <LazyAllocationHistoryChart data={allocationHistoryData} />
-          </Suspense>
-        </ChartCard>
+        <Card>
+          <CardHeader title="Resource Stock Levels" description="Current on-hand quantities" />
+          <CardBody>
+            <Suspense fallback={<ChartFallback />}>
+              <LazyResourceStockChart data={resourceData} />
+            </Suspense>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader title="Allocation History" description="Daily and cumulative allocated volume" />
+          <CardBody>
+            <Suspense fallback={<ChartFallback />}>
+              <LazyAllocationHistoryChart data={allocationHistoryData} />
+            </Suspense>
+          </CardBody>
+        </Card>
       </div>
 
       {/* Bottom row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Recent allocations */}
-        <div className="card p-6 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: "linear-gradient(90deg, #8b5cf6, transparent)" }} />
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
-                <GitMerge size={16} className="text-violet-500" />
+        <Card>
+          <CardHeader
+            title="Recent Allocations"
+            actions={
+              <Button variant="ghost" size="sm" onClick={() => navigate("/allocations")}>
+                View all
+                <ArrowUpRight size={13} aria-hidden="true" />
+              </Button>
+            }
+          />
+          <CardBody className="p-0">
+            {isLoading && recentAllocations.length === 0 ? (
+              <div role="status" aria-label="Loading allocations" className="py-12 flex justify-center">
+                <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
               </div>
-              <h2 className="font-display font-semibold text-[var(--text-primary)] text-[15px]">Recent Allocations</h2>
-            </div>
-            <button onClick={() => navigate("/allocations")} className="flex items-center gap-1 text-xs font-medium text-[var(--brand-600)] hover:text-[var(--brand-700)] transition-colors">
-              View all <ArrowUpRight size={12} />
-            </button>
-          </div>
-          {recentAllocations.length === 0 ? (
-            <div className="text-center py-12 relative">
-              <div className="absolute inset-0 flex items-center justify-center opacity-[0.04]">
-                <GitMerge size={120} />
+            ) : recentAllocations.length === 0 ? (
+              <div className="p-5">
+                <EmptyState
+                  icon={<GitMerge size={20} />}
+                  title="No allocations yet"
+                  description="Allocate a crop batch to a warehouse to track storage usage."
+                  action={
+                    <Button variant="secondary" size="sm" onClick={() => navigate("/allocations")}>
+                      Create allocation
+                    </Button>
+                  }
+                />
               </div>
-              <div className="relative">
-                <div className="w-14 h-14 rounded-2xl bg-violet-500/10 flex items-center justify-center mx-auto mb-3">
-                  <GitMerge size={24} className="text-violet-400" />
-                </div>
-                <p className="text-sm font-medium text-[var(--text-secondary)] mb-1">No allocations yet</p>
-                <p className="text-xs text-[var(--text-muted)]">Allocate crops to warehouses to see them here</p>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-1">
-              {recentAllocations.map((al, idx) => (
-                <div
-                  key={al._id}
-                  className="flex items-center justify-between text-sm cursor-pointer hover:bg-[var(--surface-hover)] rounded-xl px-3 py-2.5 -mx-1 transition-all group"
-                  onClick={() => navigate(`/allocations/${al._id}`)}
-                  style={{ animationDelay: `${idx * 50}ms` }}
-                >
-                  <div className="min-w-0 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[var(--surface-hover)] flex items-center justify-center flex-shrink-0 group-hover:bg-violet-500/10 transition-colors">
-                      <GitMerge size={14} className="text-[var(--text-muted)] group-hover:text-violet-500 transition-colors" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-[var(--text-primary)] group-hover:text-[var(--brand-600)] transition-colors truncate">
-                        {al.cropName} → {al.warehouseName}
-                      </p>
-                      <p className="text-xs text-[var(--text-muted)] mt-0.5">{new Date(al.createdAt).toLocaleDateString()}</p>
-                    </div>
-                  </div>
-                  <span className="font-display font-semibold text-[var(--text-primary)] ml-3 flex-shrink-0 text-[13px] tabular-nums">{al.allocatedQuantity} units</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* AI Suggestions */}
-        <div className="card p-6 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: "linear-gradient(90deg, #a855f7, transparent)" }} />
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
-                <BrainCircuit size={16} className="text-purple-500" />
-              </div>
-              <h2 className="font-display font-semibold text-[var(--text-primary)] text-[15px]">AI Insights</h2>
-            </div>
-            <button onClick={() => navigate("/ai-insights")} className="flex items-center gap-1 text-xs font-medium text-[var(--brand-600)] hover:text-[var(--brand-700)] transition-colors">
-              View all <ArrowUpRight size={12} />
-            </button>
-          </div>
-          {topSuggestions.length === 0 ? (
-            <div className="text-center py-12 relative">
-              <div className="absolute inset-0 flex items-center justify-center opacity-[0.04]">
-                <BrainCircuit size={120} />
-              </div>
-              <div className="relative">
-                <div className="w-14 h-14 rounded-2xl bg-purple-500/10 flex items-center justify-center mx-auto mb-3">
-                  <TrendingUp size={24} className="text-purple-400" />
-                </div>
-                <p className="text-sm font-medium text-[var(--text-secondary)] mb-1">No insights available</p>
-                <p className="text-xs text-[var(--text-muted)]">AI suggestions will appear as data grows</p>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {topSuggestions.map((s, i) => {
-                const Icon = SEV_ICON[s.severity];
-                const style = SEV_STYLES[s.severity];
-                return (
-                  <div key={i} className={`rounded-xl border-l-[3px] ${style.border} ${style.bg} px-4 py-3 transition-all hover:shadow-sm`}>
-                    <div className="flex items-start gap-2.5">
-                      <div className={`mt-0.5 flex-shrink-0 ${style.icon}`}>
-                        <Icon size={14} />
-                      </div>
+            ) : (
+              <ul className="divide-y divide-[var(--border-light)]">
+                {recentAllocations.map((al) => (
+                  <li key={al._id}>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/allocations/${al._id}`)}
+                      className="w-full flex items-center justify-between gap-3 px-5 py-3 text-left hover:bg-[var(--surface-hover)] transition-colors"
+                    >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[var(--text-primary)]">{s.title}</p>
-                        <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">{s.message}</p>
+                        <p className="text-sm font-medium text-[var(--text-primary)] truncate">
+                          {al.cropName ?? "Unknown crop"} → {al.warehouseName ?? "Unknown warehouse"}
+                        </p>
+                        <p className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
+                          {new Date(al.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <span className="text-xs font-mono font-semibold tabular-nums text-[var(--text-primary)] flex-shrink-0">
+                        {(al.allocatedQuantity ?? 0).toLocaleString()} units
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Operational Insights"
+            actions={
+              <Button variant="ghost" size="sm" onClick={() => navigate("/ai-insights")}>
+                View all
+                <ArrowUpRight size={13} aria-hidden="true" />
+              </Button>
+            }
+          />
+          <CardBody>
+            {isLoading && topSuggestions.length === 0 ? (
+              <div role="status" aria-label="Loading insights" className="py-12 flex justify-center">
+                <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
+              </div>
+            ) : topSuggestions.length === 0 ? (
+              <EmptyState
+                icon={<BrainCircuit size={20} />}
+                title="No insights available"
+                description="Capacity and depletion recommendations appear automatically as records grow."
+              />
+            ) : (
+              <div className="space-y-2.5">
+                {topSuggestions.map((s, i) => {
+                  const sev = SEV_STYLE[s.severity] ?? SEV_STYLE.info;
+                  const Icon = s.severity === "info" ? Info : AlertTriangle;
+                  return (
+                    <div
+                      key={i}
+                      className="rounded-md border px-3.5 py-3"
+                      style={{ background: sev.bg, borderColor: sev.border }}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <Icon
+                          size={15}
+                          className="mt-0.5 flex-shrink-0"
+                          style={{ color: sev.text }}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[var(--text-primary)]">
+                            <span className="sr-only">{s.severity}: </span>
+                            {s.title}
+                          </p>
+                          <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
+                            {s.message}
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardBody>
+        </Card>
       </div>
     </div>
   );

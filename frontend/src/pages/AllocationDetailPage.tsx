@@ -1,20 +1,32 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, GitMerge, Calendar, Warehouse, Sprout, User } from "lucide-react";
+import { GitMerge, Calendar, Warehouse, Sprout, User } from "lucide-react";
 import { useData } from "../contexts/DataContext";
+import { useOrganization } from "../contexts/OrganizationContext";
+import { getDomainConfig } from "../config/domain";
+import { PageHeader } from "../components/ui";
 
 export default function AllocationDetailPage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { allocations, warehouses, crops, cropResources, resources } = useData();
+    const { allocations, warehouses, crops, cropResources, resources, isLoading } = useData();
+    const { selectedOrganization } = useOrganization();
+    const domain = getDomainConfig(selectedOrganization?.industry);
 
     const allocation = allocations.find((a) => a._id === id);
+    if (!allocation && isLoading) {
+        return (
+            <div role="status" aria-label="Loading" className="flex justify-center py-20">
+                <div className="w-7 h-7 border-2 border-[var(--brand-500)] border-t-transparent rounded-full animate-spin" />
+            </div>
+        );
+    }
     if (!allocation) {
         return (
             <div className="text-center py-20">
                 <GitMerge size={40} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
-                <p className="font-medium" style={{ color: "var(--text-muted)" }}>Allocation not found</p>
+                <p className="font-medium" style={{ color: "var(--text-muted)" }}>{domain.terms.allocation} not found</p>
                 <button onClick={() => navigate("/allocations")} className="text-sm hover:underline mt-2" style={{ color: "var(--brand-600)" }}>
-                    Back to Allocations
+                    Back to {domain.terms.allocations}
                 </button>
             </div>
         );
@@ -35,43 +47,28 @@ export default function AllocationDetailPage() {
 
     return (
         <div className="space-y-5 animate-fade-in">
-            {/* Header */}
-            <div className="flex items-center gap-3">
-                <button onClick={() => navigate("/allocations")} className="p-2 rounded-lg transition-colors" style={{ color: "var(--text-muted)" }}>
-                    <ArrowLeft size={18} />
-                </button>
-                <div>
-                    <h1 className="text-2xl font-bold font-display flex items-center gap-2" style={{ color: "var(--text-primary)" }}>
-                        <GitMerge className="text-purple-600" size={24} /> Allocation Detail
-                    </h1>
-                    <p className="text-sm mt-0.5" style={{ color: "var(--text-muted)" }}>
-                        {allocation.cropName} → {allocation.warehouseName}
-                    </p>
-                </div>
-            </div>
+            <PageHeader
+                title={`${domain.terms.allocation} Detail`}
+                description={`${allocation.cropName ?? `Unknown ${domain.terms.item.toLowerCase()}`} → ${allocation.warehouseName ?? `Unknown ${domain.terms.warehouse.toLowerCase()}`}`}
+                backTo={{ label: `Back to ${domain.terms.allocations.toLowerCase()}`, to: "/allocations" }}
+            />
 
             {/* Detail cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Crop info */}
+                {/* Item info */}
                 <div className="card p-5">
                     <h2 className="font-semibold font-display flex items-center gap-2 mb-4" style={{ color: "var(--text-primary)" }}>
-                        <Sprout size={16} style={{ color: "var(--brand-600)" }} /> Crop
+                        <Sprout size={16} style={{ color: "var(--brand-600)" }} /> {domain.terms.item}
                     </h2>
-                    <dl className="space-y-3 text-sm">
-                        <div className="flex justify-between">
-                            <dt style={{ color: "var(--text-muted)" }}>Name</dt>
-                            <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{allocation.cropName}</dd>
-                        </div>
+                    <dl className="grid grid-cols-[140px_1fr] gap-y-3 text-sm">
+                        <dt style={{ color: "var(--text-muted)" }}>Name</dt>
+                        <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{allocation.cropName ?? "Unknown crop"}</dd>
                         {crop && (
                             <>
-                                <div className="flex justify-between">
-                                    <dt style={{ color: "var(--text-muted)" }}>Status</dt>
-                                    <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{crop.status}</dd>
-                                </div>
-                                <div className="flex justify-between">
-                                    <dt style={{ color: "var(--text-muted)" }}>Total Quantity</dt>
-                                    <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{crop.quantity.toLocaleString()} units</dd>
-                                </div>
+                                <dt style={{ color: "var(--text-muted)" }}>Status</dt>
+                                <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{crop.status}</dd>
+                                <dt style={{ color: "var(--text-muted)" }}>Total Quantity</dt>
+                                <dd className="font-mono font-medium tabular-nums" style={{ color: "var(--text-primary)" }}>{(crop.quantity ?? 0).toLocaleString()} units</dd>
                             </>
                         )}
                     </dl>
@@ -80,23 +77,17 @@ export default function AllocationDetailPage() {
                 {/* Warehouse info */}
                 <div className="card p-5">
                     <h2 className="font-semibold font-display flex items-center gap-2 mb-4" style={{ color: "var(--text-primary)" }}>
-                        <Warehouse size={16} style={{ color: "var(--brand-600)" }} /> Warehouse
+                        <Warehouse size={16} style={{ color: "var(--accent)" }} /> Warehouse
                     </h2>
-                    <dl className="space-y-3 text-sm">
-                        <div className="flex justify-between">
-                            <dt style={{ color: "var(--text-muted)" }}>Name</dt>
-                            <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{allocation.warehouseName}</dd>
-                        </div>
+                    <dl className="grid grid-cols-[140px_1fr] gap-y-3 text-sm">
+                        <dt style={{ color: "var(--text-muted)" }}>Name</dt>
+                        <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{allocation.warehouseName ?? "Unknown warehouse"}</dd>
                         {warehouse && (
                             <>
-                                <div className="flex justify-between">
-                                    <dt style={{ color: "var(--text-muted)" }}>Location</dt>
-                                    <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{warehouse.location}</dd>
-                                </div>
-                                <div className="flex justify-between">
-                                    <dt style={{ color: "var(--text-muted)" }}>Current Utilization</dt>
-                                    <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{whUtil}%</dd>
-                                </div>
+                                <dt style={{ color: "var(--text-muted)" }}>Location</dt>
+                                <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{warehouse.location}</dd>
+                                <dt style={{ color: "var(--text-muted)" }}>Current Utilization</dt>
+                                <dd className="font-mono font-medium tabular-nums" style={{ color: "var(--text-primary)" }}>{whUtil}%</dd>
                             </>
                         )}
                     </dl>
@@ -106,24 +97,22 @@ export default function AllocationDetailPage() {
             {/* Allocation details */}
             <div className="card p-5">
                 <h2 className="font-semibold font-display mb-4" style={{ color: "var(--text-primary)" }}>Allocation Summary</h2>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <p className="text-xs mb-1" style={{ color: "var(--text-muted)" }}>Allocated Quantity</p>
-                        <p className="text-xl font-bold" style={{ color: "var(--text-primary)" }}>{allocation.allocatedQuantity.toLocaleString()}</p>
-                    </div>
-                    <div>
-                        <p className="text-xs mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Calendar size={12} /> Date</p>
-                        <p className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
-                            {new Date(allocation.createdAt).toLocaleDateString()} {new Date(allocation.createdAt).toLocaleTimeString()}
+                        <p className="font-display text-xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>
+                            {(allocation.allocatedQuantity ?? 0).toLocaleString()} <span className="text-sm font-normal text-[var(--text-muted)]">units</span>
                         </p>
                     </div>
                     <div>
-                        <p className="text-xs mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><User size={12} /> Created By</p>
-                        <p className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>{allocation.createdByName}</p>
+                        <p className="text-xs mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Calendar size={12} /> Recorded At</p>
+                        <p className="text-sm font-mono font-medium" style={{ color: "var(--text-secondary)" }}>
+                            {new Date(allocation.createdAt).toLocaleDateString()} · {new Date(allocation.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </p>
                     </div>
                     <div>
-                        <p className="text-xs mb-1" style={{ color: "var(--text-muted)" }}>ID</p>
-                        <p className="text-sm font-mono" style={{ color: "var(--text-muted)" }}>{allocation._id}</p>
+                        <p className="text-xs mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><User size={12} /> Allocated By</p>
+                        <p className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>{allocation.createdByName ?? "—"}</p>
                     </div>
                 </div>
             </div>
@@ -135,19 +124,19 @@ export default function AllocationDetailPage() {
                     <table className="w-full text-sm">
                         <thead>
                             <tr style={{ borderBottom: "1px solid var(--border)" }}>
-                                <th className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Resource</th>
-                                <th className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Per Unit</th>
-                                <th className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Total Used</th>
-                                <th className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Remaining Stock</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Resource</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Per Unit</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Total Used</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Remaining Stock</th>
                             </tr>
                         </thead>
                         <tbody>
                             {linkedResources.map((lr) => (
                                 <tr key={lr._id} style={{ borderBottom: "1px solid var(--border)" }}>
                                     <td className="py-2 font-medium" style={{ color: "var(--text-primary)" }}>{lr.resource?.name ?? lr.resourceId}</td>
-                                    <td className="py-2" style={{ color: "var(--text-muted)" }}>{lr.requiredQuantity}</td>
-                                    <td className="py-2 font-semibold" style={{ color: "var(--text-primary)" }}>{lr.consumed.toLocaleString()}</td>
-                                    <td className="py-2" style={{ color: "var(--text-muted)" }}>{lr.resource?.stockQuantity?.toLocaleString() ?? "—"}</td>
+                                    <td className="py-2 font-mono tabular-nums" style={{ color: "var(--text-muted)" }}>{lr.requiredQuantity} {lr.resource?.unit ?? "u"}</td>
+                                    <td className="py-2 font-mono font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>{lr.consumed.toLocaleString()} {lr.resource?.unit ?? "u"}</td>
+                                    <td className="py-2 font-mono tabular-nums" style={{ color: "var(--text-muted)" }}>{lr.resource?.stockQuantity !== undefined ? `${lr.resource.stockQuantity.toLocaleString()} ${lr.resource.unit ?? "u"}` : "—"}</td>
                                 </tr>
                             ))}
                         </tbody>

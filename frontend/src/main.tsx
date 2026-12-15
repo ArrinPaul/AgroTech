@@ -1,10 +1,10 @@
-import { StrictMode, useEffect, useRef } from 'react'
+import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ClerkProvider, useAuth, useUser } from '@clerk/clerk-react'
+import { ClerkProvider, useAuth } from '@clerk/clerk-react'
 import { ConvexProviderWithClerk } from 'convex/react-clerk'
-import { ConvexReactClient, useMutation } from 'convex/react'
+import { ConvexReactClient } from 'convex/react'
 import { ThemeProvider } from './contexts/ThemeContext.tsx'
-import { api } from '../../convex/_generated/api'
+import { UserSync } from './components/UserSync.tsx'
 import './index.css'
 import App from './App.tsx'
 
@@ -20,29 +20,6 @@ if (!CONVEX_URL) {
 
 const convex = new ConvexReactClient(CONVEX_URL);
 
-// Syncs the signed-in Clerk user into the Convex database on first login.
-// This replaces the Clerk webhook — no dashboard setup required.
-function UserSync() {
-  const { user, isSignedIn, isLoaded } = useUser();
-  const createOrGetUser = useMutation(api.auth.createOrGetUser);
-  const synced = useRef(false);
-
-  useEffect(() => {
-    if (!isLoaded || !isSignedIn || !user || synced.current) return;
-    synced.current = true;
-
-    const email = user.primaryEmailAddress?.emailAddress ?? '';
-    const name = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || email;
-
-    createOrGetUser({ clerkId: user.id, email, name }).catch(() => {
-      // User likely already exists — safe to ignore
-      synced.current = false; // allow retry on failure
-    });
-  }, [isLoaded, isSignedIn, user, createOrGetUser]);
-
-  return null;
-}
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
@@ -55,4 +32,3 @@ createRoot(document.getElementById('root')!).render(
     </ClerkProvider>
   </StrictMode>,
 )
-

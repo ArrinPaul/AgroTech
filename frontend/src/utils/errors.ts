@@ -1,58 +1,61 @@
-// Frontend utility to handle Convex errors with user-friendly messages
+// Frontend utility to turn Convex errors into user-friendly messages.
+//
+// The backend throws ConvexError("message") for every user-facing problem.
+// ConvexError data survives in production deployments; plain Error messages
+// are redacted to "Server Error" there, so we read `data` first.
+
+import { ConvexError } from "convex/values";
+
+function stripConvexNoise(message: string): string {
+  // Dev deployments prefix messages like:
+  // "[CONVEX M(crops:createCrop)] [Request ID: abc] Server Error\nUncaught ConvexError: Quantity ... at handler (...)"
+  let m = message.replace(/\[CONVEX [^\]]*\]\s*/g, "").replace(/\[Request ID: [^\]]*\]\s*/g, "");
+  m = m.replace(/^Server Error\s*/, "");
+  m = m.replace(/^Uncaught (Convex)?Error:\s*/m, "");
+  const atIdx = m.search(/\n\s*at /);
+  if (atIdx >= 0) m = m.slice(0, atIdx);
+  m = m.replace(/^Uncaught (Convex)?Error:\s*/, "");
+  return m.trim();
+}
 
 export function getErrorMessage(error: unknown): string {
   if (typeof error === "string") return error;
-  
-  if (error && typeof error === "object") {
-    // Convex error format
-    if ("message" in error && typeof error.message === "string") {
-      return error.message;
-    }
-    
-    // Standard Error
-    if (error instanceof Error) {
-      return error.message;
+
+  if (error instanceof ConvexError) {
+    const data = error.data as unknown;
+    if (typeof data === "string") return data;
+    if (data && typeof data === "object" && "message" in data && typeof (data as { message: unknown }).message === "string") {
+      return (data as { message: string }).message;
     }
   }
-  
+
+  if (error && typeof error === "object" && "message" in error && typeof error.message === "string") {
+    return stripConvexNoise(error.message);
+  }
+
   return "An unexpected error occurred";
 }
 
 // User-friendly error messages for common scenarios
 export const ERROR_MESSAGES = {
   NETWORK: "Unable to connect. Please check your internet connection.",
-  AUTH: "You must be logged in to perform this action.",
+  AUTH: "Your session has expired. Please sign in again.",
   PERMISSION: "You don't have permission to perform this action.",
-  NOT_FOUND: "The requested resource was not found.",
+  NOT_FOUND: "The requested item was not found. It may have been deleted.",
   VALIDATION: "Please check your input and try again.",
   UNKNOWN: "Something went wrong. Please try again later.",
 };
 
-// Map Convex errors to user-friendly messages
 export function getFriendlyErrorMessage(error: unknown): string {
   const message = getErrorMessage(error);
-  
-  // Check for specific error patterns
-  if (message.toLowerCase().includes("not authenticated")) {
-    return ERROR_MESSAGES.AUTH;
-  }
-  
-  if (message.toLowerCase().includes("not found")) {
-    return ERROR_MESSAGES.NOT_FOUND;
-  }
-  
-  if (message.toLowerCase().includes("permission") || message.toLowerCase().includes("unauthorized")) {
-    return ERROR_MESSAGES.PERMISSION;
-  }
-  
-  if (message.toLowerCase().includes("insufficient")) {
-    return message; // These are already user-friendly
-  }
-  
-  // Return original message if it looks user-friendly (not a code error)
-  if (message.length < 100 && !message.includes("Error:") && !message.includes("at ")) {
-    return message;
-  }
-  
+  const lower = message.toLowerCase();
+
+  if (lower.includes("not authenticated")) return ERROR_MESSAGES.AUTH;
+  if (lower.includes("failed to fetch") || lower.includes("network")) return ERROR_MESSAGES.NETWORK;
+  if (lower.includes("argumentvalidationerror") || lower.includes("validator")) return ERROR_MESSAGES.VALIDATION;
+  if (lower === "server error" || lower === "") return ERROR_MESSAGES.UNKNOWN;
+
+  // Backend messages are written for users already (permission, not found, insufficient, ...)
+  if (message.length <= 300) return message;
   return ERROR_MESSAGES.UNKNOWN;
 }

@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AlertTriangle } from "lucide-react";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -7,9 +8,12 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   title: string;
   message: string;
+  confirmLabel?: string;
 }
 
-export default function ConfirmDialog({ open, onClose, onConfirm, title, message }: ConfirmDialogProps) {
+export default function ConfirmDialog({ open, onClose, onConfirm, title, message, confirmLabel = "Delete" }: ConfirmDialogProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, panelRef);
   // Close on Escape
   useEffect(() => {
     if (!open) return;
@@ -33,33 +37,31 @@ export default function ConfirmDialog({ open, onClose, onConfirm, title, message
           WebkitBackdropFilter: "blur(12px)",
         }}
         onClick={onClose}
+        aria-hidden="true"
       />
       {/* Dialog panel */}
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className="relative w-full max-w-sm mx-4 animate-scale-in"
         style={{
           background: "var(--surface)",
           border: "1px solid var(--border)",
-          borderRadius: "1rem",
-          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
-          padding: "1.75rem",
+          borderRadius: "var(--radius-lg)",
+          boxShadow: "var(--shadow-lg)",
+          padding: "1.5rem",
         }}
       >
-        {/* Top danger accent */}
-        <div className="absolute top-0 left-0 right-0 h-[2px] rounded-t-2xl" style={{ background: "linear-gradient(90deg, #ef4444, #f97316, transparent)" }} />
-        
-        {/* Warning icon with pulse ring */}
-        <div className="relative" style={{ width: "3.5rem", height: "3.5rem", marginBottom: "1.25rem" }}>
-          <div className="absolute inset-0 rounded-2xl bg-rose-500/10 animate-pulse" />
-          <div
-            className="relative flex items-center justify-center w-full h-full"
-            style={{
-              borderRadius: "0.875rem",
-              background: "rgba(239, 68, 68, 0.1)",
-            }}
-          >
-            <AlertTriangle size={22} style={{ color: "#ef4444" }} />
-          </div>
+        <div
+          className="w-10 h-10 rounded-md border flex items-center justify-center mb-4"
+          style={{
+            background: "var(--status-danger-bg)",
+            borderColor: "var(--status-danger-border)",
+            color: "var(--status-danger-text)",
+          }}
+          aria-hidden="true"
+        >
+          <AlertTriangle size={20} />
         </div>
 
         <h3
@@ -88,17 +90,18 @@ export default function ConfirmDialog({ open, onClose, onConfirm, title, message
         </p>
 
         <div className="flex justify-end" style={{ gap: "0.75rem" }}>
-          <button onClick={onClose} className="btn btn-secondary">
+          <button type="button" onClick={onClose} className="btn btn-secondary">
             Cancel
           </button>
           <button
+            type="button"
             onClick={() => {
               onConfirm();
               onClose();
             }}
             className="btn btn-danger"
           >
-            Delete
+            {confirmLabel}
           </button>
         </div>
       </div>

@@ -1,53 +1,70 @@
-import { useNavigate } from "react-router-dom";
-import { MapPin, ArrowLeft, Home, Leaf } from "lucide-react";
+import { useNavigate, Link } from "react-router-dom";
+import { Compass, ArrowLeft, Home, Sprout } from "lucide-react";
+import { Button } from "../components/ui";
+import { BRAND } from "../config/brand";
+
+const QUICK_LINKS = [
+  { to: "/", label: "Operations Dashboard" },
+  { to: "/warehouses", label: "Warehouse Capacity" },
+  { to: "/crops", label: "Crop Inventory" },
+  { to: "/allocations", label: "Stock Allocations" },
+];
 
 export default function NotFoundPage() {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
 
-    return (
-        <div className="min-h-screen flex items-center justify-center p-6 mesh-gradient relative overflow-hidden">
-            {/* Background decoration */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-1/4 -left-20 w-80 h-80 rounded-full bg-emerald-500/5 blur-3xl" />
-                <div className="absolute bottom-1/4 -right-20 w-80 h-80 rounded-full bg-teal-500/5 blur-3xl" />
-                {/* Floating icons */}
-                <div className="absolute top-[20%] left-[15%] opacity-[0.06]"><Leaf size={48} className="rotate-[-20deg]" /></div>
-                <div className="absolute bottom-[25%] right-[18%] opacity-[0.06]"><MapPin size={40} className="rotate-[15deg]" /></div>
-            </div>
-
-            <div className="card text-center max-w-md w-full p-10 animate-scale-in relative">
-                {/* Top accent */}
-                <div className="absolute top-0 left-0 right-0 h-[2px] rounded-t-2xl" style={{ background: "linear-gradient(90deg, var(--brand-500), var(--brand-400), transparent)" }} />
-                
-                <div
-                    className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 relative"
-                    style={{ background: "rgba(5,150,105,0.1)" }}
-                >
-                    <MapPin size={36} style={{ color: "var(--brand-600)" }} />
-                    <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-amber-500/10 flex items-center justify-center">
-                        <span className="text-amber-500 text-xs font-bold">?</span>
-                    </div>
-                </div>
-                <h1 className="text-7xl font-black font-display mb-2 bg-gradient-to-br from-emerald-600 to-teal-500 bg-clip-text text-transparent">404</h1>
-                <h2 className="text-xl font-semibold font-display mb-3" style={{ color: "var(--text-secondary)" }}>Page Not Found</h2>
-                <p className="text-sm mb-8 leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                    The page you're looking for doesn't exist or has been moved to another field.
-                </p>
-                <div className="flex gap-3 justify-center">
-                    <button
-                        onClick={() => navigate(-1)}
-                        className="btn btn-secondary flex items-center gap-2"
-                    >
-                        <ArrowLeft size={15} /> Go Back
-                    </button>
-                    <button
-                        onClick={() => navigate("/")}
-                        className="btn btn-primary flex items-center gap-2"
-                    >
-                        <Home size={15} /> Dashboard
-                    </button>
-                </div>
-            </div>
+  return (
+    <div className="min-h-screen flex flex-col" style={{ background: "var(--bg-primary)" }}>
+      <header className="h-[60px] px-6 flex items-center gap-3" style={{ background: "var(--rail-bg)", borderBottom: "1px solid var(--rail-border)" }}>
+        <div className="w-8 h-8 rounded-md flex items-center justify-center text-white" style={{ background: "var(--rail-active-bg)" }}>
+          <Sprout size={17} aria-hidden="true" />
         </div>
-    );
+        <span className="font-display font-bold text-sm" style={{ color: "var(--rail-text)" }}>{BRAND.name}</span>
+      </header>
+
+      <main className="flex-1 flex items-center justify-center p-6">
+        <div className="card max-w-lg w-full p-8 space-y-6">
+          <div className="flex items-start gap-4">
+            <div className="w-11 h-11 rounded-md border border-[var(--border)] bg-[var(--accent-subtle)] flex items-center justify-center flex-shrink-0 text-[var(--accent-text)]">
+              <Compass size={20} aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Error 404 · Route Not Found
+              </p>
+              <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-1">
+                Workspace page not found
+              </h1>
+              <p className="text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
+                This URL does not match an active warehouse, crop, or reporting view. Jump to one of your primary operations modules below.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            {QUICK_LINKS.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="px-3 py-2 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)] transition-colors"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+
+          <div className="flex gap-2.5 pt-2 border-t border-[var(--border)]">
+            <Button variant="secondary" onClick={() => navigate(-1)}>
+              <ArrowLeft size={14} aria-hidden="true" />
+              Go back
+            </Button>
+            <Button variant="primary" onClick={() => navigate("/")}>
+              <Home size={14} aria-hidden="true" />
+              Return to Dashboard
+            </Button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
 }

@@ -7,11 +7,12 @@
  * - Error-returning wrappers for delete/allocate mutations
  * - Consistent API for all consuming pages
  */
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useData as useConvexData } from "./ConvexDataContext";
+import { getFriendlyErrorMessage } from "../utils/errors";
 import type {
   Warehouse, Crop, Resource, CropResource,
-  Allocation, AuditLog, Suggestion,
+  Allocation, AuditLog, Suggestion, CropStatus, ResourceType,
 } from "../types";
 
 // Re-export the warehouse recommendation type
@@ -21,97 +22,70 @@ export function useData() {
   const ctx = useConvexData();
 
   // Null-safe data arrays
-  const warehouses: Warehouse[] = ctx.warehouses ?? [];
-  const crops: Crop[] = ctx.crops ?? [];
-  const resources: Resource[] = ctx.resources ?? [];
+  const warehouses: Warehouse[] = useMemo(() => ctx.warehouses ?? [], [ctx.warehouses]);
+  const crops: Crop[] = useMemo(() => ctx.crops ?? [], [ctx.crops]);
+  const resources: Resource[] = useMemo(() => ctx.resources ?? [], [ctx.resources]);
   const cropResources: CropResource[] = ctx.cropResources ?? [];
   const allocations: Allocation[] = ctx.allocations ?? [];
   const auditLogs: AuditLog[] = ctx.auditLogs ?? [];
   const suggestions: Suggestion[] = ctx.suggestions ?? [];
 
-  // Wrap async void functions with proper error handling
-  const deleteWarehouse = useCallback(async (id: string): Promise<string | null> => {
+  // Every mutation resolves to null on success or a user-friendly error message.
+  // Callers must check the result before showing a success toast.
+  const run = useCallback(async (fn: () => Promise<unknown>): Promise<string | null> => {
     try {
-      await ctx.deleteWarehouse(id as never);
+      await fn();
       return null;
     } catch (e) {
-      return (e as Error).message;
+      return getFriendlyErrorMessage(e);
     }
-  }, [ctx]);
+  }, []);
 
-  const deleteCrop = useCallback(async (id: string): Promise<string | null> => {
-    try {
-      await ctx.deleteCrop(id as never);
-      return null;
-    } catch (e) {
-      return (e as Error).message;
-    }
-  }, [ctx]);
+  const deleteWarehouse = useCallback((id: string) => run(() => ctx.deleteWarehouse(id as never)), [ctx, run]);
+  const deleteCrop = useCallback((id: string) => run(() => ctx.deleteCrop(id as never)), [ctx, run]);
+  const deleteResource = useCallback((id: string) => run(() => ctx.deleteResource(id as never)), [ctx, run]);
+  const adjustStock = useCallback((id: string, delta: number) => run(() => ctx.adjustStock(id as never, delta)), [ctx, run]);
+  const allocate = useCallback(
+    (cropId: string, warehouseId: string, quantity: number, opts?: { batchNumber?: string; expiresAt?: number; binId?: string }) =>
+      run(() => ctx.allocate(cropId as never, warehouseId as never, quantity, opts as never)),
+    [ctx, run]
+  );
+  const deallocate = useCallback((id: string) => run(() => ctx.deallocate(id as never)), [ctx, run]);
 
-  const deleteResource = useCallback(async (id: string): Promise<string | null> => {
-    try {
-      await ctx.deleteResource(id as never);
-      return null;
-    } catch (e) {
-      return (e as Error).message;
-    }
-  }, [ctx]);
-
-  const adjustStock = useCallback(async (id: string, delta: number): Promise<string | null> => {
-    try {
-      await ctx.adjustStock(id as never, delta);
-      return null;
-    } catch (e) {
-      return (e as Error).message;
-    }
-  }, [ctx]);
-
-  // Wrap allocate to return error string
-  const allocate = useCallback(async (cropId: string, warehouseId: string, quantity: number): Promise<string | null> => {
-    try {
-      await ctx.allocate(cropId as never, warehouseId as never, quantity);
-      return null;
-    } catch (e) {
-      return (e as Error).message;
-    }
-  }, [ctx]);
-
-  // Wrap mutation functions for type compatibility
-  const createWarehouse = useCallback((data: { name: string; location: string; totalCapacity: number }) => {
-    ctx.createWarehouse(data);
-  }, [ctx]);
-
-  const updateWarehouse = useCallback((id: string, data: Partial<{ name: string; location: string; totalCapacity: number }>) => {
-    ctx.updateWarehouse(id as never, data);
-  }, [ctx]);
-
-  const createCrop = useCallback((data: { name: string; quantity: number }) => {
-    ctx.createCrop(data);
-  }, [ctx]);
-
-  const updateCrop = useCallback((id: string, data: Partial<{ name: string; quantity: number; status: "PLANTED" | "GROWING" | "HARVESTED" | "STORED" }>) => {
-    ctx.updateCrop(id as never, data);
-  }, [ctx]);
-
-  const createResource = useCallback((data: { name: string; type: "FERTILIZER" | "PESTICIDE"; stockQuantity: number }) => {
-    ctx.createResource(data);
-  }, [ctx]);
-
-  const updateResource = useCallback((id: string, data: Partial<{ name: string; stockQuantity: number }>) => {
-    ctx.updateResource(id as never, data);
-  }, [ctx]);
-
-  const linkResource = useCallback((cropId: string, resourceId: string, requiredQuantity: number) => {
-    ctx.linkResource(cropId as never, resourceId as never, requiredQuantity);
-  }, [ctx]);
-
-  const unlinkResource = useCallback((cropId: string, resourceId: string) => {
-    ctx.unlinkResource(cropId as never, resourceId as never);
-  }, [ctx]);
-
-  const deallocate = useCallback((id: string) => {
-    ctx.deallocate(id as never);
-  }, [ctx]);
+  const createWarehouse = useCallback(
+    (data: { name: string; location: string; totalCapacity: number }) => run(() => ctx.createWarehouse(data)),
+    [ctx, run]
+  );
+  const updateWarehouse = useCallback(
+    (id: string, data: Partial<{ name: string; location: string; totalCapacity: number }>) =>
+      run(() => ctx.updateWarehouse(id as never, data)),
+    [ctx, run]
+  );
+  const createCrop = useCallback((data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number }) => run(() => ctx.createCrop(data)), [ctx, run]);
+  const updateCrop = useCallback(
+    (id: string, data: Partial<{ name: string; quantity: number; status: CropStatus; sku: string; barcode: string; category: string; unit: string; unitCost: number }>) =>
+      run(() => ctx.updateCrop(id as never, data)),
+    [ctx, run]
+  );
+  const createResource = useCallback(
+    (data: { name: string; type: ResourceType; stockQuantity: number; unit?: string; barcode?: string; unitCost?: number; minStockThreshold?: number; reorderQuantity?: number; supplierId?: string }) =>
+      run(() => ctx.createResource(data as never)),
+    [ctx, run]
+  );
+  const updateResource = useCallback(
+    (id: string, data: Partial<{ name: string; type: ResourceType; stockQuantity: number; unit: string; barcode: string; unitCost: number; minStockThreshold: number; reorderQuantity: number; supplierId: string }>) =>
+      run(() => ctx.updateResource(id as never, data as never)),
+    [ctx, run]
+  );
+  const linkResource = useCallback(
+    (cropId: string, resourceId: string, requiredQuantity: number) =>
+      run(() => ctx.linkResource(cropId as never, resourceId as never, requiredQuantity)),
+    [ctx, run]
+  );
+  const unlinkResource = useCallback(
+    (cropId: string, resourceId: string) => run(() => ctx.unlinkResource(cropId as never, resourceId as never)),
+    [ctx, run]
+  );
 
   // Null-safe query helpers
   const getWarehouse = useCallback((id: string) => {

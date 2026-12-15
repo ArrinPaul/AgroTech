@@ -1,8 +1,9 @@
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid,
 } from "recharts";
 
-const UTIL_COLOR = (pct: number) => pct > 95 ? "#dc2626" : pct > 80 ? "#d97706" : "#16a34a";
+const UTIL_COLOR = (pct: number) =>
+  pct > 95 ? "var(--chart-5)" : pct > 80 ? "var(--chart-3)" : "var(--chart-1)";
 
 interface WarehouseUtilData {
   name: string;
@@ -13,18 +14,27 @@ interface WarehouseUtilData {
 
 export default function WarehouseUtilChart({ data }: { data: WarehouseUtilData[] }) {
   return (
-    <ResponsiveContainer width="100%" height={200}>
-      <BarChart data={data} barSize={28}>
-        <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-        <YAxis tick={{ fontSize: 11 }} />
-        <Tooltip formatter={(v, n) => [v, n === "used" ? "Used" : "Free"]} />
-        <Bar dataKey="used" name="Used" stackId="a" radius={[0, 0, 4, 4]}>
-          {data.map((entry, i) => (
-            <Cell key={i} fill={UTIL_COLOR(entry.pct)} />
-          ))}
-        </Bar>
-        <Bar dataKey="free" name="Free" stackId="a" fill="#e5e7eb" radius={[4, 4, 0, 0]} />
-      </BarChart>
-    </ResponsiveContainer>
+    <div className="space-y-2">
+      <ResponsiveContainer width="100%" height={200}>
+        <BarChart data={data} barSize={44} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
+          <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} />
+          <YAxis tick={{ fontSize: 11 }} />
+          <Tooltip formatter={(v, n) => [v, n === "used" ? "Used" : "Free"]} />
+          <Bar dataKey="used" name="Used" stackId="a" radius={[0, 0, 4, 4]} isAnimationActive={false}>
+            {data.map((entry, i) => (
+              <Cell key={i} fill={UTIL_COLOR(entry.pct)} />
+            ))}
+          </Bar>
+          <Bar dataKey="free" name="Free" stackId="a" fill="var(--chart-track)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        </BarChart>
+      </ResponsiveContainer>
+      <div className="flex items-center justify-center gap-4 text-[11px] text-[var(--text-muted)]">
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-1)" }} />Normal (&le;80%)</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-3)" }} />High (81–95%)</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-5)" }} />Critical (&gt;95%)</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-track)" }} />Free Capacity</span>
+      </div>
+    </div>
   );
 }

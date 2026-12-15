@@ -9,15 +9,24 @@ interface ResourceData {
 
 export default function ResourceStockChart({ data }: { data: ResourceData[] }) {
   return (
-    <ResponsiveContainer width="100%" height={180}>
-      <BarChart data={data} barSize={36}>
-        <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+    <ResponsiveContainer width="100%" height={200}>
+      <BarChart data={data} barSize={44} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+        <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} />
         <YAxis tick={{ fontSize: 11 }} />
         <Tooltip />
-        <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-        <Bar dataKey="stock" name="Stock" fill="#16a34a" radius={[4, 4, 0, 0]}>
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
+        <Bar dataKey="stock" name="Stock" fill="var(--chart-1)" radius={[4, 4, 0, 0]} isAnimationActive={false}>
           {data.map((entry, i) => (
-            <Cell key={i} fill={entry.stock === 0 ? "#dc2626" : entry.stock < 50 ? "#d97706" : "#16a34a"} />
+            <Cell
+              key={i}
+              fill={
+                entry.stock === 0
+                  ? "var(--chart-5)"
+                  : entry.stock < 50
+                    ? "var(--chart-3)"
+                    : "var(--chart-1)"
+              }
+            />
           ))}
         </Bar>
       </BarChart>

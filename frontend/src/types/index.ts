@@ -1,6 +1,25 @@
 export type Role = "ADMIN" | "MANAGER" | "OPERATOR";
-export type CropStatus = "PLANTED" | "GROWING" | "HARVESTED" | "STORED";
-export type ResourceType = "FERTILIZER" | "PESTICIDE";
+export type IndustryProfile = "AGRICULTURE" | "GENERAL" | "RETAIL" | "MANUFACTURING" | "COLD_CHAIN";
+export type CropStatus =
+  | "PLANTED"
+  | "GROWING"
+  | "HARVESTED"
+  | "STORED"
+  | "INBOUND"
+  | "IN_PROGRESS"
+  | "READY"
+  | "DISPATCHED"
+  | "QA_HOLD";
+export type ResourceType =
+  | "FERTILIZER"
+  | "PESTICIDE"
+  | "RAW_MATERIAL"
+  | "COMPONENT"
+  | "PACKAGING"
+  | "CONSUMABLE"
+  | "EQUIPMENT"
+  | "REAGENT"
+  | "OTHER";
 export type SuggestionSeverity = "info" | "warning" | "critical";
 export type SuggestionType = "OPTIMIZATION" | "DEPLETION_WARNING" | "RECOMMENDATION" | "FORECAST";
 
@@ -17,6 +36,9 @@ export interface User {
 export interface Organization {
   _id: string;
   name: string;
+  industry?: IndustryProfile;
+  capacityWarningPct?: number;
+  capacityCriticalPct?: number;
   createdAt: number;
 }
 
@@ -33,6 +55,11 @@ export interface Warehouse {
 export interface Crop {
   _id: string;
   name: string;
+  sku?: string;
+  barcode?: string;
+  category?: string;
+  unit?: string;
+  unitCost?: number;
   quantity: number;
   status: CropStatus;
   organizationId: string;
@@ -43,7 +70,13 @@ export interface Resource {
   _id: string;
   name: string;
   type: ResourceType;
+  barcode?: string;
   stockQuantity: number;
+  unit?: string;
+  unitCost?: number;
+  minStockThreshold?: number;
+  reorderQuantity?: number;
+  supplierId?: string;
   organizationId: string;
 }
 
@@ -59,6 +92,9 @@ export interface Allocation {
   cropId: string;
   warehouseId: string;
   allocatedQuantity: number;
+  batchNumber?: string;
+  expiresAt?: number;
+  binId?: string;
   createdBy: string;
   organizationId: string;
   createdAt: number;

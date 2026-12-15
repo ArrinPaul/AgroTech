@@ -88,6 +88,7 @@ export default function Pagination({
       {/* Mobile view */}
       <div className="flex flex-1 justify-between sm:hidden">
         <button
+          type="button"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={!hasPrev}
           className="btn btn-secondary"
@@ -96,6 +97,7 @@ export default function Pagination({
           Previous
         </button>
         <button
+          type="button"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={!hasNext}
           className="btn btn-secondary"
@@ -173,6 +175,7 @@ export default function Pagination({
             aria-label="Pagination"
           >
             <button
+              type="button"
               onClick={() => onPageChange(currentPage - 1)}
               disabled={!hasPrev}
               style={{
@@ -225,7 +228,10 @@ export default function Pagination({
 
               return (
                 <button
+                  type="button"
                   key={pageNumber}
+                  aria-label={`Page ${pageNumber}`}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => onPageChange(pageNumber)}
                   style={{
                     display: "inline-flex",
@@ -240,10 +246,9 @@ export default function Pagination({
                     transition: "all var(--duration-fast) var(--ease-out)",
                     ...(isActive
                       ? {
-                          background: "linear-gradient(135deg, var(--brand-600), var(--brand-700))",
+                          background: "var(--accent)",
                           color: "white",
                           zIndex: 10,
-                          boxShadow: "0 1px 2px rgba(5, 150, 105, 0.3), inset 0 1px 0 rgba(255,255,255,0.1)",
                         }
                       : {
                           background: "var(--surface)",
@@ -267,6 +272,7 @@ export default function Pagination({
             })}
 
             <button
+              type="button"
               onClick={() => onPageChange(currentPage + 1)}
               disabled={!hasNext}
               style={{

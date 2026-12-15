@@ -16,8 +16,8 @@ interface PDFExportOptions {
   summary?: Record<string, string | number>;
 }
 
-const BRAND_GREEN: [number, number, number] = [22, 163, 74]; // #16a34a
-const HEADER_BG: [number, number, number] = [34, 197, 94]; // #22c55e
+const BRAND_GREEN: [number, number, number] = [30, 107, 71]; // #1E6B47
+const HEADER_BG: [number, number, number] = [23, 85, 56]; // #175538
 const LIGHT_GRAY: [number, number, number] = [249, 250, 251];
 const DARK_TEXT: [number, number, number] = [17, 24, 39];
 
@@ -204,7 +204,7 @@ export function exportWarehouseReportPDF(
 export function exportAllocationReportPDF(
   // Data includes computed properties beyond base Allocation type
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  data: { allocations: any[]; summary: any },
+  data: { groups: any[]; summary: any },
   organization: string,
   groupBy: string,
   dateRange?: { start: string; end: string }
@@ -217,17 +217,17 @@ export function exportAllocationReportPDF(
     summary: {
       "Total Allocations": data.summary.totalAllocations,
       "Total Quantity": data.summary.totalQuantity.toLocaleString(),
-      "Unique Groups": data.allocations.length,
+      "Unique Groups": data.groups.length,
     },
     sections: [
       {
         title: `Allocations by ${groupBy}`,
         headers: ["Group", "Count", "Total Quantity", "Avg Quantity"],
-        rows: data.allocations.map((a) => [
+        rows: data.groups.map((a) => [
           a.groupKey,
           a.count,
           a.totalQuantity.toLocaleString(),
-          a.avgQuantity.toFixed(1),
+          Number(a.avgQuantity ?? 0).toFixed(1),
         ]),
       },
     ],
@@ -261,7 +261,7 @@ export function exportResourceReportPDF(
           r.type,
           r.currentStock.toLocaleString(),
           r.totalUsed.toLocaleString(),
-          r.avgDailyUsage.toFixed(1),
+          Number(r.avgDailyUsage ?? 0).toFixed(1),
           r.daysUntilDepletion !== null ? r.daysUntilDepletion : "N/A",
         ]),
       },

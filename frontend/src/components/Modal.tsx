@@ -1,5 +1,6 @@
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 interface ModalProps {
   open: boolean;
@@ -9,6 +10,9 @@ interface ModalProps {
 }
 
 export default function Modal({ open, onClose, title, children }: ModalProps) {
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, panelRef);
   // Close on Escape key
   useEffect(() => {
     if (!open) return;
@@ -30,7 +34,7 @@ export default function Modal({ open, onClose, title, children }: ModalProps) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div className="fixed inset-0 z-40 flex items-center justify-center animate-fade-in" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       {/* Backdrop with blur */}
       <div
         className="fixed inset-0"
@@ -40,26 +44,26 @@ export default function Modal({ open, onClose, title, children }: ModalProps) {
           WebkitBackdropFilter: "blur(12px)",
         }}
         onClick={onClose}
+        aria-hidden="true"
       />
       {/* Modal panel */}
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className="relative w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto animate-scale-in"
         style={{
           background: "var(--surface)",
           border: "1px solid var(--border)",
-          borderRadius: "1rem",
-          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05)",
+          borderRadius: "var(--radius-lg)",
+          boxShadow: "var(--shadow-lg)",
         }}
       >
-        {/* Top accent line */}
-        <div className="absolute top-0 left-0 right-0 h-[2px] rounded-t-2xl" style={{ background: "linear-gradient(90deg, var(--brand-500), var(--brand-400), transparent)" }} />
-        
         <div
-          className="flex items-center justify-between px-6 py-5"
+          className="flex items-center justify-between px-6 py-4"
           style={{ borderBottom: "1px solid var(--border)" }}
         >
           <h2
-            id="modal-title"
+            id={titleId}
             className="font-display"
             style={{
               fontSize: "1.125rem",
@@ -71,6 +75,7 @@ export default function Modal({ open, onClose, title, children }: ModalProps) {
             {title}
           </h2>
           <button
+            type="button"
             onClick={onClose}
             className="btn-ghost group"
             style={{

@@ -19,28 +19,28 @@ const icons: Record<ToastType, typeof Info> = { success: CheckCircle, error: XCi
 
 const toastStyles: Record<ToastType, { bg: string; border: string; text: string; icon: string }> = {
   success: {
-    bg: "rgba(5, 150, 105, 0.08)",
-    border: "rgba(5, 150, 105, 0.25)",
+    bg: "var(--status-success-bg)",
+    border: "var(--status-success-border)",
     text: "var(--text-primary)",
-    icon: "#059669",
+    icon: "var(--status-success-text)",
   },
   error: {
-    bg: "rgba(239, 68, 68, 0.08)",
-    border: "rgba(239, 68, 68, 0.25)",
+    bg: "var(--status-danger-bg)",
+    border: "var(--status-danger-border)",
     text: "var(--text-primary)",
-    icon: "#ef4444",
+    icon: "var(--status-danger-text)",
   },
   warning: {
-    bg: "rgba(245, 158, 11, 0.08)",
-    border: "rgba(245, 158, 11, 0.25)",
+    bg: "var(--status-warning-bg)",
+    border: "var(--status-warning-border)",
     text: "var(--text-primary)",
-    icon: "#f59e0b",
+    icon: "var(--status-warning-text)",
   },
   info: {
-    bg: "rgba(99, 102, 241, 0.08)",
-    border: "rgba(99, 102, 241, 0.25)",
+    bg: "var(--status-info-bg)",
+    border: "var(--status-info-border)",
     text: "var(--text-primary)",
-    icon: "#6366f1",
+    icon: "var(--status-info-text)",
   },
 };
 

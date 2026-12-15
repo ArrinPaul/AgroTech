@@ -1,24 +1,42 @@
-import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import { Plus, AlertTriangle, CheckCircle, Eye, Download, Users } from "lucide-react";
+import { useState, useMemo, useId } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { Plus, AlertTriangle, CheckCircle, Eye, Download, CheckSquare, Sparkles, ArrowLeftRight } from "lucide-react";
 import { useData } from "../contexts/DataContext";
+import { useOrganization } from "../contexts/OrganizationContext";
 import { useToast } from "../components/Toast";
 import { usePagination } from "../hooks/usePagination";
 import { validateNumberRange } from "../utils/security";
+import { getFriendlyErrorMessage } from "../utils/errors";
+import { getDomainConfig } from "../config/domain";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
+import EmptyState from "../components/EmptyState";
+import { SkeletonTable } from "../components/Skeleton";
+import { PageHeader, Button } from "../components/ui";
 import type { Allocation } from "../types";
 
 function NewAllocationForm({ onClose }: { onClose: () => void }) {
-  const { crops, warehouses, cropResources, resources, allocate } = useData();
+  const { crops, warehouses, cropResources, resources, allocations, allocate, recommendWarehouse } = useData();
   const { addToast } = useToast();
+  const uid = useId();
   const [cropId, setCropId] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
+  const [binId, setBinId] = useState("");
   const [quantity, setQuantity] = useState("");
+  const [batchNumber, setBatchNumber] = useState("");
+  const [expiryDate, setExpiryDate] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const warehouseBins = useQuery(
+    api.storageBins.listBinsByWarehouse,
+    warehouseId ? { warehouseId: warehouseId as Id<"warehouses"> } : "skip"
+  );
 
   const selectedCrop = crops.find((c) => c._id === cropId);
   const selectedWarehouse = warehouses.find((w) => w._id === warehouseId);
@@ -38,9 +56,18 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
       })
     : [];
 
+  const alreadyAllocated = selectedCrop
+    ? allocations.filter((a) => a.cropId === selectedCrop._id).reduce((s, a) => s + a.allocatedQuantity, 0)
+    : 0;
+  const unallocated = selectedCrop ? selectedCrop.quantity - alreadyAllocated : null;
+  const cropQtyOk = unallocated === null || qty <= unallocated;
+
   const capacityOk = remainingCapacity !== null && qty > 0 && qty <= remainingCapacity;
   const resourcesOk = resourceChecks.every((r) => r.ok);
-  const canSubmit = cropId && warehouseId && qty > 0 && capacityOk && resourcesOk;
+  const canSubmit = cropId && warehouseId && qty > 0 && capacityOk && resourcesOk && cropQtyOk;
+
+  // Smart warehouse recommendations (least utilized warehouses that fit the quantity)
+  const recommendations = cropId && qty > 0 ? recommendWarehouse(cropId, qty) : [];
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,7 +81,12 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
 
     setIsSubmitting(true);
     try {
-      const err = await allocate(cropId, warehouseId, qty);
+      const expiresAt = expiryDate ? new Date(expiryDate).getTime() : undefined;
+      const err = await allocate(cropId, warehouseId, qty, {
+        batchNumber: batchNumber.trim() || undefined,
+        expiresAt: expiresAt && Number.isFinite(expiresAt) ? expiresAt : undefined,
+        binId: binId || undefined,
+      });
       if (err) { addToast(err, "error"); return; }
       addToast("Allocation created successfully", "success");
       onClose();
@@ -66,18 +98,21 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Select Crop *</label>
-        <select required value={cropId} onChange={(e) => { setCropId(e.target.value); if (errors.crop) setErrors(p => ({ ...p, crop: "" })); }}
+        <label htmlFor={`${uid}-crop`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Select Crop *</label>
+        <select id={`${uid}-crop`} required aria-invalid={!!errors.crop} value={cropId} onChange={(e) => { setCropId(e.target.value); if (errors.crop) setErrors(p => ({ ...p, crop: "" })); }}
           className="input">
           <option value="">Choose a crop…</option>
-          {crops.map((c) => <option key={c._id} value={c._id}>{c.name} ({c.quantity} units, {c.status})</option>)}
+          {crops.map((c) => {
+            const left = c.quantity - allocations.filter((a) => a.cropId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0);
+            return <option key={c._id} value={c._id} disabled={left <= 0}>{c.name} ({left} of {c.quantity} unallocated, {c.status})</option>;
+          })}
         </select>
-        {errors.crop && <p className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.crop}</p>}
+        {errors.crop && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.crop}</p>}
       </div>
 
       <div>
-        <label className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Select Warehouse *</label>
-        <select required value={warehouseId} onChange={(e) => { setWarehouseId(e.target.value); if (errors.warehouse) setErrors(p => ({ ...p, warehouse: "" })); }}
+        <label htmlFor={`${uid}-wh`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Select Warehouse *</label>
+        <select id={`${uid}-wh`} required aria-invalid={!!errors.warehouse} value={warehouseId} onChange={(e) => { setWarehouseId(e.target.value); if (errors.warehouse) setErrors(p => ({ ...p, warehouse: "" })); }}
           className="input">
           <option value="">Choose a warehouse…</option>
           {warehouses.map((w) => {
@@ -90,7 +125,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
             );
           })}
         </select>
-        {errors.warehouse && <p className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.warehouse}</p>}
+        {errors.warehouse && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.warehouse}</p>}
         {selectedWarehouse && (
           <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
             Available: <strong>{remainingCapacity?.toLocaleString()}</strong> units
@@ -99,12 +134,39 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
       </div>
 
       <div>
-        <label className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Quantity *</label>
-        <input required type="number" min={1} value={quantity} onChange={(e) => { setQuantity(e.target.value); if (errors.quantity) setErrors(p => ({ ...p, quantity: "" })); }}
+        <label htmlFor={`${uid}-qty`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Quantity *</label>
+        <input id={`${uid}-qty`} aria-invalid={!!errors.quantity} required type="number" min={1} value={quantity} onChange={(e) => { setQuantity(e.target.value); if (errors.quantity) setErrors(p => ({ ...p, quantity: "" })); }}
           className={`input ${errors.quantity ? "input-error" : ""}`}
           placeholder="Enter quantity to allocate" />
-        {errors.quantity && <p className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.quantity}</p>}
+        {errors.quantity && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.quantity}</p>}
+        {selectedCrop && unallocated !== null && (
+          <p className={`text-xs mt-1 ${cropQtyOk ? "" : "text-rose-600 dark:text-rose-400"}`} style={cropQtyOk ? { color: "var(--text-muted)" } : undefined}>
+            {cropQtyOk
+              ? <>Unallocated {selectedCrop.name}: <strong>{unallocated.toLocaleString()}</strong> units</>
+              : `Only ${unallocated} units of ${selectedCrop.name} are left to allocate`}
+          </p>
+        )}
       </div>
+
+      {/* AI recommendations */}
+      {recommendations.length > 0 && (
+        <div className="rounded-lg px-3 py-2.5 space-y-1.5" style={{ background: "var(--surface-hover)" }}>
+          <p className="text-xs font-medium flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
+            <Sparkles size={12} /> Recommended warehouses
+          </p>
+          {recommendations.map((r) => (
+            <button
+              type="button"
+              key={r.warehouse._id}
+              onClick={() => setWarehouseId(r.warehouse._id)}
+              className={`w-full flex items-center justify-between text-left text-xs rounded-md px-2 py-1.5 transition-colors hover:bg-[var(--surface)] ${warehouseId === r.warehouse._id ? "ring-1 ring-[var(--brand-500)]" : ""}`}
+            >
+              <span style={{ color: "var(--text-primary)" }}>{r.warehouse.name} <span style={{ color: "var(--text-muted)" }}>· {r.reason}</span></span>
+              <span style={{ color: "var(--text-muted)" }}>{r.utilization}% used · {r.remainingCapacity.toLocaleString()} free</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Capacity check */}
       {selectedWarehouse && qty > 0 && (
@@ -132,6 +194,29 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
         </div>
       )}
 
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor={`${uid}-batch`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Batch / Lot # (optional)</label>
+          <input id={`${uid}-batch`} value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} className="input" placeholder="e.g. LOT-2026-A" />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-exp`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Expiry Date (optional)</label>
+          <input id={`${uid}-exp`} type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} className="input" />
+        </div>
+      </div>
+
+      {warehouseBins && warehouseBins.length > 0 && (
+        <div>
+          <label htmlFor={`${uid}-bin`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Storage Bin / Zone (optional)</label>
+          <select id={`${uid}-bin`} value={binId} onChange={(e) => setBinId(e.target.value)} className="input">
+            <option value="">No specific bin</option>
+            {warehouseBins.map((b) => (
+              <option key={b._id} value={b._id}>{b.code}{b.zone ? ` (${b.zone})` : ""}</option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="flex justify-end gap-3 pt-2">
         <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
         <button type="submit" disabled={!canSubmit || isSubmitting}
@@ -144,25 +229,211 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
   );
 }
 
+function TransferForm({
+  initialFromName,
+  initialToName,
+  initialQty,
+  onClose,
+}: {
+  initialFromName?: string;
+  initialToName?: string;
+  initialQty?: string;
+  onClose: () => void;
+}) {
+  const { crops, warehouses, allocations } = useData();
+  const { currentOrgId } = useOrganization();
+  const { addToast } = useToast();
+  const createTransfer = useMutation(api.transfers.createTransfer);
+  const uid = useId();
+
+  const [fromWarehouseId, setFromWarehouseId] = useState<string>(
+    () => warehouses.find((w) => w.name === initialFromName)?._id ?? ""
+  );
+  const [toWarehouseId, setToWarehouseId] = useState<string>(
+    () => warehouses.find((w) => w.name === initialToName)?._id ?? ""
+  );
+  const [cropId, setCropId] = useState<string>("");
+  const [quantity, setQuantity] = useState<string>(initialQty ?? "");
+  const [notes, setNotes] = useState<string>("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const availableByItem = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const a of allocations) {
+      if (a.warehouseId !== fromWarehouseId) continue;
+      map.set(a.cropId, (map.get(a.cropId) ?? 0) + a.allocatedQuantity);
+    }
+    return map;
+  }, [allocations, fromWarehouseId]);
+
+  const toWh = warehouses.find((w) => w._id === toWarehouseId);
+  const toFree = toWh ? toWh.totalCapacity - toWh.usedCapacity : 0;
+  const maxInSource = cropId ? availableByItem.get(cropId) ?? 0 : 0;
+  const qty = Number(quantity);
+  const canSubmit =
+    Boolean(currentOrgId && cropId && fromWarehouseId && toWarehouseId && fromWarehouseId !== toWarehouseId) &&
+    Number.isFinite(qty) &&
+    qty > 0 &&
+    qty <= maxInSource &&
+    qty <= toFree;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentOrgId || !canSubmit) return;
+    setIsSubmitting(true);
+    try {
+      await createTransfer({
+        organizationId: currentOrgId,
+        cropId: cropId as Id<"crops">,
+        fromWarehouseId: fromWarehouseId as Id<"warehouses">,
+        toWarehouseId: toWarehouseId as Id<"warehouses">,
+        quantity: qty,
+        notes: notes.trim() || undefined,
+      });
+      addToast("Transfer order created (In Transit)", "success");
+      onClose();
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label htmlFor={`${uid}-from`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+          Source Warehouse *
+        </label>
+        <select id={`${uid}-from`} required value={fromWarehouseId} onChange={(e) => { setFromWarehouseId(e.target.value); setCropId(""); }} className="input">
+          <option value="">Choose source…</option>
+          {warehouses.map((w) => (
+            <option key={w._id} value={w._id}>{w.name} ({w.usedCapacity}/{w.totalCapacity} used)</option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor={`${uid}-item`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+          Item to Transfer *
+        </label>
+        <select id={`${uid}-item`} required value={cropId} onChange={(e) => setCropId(e.target.value)} className="input" disabled={!fromWarehouseId}>
+          <option value="">Choose item…</option>
+          {crops
+            .filter((c) => (availableByItem.get(c._id) ?? 0) > 0)
+            .map((c) => (
+              <option key={c._id} value={c._id}>{c.name} ({availableByItem.get(c._id)} in source)</option>
+            ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor={`${uid}-to`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+          Destination Warehouse *
+        </label>
+        <select id={`${uid}-to`} required value={toWarehouseId} onChange={(e) => setToWarehouseId(e.target.value)} className="input">
+          <option value="">Choose destination…</option>
+          {warehouses
+            .filter((w) => w._id !== fromWarehouseId)
+            .map((w) => (
+              <option key={w._id} value={w._id}>{w.name} ({w.totalCapacity - w.usedCapacity} free)</option>
+            ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor={`${uid}-qty`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+          Quantity *
+        </label>
+        <input id={`${uid}-qty`} required type="number" min={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} className="input" placeholder="e.g. 50" />
+        {cropId && toWarehouseId && (
+          <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
+            Available in source: {maxInSource.toLocaleString()} · Destination free capacity: {toFree.toLocaleString()}
+          </p>
+        )}
+      </div>
+
+      <div>
+        <label htmlFor={`${uid}-notes`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+          Notes (optional)
+        </label>
+        <input id={`${uid}-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} className="input" placeholder="e.g. Rebalancing overloaded silo" />
+      </div>
+
+      <div className="flex justify-end gap-3 pt-2">
+        <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
+        <button type="submit" disabled={!canSubmit || isSubmitting} className="btn btn-primary disabled:opacity-40">
+          {isSubmitting ? "Creating…" : "Create Transfer"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export default function AllocationsPage() {
-  const { allocations, deallocate } = useData();
+  const { allocations, deallocate, isLoading } = useData();
+  const { currentOrgId, selectedOrganization } = useOrganization();
+  const domain = getDomainConfig(selectedOrganization?.industry);
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState<"newest" | "fefo">("newest");
+  const [now] = useState(() => Date.now());
+  const [tab, setTab] = useState<"allocations" | "transfers">("allocations");
   const [createOpen, setCreateOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(() => Boolean(searchParams.get("transferFrom")));
   const [deallocateTarget, setDeallocateTarget] = useState<Allocation | null>(null);
   const [bulkSelectMode, setBulkSelectMode] = useState(false);
   const [selectedAllocations, setSelectedAllocations] = useState<Set<string>>(new Set());
+
+  const transfers = useQuery(
+    api.transfers.listTransfers,
+    currentOrgId ? { organizationId: currentOrgId } : "skip"
+  );
+  const allBins = useQuery(
+    api.storageBins.listBins,
+    currentOrgId ? { organizationId: currentOrgId } : "skip"
+  );
+  const receiveTransferMutation = useMutation(api.transfers.receiveTransfer);
+  const cancelTransferMutation = useMutation(api.transfers.cancelTransfer);
+
+  async function handleReceiveTransfer(id: Id<"transfers">) {
+    try {
+      await receiveTransferMutation({ id });
+      addToast("Transfer received into destination warehouse", "success");
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    }
+  }
+
+  async function handleCancelTransfer(id: Id<"transfers">) {
+    try {
+      await cancelTransferMutation({ id });
+      addToast("Transfer cancelled and stock restored", "info");
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    }
+  }
 
   // Memoized filtered + sorted
   const sorted = useMemo(() => {
     const filtered = allocations.filter((a) =>
       !search ||
       (a.cropName ?? "").toLowerCase().includes(search.toLowerCase()) ||
-      (a.warehouseName ?? "").toLowerCase().includes(search.toLowerCase())
+      (a.warehouseName ?? "").toLowerCase().includes(search.toLowerCase()) ||
+      (a.batchNumber ?? "").toLowerCase().includes(search.toLowerCase())
     );
+    if (sortBy === "fefo") {
+      return [...filtered].sort((a, b) => {
+        if (a.expiresAt && b.expiresAt) return a.expiresAt - b.expiresAt;
+        if (a.expiresAt) return -1;
+        if (b.expiresAt) return 1;
+        return b.createdAt - a.createdAt;
+      });
+    }
     return [...filtered].sort((a, b) => b.createdAt - a.createdAt);
-  }, [allocations, search]);
+  }, [allocations, search, sortBy]);
 
   // Pagination
   const {
@@ -173,10 +444,11 @@ export default function AllocationsPage() {
     setItemsPerPage,
   } = usePagination(sorted, { initialPage: 1, itemsPerPage: 10 });
 
-  function handleDeallocate() {
+  async function handleDeallocate() {
     if (!deallocateTarget) return;
-    deallocate(deallocateTarget._id);
-    addToast("Allocation removed", "info");
+    const err = await deallocate(deallocateTarget._id);
+    if (err) { addToast(err, "error"); return; }
+    addToast("Allocation removed — capacity and resources restored", "info");
   }
 
   // Bulk operations
@@ -196,9 +468,15 @@ export default function AllocationsPage() {
     }
   }
 
-  function handleBulkDeallocate() {
-    selectedAllocations.forEach(id => deallocate(id));
-    addToast(`Deallocated ${selectedAllocations.size} allocations`, "info");
+  async function handleBulkDeallocate() {
+    const errors: string[] = [];
+    for (const id of selectedAllocations) {
+      const err = await deallocate(id);
+      if (err) errors.push(err);
+    }
+    const done = selectedAllocations.size - errors.length;
+    if (errors.length > 0) addToast(`Deallocated ${done} of ${selectedAllocations.size}. ${errors[0]}`, "error");
+    else addToast(`Deallocated ${done} allocations`, "info");
     setSelectedAllocations(new Set());
     setBulkSelectMode(false);
   }
@@ -214,7 +492,7 @@ export default function AllocationsPage() {
       new Date(a.createdAt).toLocaleDateString()
     ]);
     const csvContent = [headers, ...rows]
-      .map(row => row.map(cell => `"${cell}"`).join(","))
+      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
       .join("\n");
     const blob = new Blob([csvContent], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
@@ -228,31 +506,111 @@ export default function AllocationsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-[var(--text-primary)] tracking-tight">Allocations</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-1">
-            {sorted.length} of {allocations.length} allocations
-            {bulkSelectMode && selectedAllocations.size > 0 && ` • ${selectedAllocations.size} selected`}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={handleExport} className="btn btn-secondary flex items-center gap-2">
-            <Download size={16} /> Export CSV
-          </button>
-          <button onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedAllocations(new Set()); }}
-            className={`flex items-center gap-2 px-3 py-2 text-sm rounded-lg border ${
-              bulkSelectMode
-                ? "bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-900 dark:text-blue-300 dark:border-blue-700"
-                : "bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)]"
-            }`}>
-            <Users size={16} /> {bulkSelectMode ? "Cancel" : "Bulk Edit"}
-          </button>
-          <button onClick={() => setCreateOpen(true)} className="btn btn-primary flex items-center gap-2">
-            <Plus size={16} /> New Allocation
-          </button>
-        </div>
+      <PageHeader
+        title={domain.terms.allocations}
+        description={`${sorted.length} of ${allocations.length} ${domain.terms.allocations.toLowerCase()}${bulkSelectMode && selectedAllocations.size > 0 ? ` — ${selectedAllocations.size} selected` : ""}`}
+        actions={
+          <>
+            <Button variant="secondary" onClick={handleExport}>
+              <Download size={14} aria-hidden="true" />
+              Export CSV
+            </Button>
+            <Button variant="secondary" onClick={() => setTransferOpen(true)}>
+              <ArrowLeftRight size={14} aria-hidden="true" />
+              Transfer Stock
+            </Button>
+            <Button
+              variant={bulkSelectMode ? "primary" : "secondary"}
+              onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedAllocations(new Set()); }}
+            >
+              <CheckSquare size={14} aria-hidden="true" />
+              {bulkSelectMode ? "Cancel selection" : "Bulk select"}
+            </Button>
+            <Button variant="primary" onClick={() => setCreateOpen(true)}>
+              <Plus size={14} aria-hidden="true" />
+              New {domain.terms.allocation}
+            </Button>
+          </>
+        }
+      />
+
+      <div className="flex gap-2 border-b border-[var(--border)] pb-2">
+        <button
+          type="button"
+          onClick={() => setTab("allocations")}
+          className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+            tab === "allocations" ? "bg-[var(--accent)] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+          }`}
+        >
+          {domain.terms.allocations} ({allocations.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("transfers")}
+          className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+            tab === "transfers" ? "bg-[var(--accent)] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+          }`}
+        >
+          Transfer Orders ({transfers?.length ?? 0})
+        </button>
       </div>
+
+      {tab === "transfers" ? (
+        <div className="card overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr style={{ background: "var(--surface-subtle)", borderBottom: "1px solid var(--border)" }}>
+                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Item</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Route</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Quantity</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Status</th>
+                <th className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(transfers ?? []).length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="text-center py-10 text-[var(--text-muted)]">
+                    No transfer orders yet. Click "Transfer Stock" to move inventory between warehouses.
+                  </td>
+                </tr>
+              ) : (
+                (transfers ?? []).map((t) => (
+                  <tr key={t._id} style={{ borderBottom: "1px solid var(--border-light)" }}>
+                    <td className="px-5 py-3.5 font-medium text-[var(--text-primary)]">{t.cropName}</td>
+                    <td className="px-5 py-3.5 text-[var(--text-secondary)]">{t.fromWarehouseName} → {t.toWarehouseName}</td>
+                    <td className="px-5 py-3.5 font-mono tabular-nums text-[var(--text-primary)]">{t.quantity.toLocaleString()}</td>
+                    <td className="px-5 py-3.5">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                        t.status === "RECEIVED"
+                          ? "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300"
+                          : t.status === "CANCELLED"
+                            ? "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                            : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                      }`}>
+                        {t.status === "IN_TRANSIT" ? "In Transit" : t.status === "RECEIVED" ? "Received" : "Cancelled"}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      {t.status === "IN_TRANSIT" && (
+                        <div className="flex justify-end gap-2">
+                          <button type="button" onClick={() => handleReceiveTransfer(t._id)} className="btn btn-primary text-xs py-1 px-2.5">
+                            Receive
+                          </button>
+                          <button type="button" onClick={() => handleCancelTransfer(t._id)} className="btn btn-secondary text-xs py-1 px-2.5">
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+      <>
 
       {/* Bulk Actions Bar */}
       {bulkSelectMode && selectedAllocations.size > 0 && (
@@ -269,55 +627,120 @@ export default function AllocationsPage() {
         </div>
       )}
 
-      <SearchBar
-        placeholder="Search by crop or warehouse…"
-        onSearch={setSearch}
-        delay={300}
-      />
+      <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+        <SearchBar
+          placeholder="Search by item, warehouse, or batch…"
+          onSearch={setSearch}
+          delay={300}
+          className="flex-1"
+        />
+        <select
+          aria-label="Sort allocations"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as "newest" | "fefo")}
+          className="input w-full sm:w-52"
+        >
+          <option value="newest">Sort: Newest First</option>
+          <option value="fefo">Sort: FEFO (Earliest Expiry)</option>
+        </select>
+      </div>
 
+      {isLoading && allocations.length === 0 ? (
+        <SkeletonTable rows={5} cols={5} />
+      ) : allocations.length === 0 ? (
+        <EmptyState
+          icon={<Plus size={28} />}
+          title="No allocations yet"
+          description="Allocate a crop to a warehouse to see it here."
+          action={<button onClick={() => setCreateOpen(true)} className="btn btn-primary">New Allocation</button>}
+        />
+      ) : (
       <div className="card overflow-hidden">
         <table className="w-full text-sm">
           <thead>
             <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
               {bulkSelectMode && (
-                <th className="px-5 py-3.5">
-                  <input type="checkbox"
+                <th scope="col" className="px-5 py-3.5">
+                  <input type="checkbox" aria-label="Select all allocations on this page"
                     checked={selectedAllocations.size === paginatedData.items.length && paginatedData.items.length > 0}
                     onChange={toggleSelectAll}
                     className="rounded border-gray-300 text-green-600 focus:ring-green-500" />
                 </th>
               )}
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Crop</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Warehouse</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Quantity</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Allocated By</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Date</th>
-              <th className="px-5 py-3.5" />
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Crop</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Warehouse</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Quantity</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Allocated By</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Date</th>
+              <th scope="col" className="px-5 py-3.5"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             {paginatedData.items.length === 0 && (
-              <tr><td colSpan={bulkSelectMode ? 7 : 6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No allocations found</td></tr>
+              <tr><td colSpan={bulkSelectMode ? 7 : 6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No allocations match your search</td></tr>
             )}
             {paginatedData.items.map((a) => (
               <tr key={a._id} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                 {bulkSelectMode && (
                   <td className="px-5 py-4">
-                    <input type="checkbox" checked={selectedAllocations.has(a._id)} onChange={() => toggleSelection(a._id)}
+                    <input type="checkbox" aria-label={`Select allocation of ${a.cropName ?? "unknown crop"}`} checked={selectedAllocations.has(a._id)} onChange={() => toggleSelection(a._id)}
                       className="rounded border-gray-300 text-green-600 focus:ring-green-500" />
                   </td>
                 )}
                 <td className="px-5 py-4 font-medium" style={{ color: "var(--text-primary)" }}>
-                  <button onClick={() => navigate(`/allocations/${a._id}`)} className="text-green-700 dark:text-green-400 hover:underline">{a.cropName ?? a.cropId}</button>
+                  <button onClick={() => navigate(`/allocations/${a._id}`)} className="text-green-700 dark:text-green-400 hover:underline">{a.cropName ?? a.cropId ?? "Unknown crop"}</button>
+                  {(a.batchNumber || a.expiresAt || a.binId) && (
+                    <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                      {a.binId && allBins?.find((b) => b._id === a.binId) && (
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] font-mono text-[10px] text-[var(--accent-text)]">
+                          Bin {allBins.find((b) => b._id === a.binId)?.code}
+                        </span>
+                      )}
+                      {a.batchNumber && (
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] border border-[var(--border)] font-mono text-[10px] text-[var(--text-secondary)]">
+                          {a.batchNumber}
+                        </span>
+                      )}
+                      {a.expiresAt && (
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                          a.expiresAt < now
+                            ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"
+                            : a.expiresAt < now + 14 * 86400000
+                              ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                              : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+                        }`}>
+                          Exp {new Date(a.expiresAt).toLocaleDateString()}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </td>
-                <td className="px-5 py-4" style={{ color: "var(--text-secondary)" }}>{a.warehouseName ?? a.warehouseId}</td>
-                <td className="px-5 py-4 font-semibold" style={{ color: "var(--text-primary)" }}>{a.allocatedQuantity.toLocaleString()}</td>
+                <td className="px-5 py-4" style={{ color: "var(--text-secondary)" }}>{a.warehouseName ?? a.warehouseId ?? "Unknown warehouse"}</td>
+                <td className="px-5 py-4 font-mono font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>
+                  {(a.allocatedQuantity ?? 0).toLocaleString()} <span className="text-xs font-normal text-[var(--text-muted)]">units</span>
+                </td>
                 <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{a.createdByName ?? a.createdBy}</td>
-                <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{new Date(a.createdAt).toLocaleDateString()}</td>
+                <td className="px-5 py-4 font-mono text-xs tabular-nums" style={{ color: "var(--text-muted)" }}>{new Date(a.createdAt).toLocaleDateString()}</td>
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-2 justify-end">
-                    <button onClick={() => navigate(`/allocations/${a._id}`)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-all" title="View details"><Eye size={15} /></button>
-                    <button onClick={() => setDeallocateTarget(a)} className="btn-ghost p-1.5 rounded-lg text-xs text-rose-500 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 transition-all">
+                    <button
+                      onClick={() => navigate(`/allocations/${a._id}`)}
+                      className="btn btn-secondary text-xs py-1 px-2.5"
+                      aria-label={`View details for ${a.cropName ?? "allocation"}`}
+                    >
+                      <Eye size={13} aria-hidden="true" />
+                      View
+                    </button>
+                    <button
+                      onClick={() => setDeallocateTarget(a)}
+                      aria-label={`Deallocate ${a.cropName ?? "allocation"}`}
+                      className="btn text-xs py-1 px-2.5 border"
+                      style={{
+                        background: "var(--status-danger-bg)",
+                        color: "var(--status-danger-text)",
+                        borderColor: "var(--status-danger-border)",
+                      }}
+                    >
                       Deallocate
                     </button>
                   </div>
@@ -342,9 +765,33 @@ export default function AllocationsPage() {
           />
         )}
       </div>
+      )}
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New Allocation">
+      </>
+      )}
+
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={`New ${domain.terms.allocation}`}>
         <NewAllocationForm onClose={() => setCreateOpen(false)} />
+      </Modal>
+
+      <Modal
+        open={transferOpen}
+        onClose={() => {
+          setTransferOpen(false);
+          if (searchParams.get("transferFrom")) setSearchParams({});
+        }}
+        title="Transfer Stock Between Warehouses"
+      >
+        <TransferForm
+          initialFromName={searchParams.get("transferFrom") ?? undefined}
+          initialToName={searchParams.get("transferTo") ?? undefined}
+          initialQty={searchParams.get("transferQty") ?? undefined}
+          onClose={() => {
+            setTransferOpen(false);
+            if (searchParams.get("transferFrom")) setSearchParams({});
+            setTab("transfers");
+          }}
+        />
       </Modal>
 
       <ConfirmDialog
@@ -352,7 +799,8 @@ export default function AllocationsPage() {
         onClose={() => setDeallocateTarget(null)}
         onConfirm={handleDeallocate}
         title="Deallocate"
-        message={`Remove allocation of ${deallocateTarget?.allocatedQuantity} units of "${deallocateTarget?.cropName}" from "${deallocateTarget?.warehouseName}"? Resources will be restored.`}
+        confirmLabel="Deallocate"
+        message={`Remove allocation of ${deallocateTarget?.allocatedQuantity} units of "${deallocateTarget?.cropName ?? "unknown crop"}" from "${deallocateTarget?.warehouseName ?? "unknown warehouse"}"? Resources will be restored.`}
       />
     </div>
   );

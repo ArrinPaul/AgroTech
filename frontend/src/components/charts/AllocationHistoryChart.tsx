@@ -1,5 +1,5 @@
 import {
-  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
+  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
 } from "recharts";
 
 interface AllocationHistoryData {
@@ -10,18 +10,23 @@ interface AllocationHistoryData {
 
 export default function AllocationHistoryChart({ data }: { data: AllocationHistoryData[] }) {
   if (data.length === 0) {
-    return <p className="text-sm text-gray-400 text-center py-12">No allocation data yet</p>;
+    return (
+      <p className="text-xs text-[var(--text-muted)] text-center py-12">
+        No allocation history recorded yet.
+      </p>
+    );
   }
 
   return (
-    <ResponsiveContainer width="100%" height={180}>
-      <LineChart data={data}>
-        <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-        <YAxis tick={{ fontSize: 11 }} />
-        <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+    <ResponsiveContainer width="100%" height={210}>
+      <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
+        <XAxis dataKey="date" tick={{ fontSize: 11 }} padding={{ left: 18, right: 12 }} />
+        <YAxis tick={{ fontSize: 11 }} width={44} />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
         <Tooltip />
-        <Line type="monotone" dataKey="cumulative" name="Cumulative" stroke="#7c3aed" strokeWidth={2} dot={{ r: 4 }} />
-        <Line type="monotone" dataKey="daily" name="Daily" stroke="#16a34a" strokeWidth={2} dot={{ r: 4 }} />
+        <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "6px" }} />
+        <Line type="monotone" dataKey="cumulative" name="Cumulative Volume" stroke="var(--chart-2)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+        <Line type="monotone" dataKey="daily" name="Daily Volume" stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer>
   );

@@ -4,6 +4,9 @@ import { useData } from "../contexts/DataContext";
 import { useToast } from "../components/Toast";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
+import EmptyState from "../components/EmptyState";
+import { SkeletonTable } from "../components/Skeleton";
+import { PageHeader, Button } from "../components/ui";
 import { usePagination } from "../hooks/usePagination";
 
 const ACTION_COLORS: Record<string, string> = {
@@ -16,14 +19,20 @@ const ACTION_COLORS: Record<string, string> = {
   CREATE_RESOURCE: "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300",
   UPDATE_RESOURCE: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-300",
   DELETE_RESOURCE: "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300",
-  ALLOCATE_CROP: "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300",
-  DEALLOCATE: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300",
+  ALLOCATION_CREATED: "bg-[var(--accent-subtle)] text-[var(--accent-text)]",
+  ALLOCATION_DELETED: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300",
+  UPDATE_CROP_STATUS: "bg-sky-100 text-sky-700 dark:bg-sky-900 dark:text-sky-300",
+  RESTOCK_RESOURCE: "bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300",
+  DEDUCT_RESOURCE: "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300",
+  LINK_RESOURCE: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]",
+  UNLINK_RESOURCE: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]",
+  SEED_DATA: "bg-lime-100 text-lime-700 dark:bg-lime-900 dark:text-lime-300",
 };
 
-const ENTITY_FILTERS = ["ALL", "warehouse", "crop", "resource", "allocation"];
+const ENTITY_FILTERS = ["ALL", "warehouse", "crop", "resource", "allocation", "user"];
 
 export default function AuditLogPage() {
-  const { auditLogs } = useData();
+  const { auditLogs, isLoading } = useData();
   const { addToast } = useToast();
   const [search, setSearch] = useState("");
   const [entityFilter, setEntityFilter] = useState("ALL");
@@ -31,9 +40,9 @@ export default function AuditLogPage() {
   const filtered = useMemo(() => {
     return auditLogs.filter((l) => {
       const matchSearch = !search ||
-        l.action.toLowerCase().includes(search.toLowerCase()) ||
+        (l.action ?? "").toLowerCase().includes(search.toLowerCase()) ||
         (l.performedByName ?? "").toLowerCase().includes(search.toLowerCase()) ||
-        l.entityType.toLowerCase().includes(search.toLowerCase());
+        (l.entityType ?? "").toLowerCase().includes(search.toLowerCase());
       const matchEntity = entityFilter === "ALL" || l.entityType === entityFilter;
       return matchSearch && matchEntity;
     });
@@ -58,7 +67,7 @@ export default function AuditLogPage() {
       l.performedByName ?? l.performedBy
     ]);
     const csvContent = [headers, ...rows]
-      .map(row => row.map(cell => `"${cell}"`).join(","))
+      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
       .join("\n");
     const blob = new Blob([csvContent], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
@@ -72,17 +81,16 @@ export default function AuditLogPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-[var(--text-primary)] tracking-tight flex items-center gap-2">
-            <ClipboardList style={{ color: "var(--text-muted)" }} size={24} /> Audit Log
-          </h1>
-          <p className="text-sm text-[var(--text-muted)] mt-1">{sorted.length} of {auditLogs.length} log entries</p>
-        </div>
-        <button onClick={handleExport} className="btn btn-secondary flex items-center gap-2">
-          <Download size={16} /> Export CSV
-        </button>
-      </div>
+      <PageHeader
+        title="Audit Log"
+        description={`${sorted.length} of ${auditLogs.length} recorded operational events`}
+        actions={
+          <Button variant="secondary" onClick={handleExport}>
+            <Download size={14} aria-hidden="true" />
+            Export CSV
+          </Button>
+        }
+      />
 
       {/* Filters */}
       <div className="flex gap-3 flex-wrap">
@@ -94,9 +102,9 @@ export default function AuditLogPage() {
         />
         <div className="flex gap-1 flex-wrap">
           {ENTITY_FILTERS.map((f) => (
-            <button key={f} onClick={() => { setEntityFilter(f); setPage(1); }}
+            <button key={f} type="button" aria-pressed={entityFilter === f} onClick={() => { setEntityFilter(f); setPage(1); }}
               className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors capitalize ${entityFilter === f
-                ? "bg-gray-800 dark:bg-gray-200 text-white dark:text-gray-900"
+                ? "bg-[var(--accent)] text-white"
                 : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"}`}>
               {f}
             </button>
@@ -104,19 +112,24 @@ export default function AuditLogPage() {
         </div>
       </div>
 
+      {isLoading && auditLogs.length === 0 ? (
+        <SkeletonTable rows={6} cols={4} />
+      ) : auditLogs.length === 0 ? (
+        <EmptyState icon={<ClipboardList size={28} />} title="No audit entries yet" description="Changes to warehouses, crops, resources and allocations are recorded here." />
+      ) : (
       <div className="card overflow-hidden">
         <table className="w-full text-sm">
           <thead>
             <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Timestamp</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Action</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Entity</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Performed By</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Timestamp</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Action</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Entity</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Performed By</th>
             </tr>
           </thead>
           <tbody>
             {paginatedData.items.length === 0 && (
-              <tr><td colSpan={4} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No logs found</td></tr>
+              <tr><td colSpan={4} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No logs match your filters</td></tr>
             )}
             {paginatedData.items.map((l) => (
               <tr key={l._id} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
@@ -125,7 +138,7 @@ export default function AuditLogPage() {
                 </td>
                 <td className="px-5 py-3">
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${ACTION_COLORS[l.action] ?? "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"}`}>
-                    {l.action.replace(/_/g, " ")}
+                    {(l.action ?? "").replace(/_/g, " ")}
                   </span>
                 </td>
                 <td className="px-5 py-3 capitalize" style={{ color: "var(--text-secondary)" }}>{l.entityType}</td>
@@ -150,6 +163,7 @@ export default function AuditLogPage() {
           />
         )}
       </div>
+      )}
     </div>
   );
 }

@@ -1,41 +1,35 @@
-import { useState, useMemo, lazy, Suspense } from "react";
-import { Plus, Pencil, Trash2, MapPin, Package, Download, Users, BarChart3, List } from "lucide-react";
+import { useState, useMemo, lazy, Suspense, useId } from "react";
+import { Plus, Pencil, Trash2, MapPin, Package, Download, Upload, CheckSquare, BarChart3, List, Warehouse as WarehouseIcon, Gauge, Layers } from "lucide-react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { getFriendlyErrorMessage } from "../utils/errors";
 import { useData } from "../contexts/DataContext";
+import { useOrganization } from "../contexts/OrganizationContext";
 import { useToast } from "../components/Toast";
 import { validateStringLength, validateNumberRange } from "../utils/security";
 import Modal from "../components/Modal";
+import CsvImportModal from "../components/CsvImportModal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
+import EmptyState from "../components/EmptyState";
+import { SkeletonTable } from "../components/Skeleton";
+import { PageHeader, Button, ProgressMeter, Input, Tabs, KPI } from "../components/ui";
 import { usePagination } from "../hooks/usePagination";
+import { usePermissions } from "../hooks/usePermissions";
 import type { Warehouse } from "../types";
 
 const WarehouseHeatmap = lazy(() => import("../components/WarehouseHeatmap"));
-
-function CapacityBar({ used, total }: { used: number; total: number }) {
-  const pct = total > 0 ? Math.min((used / total) * 100, 100) : 0;
-  const barColor = pct > 95 ? "#ef4444" : pct > 80 ? "#f59e0b" : "var(--brand-500)";
-  const textColor = pct > 95 ? "text-rose-600 dark:text-rose-400" : pct > 80 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400";
-  return (
-    <div>
-      <div className="flex justify-between text-xs mb-1.5" style={{ color: "var(--text-muted)" }}>
-        <span>{used} / {total} units</span>
-        <span className={`font-semibold ${textColor}`}>{pct.toFixed(0)}%</span>
-      </div>
-      <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "var(--border)" }}>
-        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: barColor }} />
-      </div>
-    </div>
-  );
-}
 
 type FormData = { name: string; location: string; totalCapacity: string };
 
 function WarehouseForm({ initial, onSubmit, onClose }: {
   initial?: Partial<FormData>;
-  onSubmit: (d: FormData) => void;
+  onSubmit: (d: FormData) => Promise<void> | void;
   onClose: () => void;
 }) {
+  const uid = useId();
   const [form, setForm] = useState<FormData>({ name: initial?.name ?? "", location: initial?.location ?? "", totalCapacity: initial?.totalCapacity ?? "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -66,45 +60,142 @@ function WarehouseForm({ initial, onSubmit, onClose }: {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Name *</label>
-        <input required value={form.name} onChange={(e) => set("name", e.target.value)}
-          className={`input ${errors.name ? "input-error" : ""}`}
-          placeholder="e.g. Central Silo A" />
-        {errors.name && <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">{errors.name}</p>}
-      </div>
-      <div>
-        <label className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Location *</label>
-        <input required value={form.location} onChange={(e) => set("location", e.target.value)}
-          className={`input ${errors.location ? "input-error" : ""}`}
-          placeholder="e.g. North Field" />
-        {errors.location && <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">{errors.location}</p>}
-      </div>
-      <div>
-        <label className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Total Capacity (units) *</label>
-        <input required type="number" min={1} value={form.totalCapacity} onChange={(e) => set("totalCapacity", e.target.value)}
-          className={`input ${errors.totalCapacity ? "input-error" : ""}`}
-          placeholder="e.g. 1000" />
-        {errors.totalCapacity && <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">{errors.totalCapacity}</p>}
-      </div>
-      <div className="flex justify-end gap-3 pt-3">
-        <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
-        <button type="submit" disabled={isSubmitting} className="btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed">
-          {isSubmitting && <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
-          Save
-        </button>
+      <Input
+        id={`${uid}-f1`}
+        label="Name"
+        required
+        value={form.name}
+        onChange={(e) => set("name", e.target.value)}
+        error={errors.name}
+        placeholder="e.g. North Grain Silo A"
+      />
+      <Input
+        id={`${uid}-f2`}
+        label="Location"
+        required
+        value={form.location}
+        onChange={(e) => set("location", e.target.value)}
+        error={errors.location}
+        placeholder="e.g. Sector 4, North Yard"
+      />
+      <Input
+        id={`${uid}-f3`}
+        label="Total capacity (units)"
+        required
+        type="number"
+        min={1}
+        value={form.totalCapacity}
+        onChange={(e) => set("totalCapacity", e.target.value)}
+        error={errors.totalCapacity}
+        placeholder="e.g. 1200"
+      />
+      <div className="flex justify-end gap-2 pt-3">
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button type="submit" variant="primary" loading={isSubmitting}>Save warehouse</Button>
       </div>
     </form>
   );
 }
 
+function WarehouseBinsModal({
+  warehouse,
+  canManage,
+  onClose,
+}: {
+  warehouse: Warehouse;
+  canManage: boolean;
+  onClose: () => void;
+}) {
+  const { addToast } = useToast();
+  const bins = useQuery(api.storageBins.listBinsByWarehouse, {
+    warehouseId: warehouse._id as Id<"warehouses">,
+  });
+  const createBin = useMutation(api.storageBins.createBin);
+  const deleteBin = useMutation(api.storageBins.deleteBin);
+  const [code, setCode] = useState("");
+  const [zone, setZone] = useState("");
+  const [capacity, setCapacity] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault();
+    if (!code.trim()) return;
+    setSaving(true);
+    try {
+      await createBin({
+        warehouseId: warehouse._id as Id<"warehouses">,
+        code: code.trim(),
+        zone: zone.trim() || undefined,
+        capacity: capacity.trim() ? Number(capacity) : undefined,
+      });
+      addToast("Storage bin added", "success");
+      setCode("");
+      setZone("");
+      setCapacity("");
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {canManage && (
+        <form onSubmit={handleAdd} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input required value={code} onChange={(e) => setCode(e.target.value)} className="input" placeholder="Bin code (e.g. A-01-R2)" />
+          <input value={zone} onChange={(e) => setZone(e.target.value)} className="input" placeholder="Zone (e.g. Cold)" />
+          <div className="flex gap-2">
+            <input type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} className="input" placeholder="Cap." />
+            <Button type="submit" variant="primary" disabled={saving || !code.trim()}>Add</Button>
+          </div>
+        </form>
+      )}
+      <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md max-h-64 overflow-y-auto">
+        {!bins ? (
+          <p className="p-4 text-xs text-[var(--text-muted)]">Loading bins…</p>
+        ) : bins.length === 0 ? (
+          <p className="p-4 text-xs text-[var(--text-muted)]">No bins/zones defined for {warehouse.name}.</p>
+        ) : (
+          bins.map((b) => (
+            <div key={b._id} className="px-3.5 py-2.5 flex items-center justify-between text-xs">
+              <div>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">{b.code}</span>
+                {b.zone && <span className="ml-2 text-[var(--text-secondary)]">· {b.zone}</span>}
+                {b.capacity !== undefined && <span className="ml-2 text-[var(--text-muted)]">({b.capacity} cap)</span>}
+              </div>
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={() => deleteBin({ id: b._id }).then(() => addToast("Bin deleted", "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))}
+                  className="text-rose-600 hover:underline"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+      <div className="flex justify-end">
+        <button type="button" onClick={onClose} className="btn btn-secondary">Close</button>
+      </div>
+    </div>
+  );
+}
+
 export default function WarehousesPage() {
-  const { warehouses, createWarehouse, updateWarehouse, deleteWarehouse } = useData();
+  const { warehouses, createWarehouse, updateWarehouse, deleteWarehouse, isLoading } = useData();
+  const { currentOrgId } = useOrganization();
+  const bulkImportWarehouses = useMutation(api.imports.bulkImportWarehouses);
+  const { canManage } = usePermissions();
   const { addToast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Warehouse | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Warehouse | null>(null);
+  const [binsTarget, setBinsTarget] = useState<Warehouse | null>(null);
   const [bulkSelectMode, setBulkSelectMode] = useState(false);
   const [selectedWarehouses, setSelectedWarehouses] = useState<Set<string>>(new Set());
   const [viewMode, setViewMode] = useState<"list" | "heatmap">("list");
@@ -114,8 +205,8 @@ export default function WarehousesPage() {
     if (!searchQuery) return warehouses;
     const query = searchQuery.toLowerCase();
     return warehouses.filter((w) =>
-      w.name.toLowerCase().includes(query) ||
-      w.location.toLowerCase().includes(query)
+      (w.name ?? "").toLowerCase().includes(query) ||
+      (w.location ?? "").toLowerCase().includes(query)
     );
   }, [warehouses, searchQuery]);
 
@@ -128,20 +219,22 @@ export default function WarehousesPage() {
     setItemsPerPage,
   } = usePagination(filtered, { initialPage: 1, itemsPerPage: 10 });
 
-  function handleCreate(form: FormData) {
+  async function handleCreate(form: FormData) {
     const cap = Number(form.totalCapacity);
     if (cap <= 0) { addToast("Capacity must be > 0", "error"); return; }
-    createWarehouse({ name: form.name, location: form.location, totalCapacity: cap });
+    const err = await createWarehouse({ name: form.name.trim(), location: form.location.trim(), totalCapacity: cap });
+    if (err) { addToast(err, "error"); return; }
     addToast("Warehouse created", "success");
     setCreateOpen(false);
   }
 
-  function handleEdit(form: FormData) {
+  async function handleEdit(form: FormData) {
     if (!editTarget) return;
     const cap = Number(form.totalCapacity);
     if (cap <= 0) { addToast("Capacity must be > 0", "error"); return; }
     if (cap < editTarget.usedCapacity) { addToast(`Capacity cannot be less than current usage (${editTarget.usedCapacity})`, "error"); return; }
-    updateWarehouse(editTarget._id, { name: form.name, location: form.location, totalCapacity: cap });
+    const err = await updateWarehouse(editTarget._id, { name: form.name.trim(), location: form.location.trim(), totalCapacity: cap });
+    if (err) { addToast(err, "error"); return; }
     addToast("Warehouse updated", "success");
     setEditTarget(null);
   }
@@ -176,10 +269,11 @@ export default function WarehousesPage() {
       const err = await deleteWarehouse(id);
       if (err) errors.push(err);
     }
+    const deleted = selectedWarehouses.size - errors.length;
     if (errors.length > 0) {
-      addToast(`Some warehouses couldn't be deleted. ${errors[0]}`, "error");
+      addToast(`Deleted ${deleted} of ${selectedWarehouses.size}. ${errors[0]}`, "error");
     } else {
-      addToast(`Deleted ${selectedWarehouses.size} warehouses`, "success");
+      addToast(`Deleted ${deleted} warehouses`, "success");
     }
     setSelectedWarehouses(new Set());
     setBulkSelectMode(false);
@@ -197,7 +291,7 @@ export default function WarehousesPage() {
       new Date(w.createdAt).toLocaleDateString()
     ]);
     const csvContent = [headers, ...rows]
-      .map(row => row.map(cell => `"${cell}"`).join(","))
+      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
       .join("\n");
     const blob = new Blob([csvContent], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
@@ -211,39 +305,61 @@ export default function WarehousesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-[var(--text-primary)] tracking-tight">Warehouses</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-1">
-            {filtered.length} of {warehouses.length} warehouses
-            {bulkSelectMode && selectedWarehouses.size > 0 && ` • ${selectedWarehouses.size} selected`}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-xl overflow-hidden" style={{ border: "1px solid var(--border)" }}>
-            <button onClick={() => setViewMode("list")}
-              className={`flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium transition-all ${viewMode === "list" ? "bg-[var(--brand-600)] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"}`}
-              style={viewMode !== "list" ? { background: "var(--surface)" } : {}}>
-              <List size={14} /> List
-            </button>
-            <button onClick={() => setViewMode("heatmap")}
-              className={`flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium transition-all ${viewMode === "heatmap" ? "bg-[var(--brand-600)] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"}`}
-              style={viewMode !== "heatmap" ? { background: "var(--surface)" } : {}}>
-              <BarChart3 size={14} /> Heatmap
-            </button>
+      <PageHeader
+        title="Warehouses"
+        description={`${filtered.length} of ${warehouses.length} facilities${bulkSelectMode && selectedWarehouses.size > 0 ? ` — ${selectedWarehouses.size} selected` : ""}`}
+        actions={
+          <>
+            <Tabs
+              ariaLabel="Warehouse view"
+              value={viewMode}
+              onChange={setViewMode}
+              items={[
+                { id: "list", label: "List", icon: <List size={14} aria-hidden="true" /> },
+                { id: "heatmap", label: "Heatmap", icon: <BarChart3 size={14} aria-hidden="true" /> },
+              ]}
+            />
+            <Button variant="secondary" onClick={handleExport}>
+              <Download size={14} aria-hidden="true" />
+              Export CSV
+            </Button>
+            {canManage && (
+              <>
+                <Button variant="secondary" onClick={() => setImportOpen(true)}>
+                  <Upload size={14} aria-hidden="true" />
+                  Import CSV
+                </Button>
+                <Button
+                  variant={bulkSelectMode ? "primary" : "secondary"}
+                  onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedWarehouses(new Set()); }}
+                >
+                  <CheckSquare size={14} aria-hidden="true" />
+                  {bulkSelectMode ? "Cancel selection" : "Bulk select"}
+                </Button>
+                <Button variant="primary" onClick={() => setCreateOpen(true)}>
+                  <Plus size={14} aria-hidden="true" />
+                  Add Warehouse
+                </Button>
+              </>
+            )}
+          </>
+        }
+      />
+
+      {/* Summary Strip */}
+      {warehouses.length > 0 && (() => {
+        const totalCap = warehouses.reduce((s, w) => s + w.totalCapacity, 0);
+        const totalUsed = warehouses.reduce((s, w) => s + w.usedCapacity, 0);
+        const utilPct = totalCap > 0 ? Math.round((totalUsed / totalCap) * 100) : 0;
+        const nearFull = warehouses.filter((w) => w.totalCapacity > 0 && (w.usedCapacity / w.totalCapacity) >= 0.85).length;
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <KPI label="Active Facilities" value={warehouses.length} meta={`${nearFull} above 85% load`} icon={<WarehouseIcon size={17} />} />
+            <KPI label="Combined Capacity" value={`${totalCap.toLocaleString()} units`} meta={`${(totalCap - totalUsed).toLocaleString()} units free`} icon={<Package size={17} />} />
+            <KPI label="Network Utilization" value={`${utilPct}%`} meta={`${totalUsed.toLocaleString()} units stored`} icon={<Gauge size={17} />} />
           </div>
-          <button onClick={handleExport} className="btn btn-secondary text-[13px]">
-            <Download size={15} /> Export CSV
-          </button>
-          <button onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedWarehouses(new Set()); }}
-            className={`btn text-[13px] ${bulkSelectMode ? "btn-accent" : "btn-secondary"}`}>
-            <Users size={15} /> {bulkSelectMode ? "Cancel" : "Bulk Edit"}
-          </button>
-          <button onClick={() => setCreateOpen(true)} className="btn btn-primary text-[13px]">
-            <Plus size={15} /> Add Warehouse
-          </button>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* Search */}
       <SearchBar
@@ -252,17 +368,14 @@ export default function WarehousesPage() {
         delay={300}
       />
 
-      {/* Bulk Actions Bar */}
       {bulkSelectMode && selectedWarehouses.size > 0 && (
-        <div className="card animate-slide-down" style={{ padding: "0.875rem 1.25rem", background: "rgba(99, 102, 241, 0.06)" }}>
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium" style={{ color: "var(--accent-600)" }}>
-              {selectedWarehouses.size} warehouses selected
-            </span>
-            <button onClick={handleBulkDelete} className="btn btn-danger text-xs py-1">
-              Delete All
-            </button>
-          </div>
+        <div className="card px-4 py-3 flex items-center justify-between" style={{ background: "var(--accent-subtle)" }}>
+          <span className="text-xs font-medium" style={{ color: "var(--accent-text)" }}>
+            {selectedWarehouses.size} warehouses selected
+          </span>
+          <Button variant="danger" size="sm" onClick={handleBulkDelete}>
+            Delete selected
+          </Button>
         </div>
       )}
 
@@ -270,45 +383,55 @@ export default function WarehousesPage() {
       {/* Heatmap View */}
       {viewMode === "heatmap" && (
         <div className="card p-6">
-          <Suspense fallback={<div className="flex justify-center py-12"><div className="w-7 h-7 border-2 border-[var(--brand-500)] border-t-transparent rounded-full animate-spin" /></div>}>
+          <Suspense fallback={<div role="status" aria-label="Loading heatmap" className="flex justify-center py-12"><div className="w-7 h-7 border-2 border-[var(--brand-500)] border-t-transparent rounded-full animate-spin" /></div>}>
             <WarehouseHeatmap onWarehouseClick={(id) => {
               const wh = warehouses.find(w => w._id === id);
-              if (wh) setEditTarget(wh);
+              if (wh && canManage) setEditTarget(wh);
             }} />
           </Suspense>
         </div>
       )}
 
       {/* Table View */}
-      {viewMode === "list" && (
+      {viewMode === "list" && isLoading && warehouses.length === 0 && <SkeletonTable rows={5} cols={4} />}
+      {viewMode === "list" && !isLoading && warehouses.length === 0 && (
+        <EmptyState
+          icon={<Package size={28} />}
+          title="No warehouses yet"
+          description={canManage ? "Add your first warehouse to start tracking capacity." : "Ask an Admin or Manager to add a warehouse."}
+          action={canManage ? <button onClick={() => setCreateOpen(true)} className="btn btn-primary"><Plus size={15} /> Add Warehouse</button> : undefined}
+        />
+      )}
+      {viewMode === "list" && warehouses.length > 0 && (
       <div className="card overflow-hidden">
+        <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
               {bulkSelectMode && (
-                <th className="px-5 py-3.5">
-                  <input type="checkbox"
+                <th scope="col" className="px-5 py-3.5">
+                  <input type="checkbox" aria-label="Select all warehouses on this page"
                     checked={selectedWarehouses.size === paginatedData.items.length && paginatedData.items.length > 0}
                     onChange={toggleSelectAll}
                     className="rounded" style={{ accentColor: "var(--brand-600)" }} />
                 </th>
               )}
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Location</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider w-56" style={{ color: "var(--text-muted)" }}>Capacity</th>
-              <th className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Created</th>
-              <th className="px-5 py-3.5" />
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Location</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider w-64" style={{ color: "var(--text-muted)" }}>Capacity</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Created</th>
+              <th scope="col" className="px-5 py-3.5"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             {paginatedData.items.length === 0 && (
-              <tr><td colSpan={bulkSelectMode ? 6 : 5} className="text-center py-12 text-sm" style={{ color: "var(--text-muted)" }}>No warehouses found</td></tr>
+              <tr><td colSpan={bulkSelectMode ? 6 : 5} className="text-center py-12 text-sm" style={{ color: "var(--text-muted)" }}>No warehouses match your search</td></tr>
             )}
             {paginatedData.items.map((w) => (
               <tr key={w._id} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                 {bulkSelectMode && (
                   <td className="px-5 py-4">
-                    <input type="checkbox" checked={selectedWarehouses.has(w._id)} onChange={() => toggleSelection(w._id)}
+                    <input type="checkbox" aria-label={`Select ${w.name}`} checked={selectedWarehouses.has(w._id)} onChange={() => toggleSelection(w._id)}
                       className="rounded" style={{ accentColor: "var(--brand-600)" }} />
                   </td>
                 )}
@@ -319,22 +442,24 @@ export default function WarehousesPage() {
                   {w.name}
                 </td>
                 <td className="px-5 py-4 text-[13px]" style={{ color: "var(--text-secondary)" }}>
-                  <span className="flex items-center gap-1.5"><MapPin size={13} style={{ color: "var(--text-muted)" }} />{w.location}</span>
+                  <span className="flex items-center gap-1.5"><MapPin size={13} style={{ color: "var(--text-muted)" }} />{w.location ?? "—"}</span>
                 </td>
-                <td className="px-5 py-4 w-56">
-                  <CapacityBar used={w.usedCapacity} total={w.totalCapacity} />
+                <td className="px-5 py-4 w-64">
+                  <ProgressMeter value={w.usedCapacity} max={w.totalCapacity} />
                 </td>
                 <td className="px-5 py-4 text-[13px]" style={{ color: "var(--text-muted)" }}>{new Date(w.createdAt).toLocaleDateString()}</td>
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-0.5 justify-end">
-                    <button onClick={() => setEditTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-all"><Pencil size={15} /></button>
-                    <button onClick={() => setDeleteTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all"><Trash2 size={15} /></button>
+                    <button onClick={() => setBinsTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-all" aria-label={`Bins for ${w.name}`} title="Zones & Bins"><Layers size={15} aria-hidden="true" /></button>
+                    {canManage && <button onClick={() => setEditTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-all" aria-label={`Edit ${w.name}`}><Pencil size={15} aria-hidden="true" /></button>}
+                    {canManage && <button onClick={() => setDeleteTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${w.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
                   </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
 
         {/* Pagination */}
         {paginatedData.totalPages > 0 && (
@@ -365,6 +490,38 @@ export default function WarehousesPage() {
             onSubmit={handleEdit}
             onClose={() => setEditTarget(null)}
           />
+        )}
+      </Modal>
+
+      <CsvImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        title="Import Warehouses from CSV"
+        templateFilename="warehouses_template.csv"
+        templateCsv={"name,location,totalCapacity\nCentral Hub,Zone A,1500\nNorth Depot,Highway 4,800"}
+        expectedColumns={["name", "location", "totalCapacity"]}
+        parseRow={(cells, headers) => {
+          const idx = (k: string) => headers.indexOf(k);
+          const name = (idx("name") >= 0 ? cells[idx("name")] : cells[0]) ?? "";
+          const location = (idx("location") >= 0 ? cells[idx("location")] : cells[1]) ?? "";
+          const capRaw = (idx("totalcapacity") >= 0 ? cells[idx("totalcapacity")] : cells[2]) ?? "";
+          const totalCapacity = Number(capRaw);
+          if (!name.trim()) return { error: "Missing name" };
+          if (!location.trim()) return { error: "Missing location" };
+          if (!Number.isFinite(totalCapacity) || totalCapacity <= 0) return { error: "totalCapacity must be > 0" };
+          return { row: { name: name.trim(), location: location.trim(), totalCapacity } };
+        }}
+        onImport={async (rows) => {
+          if (!currentOrgId) throw new Error("No organization selected");
+          const res = await bulkImportWarehouses({ organizationId: currentOrgId, rows });
+          addToast(`Imported ${res.imported} warehouse${res.imported === 1 ? "" : "s"}`, "success");
+          return res;
+        }}
+      />
+
+      <Modal open={!!binsTarget} onClose={() => setBinsTarget(null)} title={`Zones & Bins — ${binsTarget?.name}`}>
+        {binsTarget && (
+          <WarehouseBinsModal warehouse={binsTarget} canManage={canManage} onClose={() => setBinsTarget(null)} />
         )}
       </Modal>
 
