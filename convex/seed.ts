@@ -1,591 +1,245 @@
 /**
- * Data Seeding Script for AgroTech Platform
- * 
- * This script helps seed initial data for testing Phase 2 & 3.
- * Run this after setting up your Convex backend.
- * 
- * HOW TO USE:
- * 1. Make sure you have an organization created first
- * 2. Copy this code into Convex dashboard Functions tab
- * 3. Or create a mutation and call it from frontend
- * 4. Update organizationId with your actual organization ID
+ * Sample data for the AgroTech platform.
+ *
+ * Seeds the signed-in user's own organization (Admin / Manager only) and only
+ * when it has no warehouses yet. The dashboard shows a "Load sample data"
+ * button that calls `setupTestEnvironment` for empty organizations.
+ *
+ * All sample allocations go through the same bookkeeping as real ones
+ * (capacity, resource deductions, usage history, audit log), so stock levels
+ * stay consistent and deallocating sample data restores the right amounts.
  */
 
 import { mutation } from "./_generated/server";
-import { v } from "convex/values";
+import type { MutationCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
+import { ConvexError, v } from "convex/values";
+import { MANAGE_ROLES, requireOrganization, requireUser } from "./lib/auth";
+import { logAudit } from "./lib/activity";
 
-export const seedData = mutation({
-  args: {
-    organizationId: v.id("organizations"),
-  },
-  handler: async (ctx, args) => {
-    const { organizationId } = args;
-    
-    // Get current user — try auth first, fall back to first user in org
-    let user = null;
-    try {
-      const identity = await ctx.auth.getUserIdentity();
-      if (identity) {
-        user = await ctx.db
-          .query("users")
-          .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
-          .unique();
-      }
-    } catch {
-      // auth not configured
-    }
-    
-    if (!user) {
-      const orgUsers = await ctx.db
-        .query("users")
-        .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
-        .collect();
-      user = orgUsers[0] ?? null;
-    }
-    
-    if (!user) {
-      user = await ctx.db.query("users").first();
-    }
-    
-    if (!user) {
-      throw new Error("No users exist. Please sign up first.");
-    }
+const DAY = 86400000;
 
-    console.log("Starting data seeding for org:", organizationId);
+async function seedOrganization(ctx: MutationCtx, organizationId: Id<"organizations">, user: Doc<"users">) {
+  const existing = await ctx.db
+    .query("warehouses")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .first();
+  if (existing) {
+    return { success: false, message: "This organization already has data. Sample data was not added.", organizationId };
+  }
 
-    // Create warehouses
-    const warehouse1 = await ctx.db.insert("warehouses", {
-      name: "Central Silo A",
-      location: "North Field",
-      totalCapacity: 1000,
-      usedCapacity: 0,
+  const org = await ctx.db.get(organizationId);
+  const industry = org?.industry ?? "AGRICULTURE";
+
+  const now = Date.now();
+  const base = { organizationId, createdAt: now, updatedAt: now };
+
+  const wh = async (name: string, location: string, totalCapacity: number) =>
+    ctx.db.insert("warehouses", { ...base, name, location, totalCapacity, usedCapacity: 0 });
+  const crop = async (name: string, quantity: number, status: Doc<"crops">["status"], sku?: string, unit?: string) =>
+    ctx.db.insert("crops", { ...base, name, quantity, status, sku, unit });
+  const res = async (name: string, type: Doc<"resources">["type"], stockQuantity: number, unit: string) =>
+    ctx.db.insert("resources", { ...base, name, type, stockQuantity, unit });
+  const link = (cropId: Id<"crops">, resourceId: Id<"resources">, requiredQuantity: number) =>
+    ctx.db.insert("cropResources", { cropId, resourceId, requiredQuantity, createdAt: now });
+
+  if (industry !== "AGRICULTURE") {
+    const presets: Record<string, {
+      whs: [string, string, number][];
+      items: [string, number, Doc<"crops">["status"], string, string][];
+      resources: [string, Doc<"resources">["type"], number, string][];
+    }> = {
+      RETAIL: {
+        whs: [
+          ["East Coast Fulfillment", "Newark Hub", 1500],
+          ["West Coast Hub", "Oakland Pier", 1200],
+          ["Returns & Overflow", "Zone C", 600],
+        ],
+        items: [
+          ["Wireless Headphones Pro", 450, "READY", "SKU-AUD-101", "pcs"],
+          ["USB-C Fast Charger 65W", 800, "STORED", "SKU-PWR-204", "pcs"],
+          ["Ergonomic Laptop Stand", 300, "INBOUND", "SKU-ACC-309", "pcs"],
+        ],
+        resources: [
+          ["Corrugated Mailer Box (M)", "PACKAGING", 1200, "boxes"],
+          ["Thermal Shipping Labels", "CONSUMABLE", 3000, "labels"],
+        ],
+      },
+      MANUFACTURING: {
+        whs: [
+          ["Main Assembly Plant", "Building A", 2000],
+          ["Raw Materials Store", "Bay 4", 1800],
+          ["QA Hold Bay", "Sector Q", 400],
+        ],
+        items: [
+          ["48V Battery Pack Assembly", 220, "IN_PROGRESS", "ASM-BAT-48", "units"],
+          ["Brushless Motor Housing", 540, "READY", "CMP-MTR-12", "units"],
+          ["Control Board Rev C", 310, "QA_HOLD", "PCB-CTL-03", "boards"],
+        ],
+        resources: [
+          ["Aluminum 6061 Extrusion", "RAW_MATERIAL", 900, "kg"],
+          ["M4 Stainless Fastener Kit", "COMPONENT", 2400, "sets"],
+        ],
+      },
+      COLD_CHAIN: {
+        whs: [
+          ["Cryo Vault -20C", "North Wing", 800],
+          ["Chilled Room 2-8C", "South Wing", 1400],
+          ["Ambient Staging", "Dock 2", 600],
+        ],
+        items: [
+          ["Biologics Lot B-904", 320, "STORED", "LOT-BIO-904", "vials"],
+          ["Diagnostic Kit Alpha", 480, "READY", "LOT-DX-112", "kits"],
+          ["Stabilizer Solution", 150, "QA_HOLD", "LOT-STB-08", "bottles"],
+        ],
+        resources: [
+          ["Dry Ice Gel Packs", "PACKAGING", 950, "packs"],
+          ["Buffer Reagent 1L", "REAGENT", 220, "bottles"],
+        ],
+      },
+      GENERAL: {
+        whs: [
+          ["Central Logistics Hub", "Gate 1", 2000],
+          ["Regional Depot North", "Highway 9", 1000],
+          ["Overflow Yard", "West Annex", 750],
+        ],
+        items: [
+          ["Palletized Goods A", 600, "READY", "ITM-1001", "units"],
+          ["Modular Shelving Kit", 350, "STORED", "ITM-1002", "kits"],
+          ["Safety Gear Bundle", 420, "INBOUND", "ITM-1003", "sets"],
+        ],
+        resources: [
+          ["Shrink Wrap Roll", "PACKAGING", 650, "rolls"],
+          ["Barcode Label Roll", "CONSUMABLE", 1800, "rolls"],
+        ],
+      },
+    };
+    const cfg = presets[industry] ?? presets.GENERAL;
+    const whIds = await Promise.all(cfg.whs.map(([n, l, c]) => wh(n, l, c)));
+    const itemIds = await Promise.all(cfg.items.map(([n, q, s, sku, u]) => crop(n, q, s, sku, u)));
+    const resIds = await Promise.all(cfg.resources.map(([n, t, q, u]) => res(n, t, q, u)));
+    await link(itemIds[0], resIds[0], 1);
+    await link(itemIds[1], resIds[1], 2);
+
+    const qty = 100;
+    await ctx.db.patch(resIds[0], { stockQuantity: cfg.resources[0][2] - qty, updatedAt: now });
+    await ctx.db.patch(whIds[0], { usedCapacity: qty, updatedAt: now });
+    const allocId = await ctx.db.insert("allocations", {
+      cropId: itemIds[0], warehouseId: whIds[0], allocatedQuantity: qty,
+      createdBy: user._id, organizationId, createdAt: now - 2 * DAY,
+    });
+    await ctx.db.insert("resourceUsageHistory", {
+      resourceId: resIds[0], quantityUsed: qty, allocationId: allocId,
+      cropId: itemIds[0], organizationId, timestamp: now - 2 * DAY,
+    });
+    await logAudit(ctx, {
+      action: "SEED_DATA", entityType: "system", entityId: organizationId,
+      performedBy: user._id, organizationId,
+      details: { industry, warehouses: whIds.length, items: itemIds.length, resources: resIds.length, allocations: 1 },
+    });
+    return {
+      success: true,
+      message: `Added ${whIds.length} facilities, ${itemIds.length} items, ${resIds.length} supplies and 1 allocation for ${industry}.`,
       organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
+    };
+  }
 
-    const warehouse2 = await ctx.db.insert("warehouses", {
-      name: "Cold Storage B",
-      location: "South Complex",
-      totalCapacity: 500,
-      usedCapacity: 0,
-      organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
+  const w1 = await wh("North Ridge Silo 1", "Sector A — North Ridge", 1200);
+  const w2 = await wh("Valley Cold Storage", "South Packing Complex", 600);
+  const w3 = await wh("Eastside Grain Depot", "Highway 9 Spur", 2400);
+  await wh("West Covered Yard", "West Perimeter", 850);
 
-    const warehouse3 = await ctx.db.insert("warehouses", {
-      name: "Grain Depot C",
-      location: "East Wing",
-      totalCapacity: 2000,
-      usedCapacity: 0,
-      organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
+  const wheat = await crop("Hard Red Winter Wheat", 520, "HARVESTED");
+  const rice = await crop("Jasmine Long-Grain Rice", 340, "GROWING");
+  const corn = await crop("Dent Corn (Hybrid 412)", 760, "PLANTED");
+  const soybean = await crop("Non-GMO Soybean", 240, "STORED");
+  const barley = await crop("Two-Row Malting Barley", 410, "GROWING");
+  const sunflower = await crop("High-Oleic Sunflower", 180, "PLANTED");
 
-    const warehouse4 = await ctx.db.insert("warehouses", {
-      name: "Open Yard D",
-      location: "West Perimeter",
-      totalCapacity: 800,
-      usedCapacity: 0,
-      organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
+  const npk = await res("NPK 15-15-15 Granular", "FERTILIZER", 950, "kg");
+  const urea = await res("Urea 46-0-0", "FERTILIZER", 820, "kg");
+  const glyphosate = await res("Glyphosate 41% SL", "PESTICIDE", 580, "L");
+  const chlorpyrifos = await res("Azoxystrobin Fungicide", "PESTICIDE", 140, "L");
+  const potash = await res("Muriate of Potash (0-0-60)", "FERTILIZER", 380, "kg");
 
-    console.log("✓ Created 4 warehouses");
+  await link(wheat, npk, 2);
+  await link(wheat, glyphosate, 1);
+  await link(rice, urea, 1);
+  await link(corn, npk, 3);
+  await link(corn, chlorpyrifos, 1);
+  await link(soybean, glyphosate, 2);
+  await link(barley, potash, 2);
+  await link(sunflower, urea, 1);
 
-    // Create crops
-    const crop1 = await ctx.db.insert("crops", {
-      name: "Wheat",
-      quantity: 500,
-      status: "HARVESTED",
-      organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
+  // Allocations, applied with full bookkeeping
+  const plan: { cropId: Id<"crops">; warehouseId: Id<"warehouses">; qty: number; daysAgo: number }[] = [
+    { cropId: wheat, warehouseId: w1, qty: 150, daysAgo: 20 },
+    { cropId: wheat, warehouseId: w1, qty: 100, daysAgo: 7 },
+    { cropId: soybean, warehouseId: w2, qty: 100, daysAgo: 3 },
+    { cropId: rice, warehouseId: w3, qty: 150, daysAgo: 1 },
+  ];
 
-    const crop2 = await ctx.db.insert("crops", {
-      name: "Rice",
-      quantity: 300,
-      status: "GROWING",
-      organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-
-    const crop3 = await ctx.db.insert("crops", {
-      name: "Corn",
-      quantity: 700,
-      status: "PLANTED",
-      organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-
-    const crop4 = await ctx.db.insert("crops", {
-      name: "Soybean",
-      quantity: 200,
-      status: "STORED",
-      organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-
-    console.log("✓ Created 4 crops");
-
-    // Create resources
-    const resource1 = await ctx.db.insert("resources", {
-      name: "NPK Fertilizer",
-      type: "FERTILIZER",
-      stockQuantity: 120,
-      unit: "kg",
-      organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-
-    const resource2 = await ctx.db.insert("resources", {
-      name: "Urea",
-      type: "FERTILIZER",
-      stockQuantity: 300,
-      unit: "kg",
-      organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-
-    const resource3 = await ctx.db.insert("resources", {
-      name: "Glyphosate",
-      type: "PESTICIDE",
-      stockQuantity: 50,
-      unit: "L",
-      organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-
-    const resource4 = await ctx.db.insert("resources", {
-      name: "Chlorpyrifos",
-      type: "PESTICIDE",
-      stockQuantity: 85,
-      unit: "L",
-      organizationId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-
-    console.log("✓ Created 4 resources");
-
-    // Link resources to crops
-    await ctx.db.insert("cropResources", {
-      cropId: crop1,
-      resourceId: resource1,
-      requiredQuantity: 2,
-      createdAt: Date.now(),
-    });
-
-    await ctx.db.insert("cropResources", {
-      cropId: crop2,
-      resourceId: resource2,
-      requiredQuantity: 1,
-      createdAt: Date.now(),
-    });
-
-    await ctx.db.insert("cropResources", {
-      cropId: crop3,
-      resourceId: resource1,
-      requiredQuantity: 3,
-      createdAt: Date.now(),
-    });
-
-    await ctx.db.insert("cropResources", {
-      cropId: crop3,
-      resourceId: resource4,
-      requiredQuantity: 1,
-      createdAt: Date.now(),
-    });
-
-    await ctx.db.insert("cropResources", {
-      cropId: crop4,
-      resourceId: resource3,
-      requiredQuantity: 2,
-      createdAt: Date.now(),
-    });
-
-    console.log("✓ Linked resources to crops");
-
-    // Create sample allocations
-    // Allocation 1: Wheat to Central Silo A
-    const allocation1 = await ctx.db.insert("allocations", {
-      cropId: crop1,
-      warehouseId: warehouse1,
-      allocatedQuantity: 200,
+  for (const p of plan) {
+    const at = now - p.daysAgo * DAY;
+    const links = await ctx.db.query("cropResources").withIndex("by_crop", (q) => q.eq("cropId", p.cropId)).collect();
+    const warehouse = (await ctx.db.get(p.warehouseId))!;
+    await ctx.db.patch(p.warehouseId, { usedCapacity: warehouse.usedCapacity + p.qty });
+    const allocationId = await ctx.db.insert("allocations", {
+      cropId: p.cropId,
+      warehouseId: p.warehouseId,
+      allocatedQuantity: p.qty,
       createdBy: user._id,
       organizationId,
-      createdAt: Date.now() - 86400000 * 7, // 7 days ago
+      createdAt: at,
     });
-
-    // Update warehouse capacity
-    await ctx.db.patch(warehouse1, {
-      usedCapacity: 200,
-      updatedAt: Date.now(),
-    });
-
-    // Deduct resources (capped at 0 to avoid negative stock)
-    await ctx.db.patch(resource1, {
-      stockQuantity: Math.max(0, 120 - (2 * 200)),
-      updatedAt: Date.now(),
-    });
-
-    // Allocation 2: Soybean to Cold Storage B
-    const allocation2 = await ctx.db.insert("allocations", {
-      cropId: crop4,
-      warehouseId: warehouse2,
-      allocatedQuantity: 150,
-      createdBy: user._id,
-      organizationId,
-      createdAt: Date.now() - 86400000 * 3, // 3 days ago
-    });
-
-    // Update warehouse capacity
-    await ctx.db.patch(warehouse2, {
-      usedCapacity: 150,
-      updatedAt: Date.now(),
-    });
-
-    // Deduct resources (capped at 0 to avoid negative stock)
-    await ctx.db.patch(resource3, {
-      stockQuantity: Math.max(0, 50 - (2 * 150)),
-      updatedAt: Date.now(),
-    });
-
-    console.log("✓ Created 2 sample allocations");
-
-    // Create audit logs
+    for (const l of links) {
+      const r = (await ctx.db.get(l.resourceId))!;
+      const used = l.requiredQuantity * p.qty;
+      await ctx.db.patch(l.resourceId, { stockQuantity: r.stockQuantity - used });
+      await ctx.db.insert("resourceUsageHistory", {
+        resourceId: l.resourceId, quantityUsed: used, allocationId, cropId: p.cropId, organizationId, timestamp: at,
+      });
+    }
     await ctx.db.insert("auditLogs", {
-      action: "SEED_DATA",
-      entityType: "system",
-      entityId: organizationId,
-      performedBy: user._id,
-      organizationId,
-      details: {
-        warehouses: 4,
-        crops: 4,
-        resources: 4,
-        allocations: 2,
-      },
-      timestamp: Date.now(),
+      action: "ALLOCATION_CREATED", entityType: "allocation", entityId: allocationId,
+      performedBy: user._id, organizationId,
+      details: { cropId: p.cropId, warehouseId: p.warehouseId, quantity: p.qty, sample: true },
+      timestamp: at,
     });
+  }
 
-    console.log("✓ Created audit log");
+  await logAudit(ctx, {
+    action: "SEED_DATA", entityType: "system", entityId: organizationId,
+    performedBy: user._id, organizationId,
+    details: { warehouses: 4, crops: 6, resources: 5, allocations: plan.length },
+  });
 
-    return {
-      success: true,
-      created: {
-        warehouses: 4,
-        crops: 4,
-        resources: 4,
-        cropResourceLinks: 5,
-        allocations: 2,
-      },
-      ids: {
-        warehouses: [warehouse1, warehouse2, warehouse3, warehouse4],
-        crops: [crop1, crop2, crop3, crop4],
-        resources: [resource1, resource2, resource3, resource4],
-        allocations: [allocation1, allocation2],
-      },
-    };
-  },
-});
+  return {
+    success: true,
+    message: `Added 4 warehouses, 6 crops, 5 resources and ${plan.length} allocations.`,
+    organizationId,
+  };
+}
 
-// Helper to create a default organization
-export const createDefaultOrganization = mutation({
-  args: {
-    name: v.string(),
-  },
+// Seed a specific organization (must be your own; Admin / Manager)
+export const seedData = mutation({
+  args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const orgId = await ctx.db.insert("organizations", {
-      name: args.name,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    
-    console.log("✓ Created organization:", args.name);
-    
-    return orgId;
+    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
+    return await seedOrganization(ctx, args.organizationId, user);
   },
 });
 
-// All-in-one setup: create org, seed data — no auth required
+// Seed the signed-in user's organization (used by the dashboard button)
 export const setupTestEnvironment = mutation({
-  args: {
-    organizationName: v.optional(v.string()),
-  },
+  args: { organizationName: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const orgName = args.organizationName || "AgroTech Farm Co.";
-    
-    // Check if org already exists
-    const existingOrgs = await ctx.db.query("organizations").collect();
-    let orgId;
-    
-    if (existingOrgs.length > 0) {
-      orgId = existingOrgs[0]._id;
-      console.log("✓ Using existing organization:", existingOrgs[0].name);
-    } else {
-      orgId = await ctx.db.insert("organizations", {
-        name: orgName,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      });
-      console.log("✓ Created new organization:", orgName);
+    const me = await requireUser(ctx);
+    if (!me.organizationId) throw new ConvexError("Your account has no organization yet. Refresh and try again.");
+    const user = await requireOrganization(ctx, me.organizationId, MANAGE_ROLES);
+    if (args.organizationName?.trim()) {
+      await ctx.db.patch(me.organizationId, { name: args.organizationName.trim(), updatedAt: Date.now() });
     }
-    
-    // Get current user and assign to org
-    let user = null;
-    try {
-      const identity = await ctx.auth.getUserIdentity();
-      if (identity) {
-        user = await ctx.db
-          .query("users")
-          .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
-          .unique();
-      }
-    } catch {
-      // auth not configured
-    }
-    
-    if (!user) {
-      user = await ctx.db.query("users").first();
-    }
-    
-    if (user && !user.organizationId) {
-      await ctx.db.patch(user._id, {
-        organizationId: orgId,
-        role: "ADMIN",
-        updatedAt: Date.now(),
-      });
-      console.log("✓ Assigned user to organization as ADMIN");
-    }
-    
-    // Check if data already exists
-    const existingWarehouses = await ctx.db
-      .query("warehouses")
-      .withIndex("by_organization", (q) => q.eq("organizationId", orgId))
-      .collect();
-    
-    if (existingWarehouses.length > 0) {
-      return {
-        success: true,
-        message: "Organization already has data. Skipping seed.",
-        organizationId: orgId,
-      };
-    }
-    
-    // ── Inline seed (avoids calling another mutation) ──
-    const userId = user?._id;
-    
-    // Create warehouses
-    const warehouse1 = await ctx.db.insert("warehouses", {
-      name: "Central Silo A",
-      location: "North Field",
-      totalCapacity: 1000,
-      usedCapacity: 0,
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    const warehouse2 = await ctx.db.insert("warehouses", {
-      name: "Cold Storage B",
-      location: "South Complex",
-      totalCapacity: 500,
-      usedCapacity: 0,
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    const warehouse3 = await ctx.db.insert("warehouses", {
-      name: "Grain Depot C",
-      location: "East Wing",
-      totalCapacity: 2000,
-      usedCapacity: 0,
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    await ctx.db.insert("warehouses", {
-      name: "Open Yard D",
-      location: "West Perimeter",
-      totalCapacity: 800,
-      usedCapacity: 0,
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    console.log("✓ Created 4 warehouses");
-
-    // Create crops
-    const crop1 = await ctx.db.insert("crops", {
-      name: "Wheat",
-      quantity: 500,
-      status: "HARVESTED",
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    const crop2 = await ctx.db.insert("crops", {
-      name: "Rice",
-      quantity: 300,
-      status: "GROWING",
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    const crop3 = await ctx.db.insert("crops", {
-      name: "Corn",
-      quantity: 700,
-      status: "PLANTED",
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    const crop4 = await ctx.db.insert("crops", {
-      name: "Soybean",
-      quantity: 200,
-      status: "STORED",
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    const crop5 = await ctx.db.insert("crops", {
-      name: "Barley",
-      quantity: 400,
-      status: "GROWING",
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    const crop6 = await ctx.db.insert("crops", {
-      name: "Sunflower",
-      quantity: 150,
-      status: "PLANTED",
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    console.log("✓ Created 6 crops");
-
-    // Create resources
-    const resource1 = await ctx.db.insert("resources", {
-      name: "NPK Fertilizer",
-      type: "FERTILIZER",
-      stockQuantity: 500,
-      unit: "kg",
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    const resource2 = await ctx.db.insert("resources", {
-      name: "Urea",
-      type: "FERTILIZER",
-      stockQuantity: 800,
-      unit: "kg",
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    const resource3 = await ctx.db.insert("resources", {
-      name: "Glyphosate",
-      type: "PESTICIDE",
-      stockQuantity: 200,
-      unit: "L",
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    const resource4 = await ctx.db.insert("resources", {
-      name: "Chlorpyrifos",
-      type: "PESTICIDE",
-      stockQuantity: 150,
-      unit: "L",
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    const resource5 = await ctx.db.insert("resources", {
-      name: "Potash",
-      type: "FERTILIZER",
-      stockQuantity: 350,
-      unit: "kg",
-      organizationId: orgId,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    console.log("✓ Created 5 resources");
-
-    // Link resources to crops
-    await ctx.db.insert("cropResources", { cropId: crop1, resourceId: resource1, requiredQuantity: 2, createdAt: Date.now() });
-    await ctx.db.insert("cropResources", { cropId: crop1, resourceId: resource3, requiredQuantity: 1, createdAt: Date.now() });
-    await ctx.db.insert("cropResources", { cropId: crop2, resourceId: resource2, requiredQuantity: 1, createdAt: Date.now() });
-    await ctx.db.insert("cropResources", { cropId: crop3, resourceId: resource1, requiredQuantity: 3, createdAt: Date.now() });
-    await ctx.db.insert("cropResources", { cropId: crop3, resourceId: resource4, requiredQuantity: 1, createdAt: Date.now() });
-    await ctx.db.insert("cropResources", { cropId: crop4, resourceId: resource3, requiredQuantity: 2, createdAt: Date.now() });
-    await ctx.db.insert("cropResources", { cropId: crop5, resourceId: resource5, requiredQuantity: 2, createdAt: Date.now() });
-    await ctx.db.insert("cropResources", { cropId: crop6, resourceId: resource2, requiredQuantity: 1, createdAt: Date.now() });
-    console.log("✓ Linked resources to crops");
-
-    // Create allocations (only if we have a user)
-    if (userId) {
-      const alloc1 = await ctx.db.insert("allocations", {
-        cropId: crop1,
-        warehouseId: warehouse1,
-        allocatedQuantity: 200,
-        createdBy: userId,
-        organizationId: orgId,
-        createdAt: Date.now() - 86400000 * 7,
-      });
-      await ctx.db.patch(warehouse1, { usedCapacity: 200, updatedAt: Date.now() });
-      await ctx.db.patch(resource1, { stockQuantity: 500 - (2 * 200), updatedAt: Date.now() });
-      await ctx.db.patch(resource3, { stockQuantity: 200 - (1 * 200), updatedAt: Date.now() });
-
-      const alloc2 = await ctx.db.insert("allocations", {
-        cropId: crop4,
-        warehouseId: warehouse2,
-        allocatedQuantity: 100,
-        createdBy: userId,
-        organizationId: orgId,
-        createdAt: Date.now() - 86400000 * 3,
-      });
-      await ctx.db.patch(warehouse2, { usedCapacity: 100, updatedAt: Date.now() });
-
-      const alloc3 = await ctx.db.insert("allocations", {
-        cropId: crop2,
-        warehouseId: warehouse3,
-        allocatedQuantity: 150,
-        createdBy: userId,
-        organizationId: orgId,
-        createdAt: Date.now() - 86400000 * 1,
-      });
-      await ctx.db.patch(warehouse3, { usedCapacity: 150, updatedAt: Date.now() });
-
-      // Resource usage history
-      await ctx.db.insert("resourceUsageHistory", { resourceId: resource1, quantityUsed: 400, allocationId: alloc1, cropId: crop1, organizationId: orgId, timestamp: Date.now() - 86400000 * 7 });
-      await ctx.db.insert("resourceUsageHistory", { resourceId: resource3, quantityUsed: 200, allocationId: alloc1, cropId: crop1, organizationId: orgId, timestamp: Date.now() - 86400000 * 7 });
-
-      // Audit logs
-      await ctx.db.insert("auditLogs", { action: "ALLOCATION_CREATED", entityType: "allocation", entityId: alloc1, performedBy: userId, organizationId: orgId, details: { cropId: crop1, warehouseId: warehouse1, quantity: 200 }, timestamp: Date.now() - 86400000 * 7 });
-      await ctx.db.insert("auditLogs", { action: "ALLOCATION_CREATED", entityType: "allocation", entityId: alloc2, performedBy: userId, organizationId: orgId, details: { cropId: crop4, warehouseId: warehouse2, quantity: 100 }, timestamp: Date.now() - 86400000 * 3 });
-      await ctx.db.insert("auditLogs", { action: "ALLOCATION_CREATED", entityType: "allocation", entityId: alloc3, performedBy: userId, organizationId: orgId, details: { cropId: crop2, warehouseId: warehouse3, quantity: 150 }, timestamp: Date.now() - 86400000 * 1 });
-      await ctx.db.insert("auditLogs", { action: "SEED_DATA", entityType: "system", entityId: orgId, performedBy: userId, organizationId: orgId, details: { warehouses: 4, crops: 6, resources: 5, allocations: 3 }, timestamp: Date.now() });
-      
-      console.log("✓ Created 3 allocations & audit logs");
-    }
-    
-    return {
-      success: true,
-      message: `Seeded ${orgName} with 4 warehouses, 6 crops, 5 resources, and 3 allocations.`,
-      organizationId: orgId,
-    };
+    return await seedOrganization(ctx, me.organizationId, user);
   },
 });

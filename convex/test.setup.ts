@@ -1,0 +1,173 @@
+/// <reference types="vite/client" />
+// Shared test helper for convex-test.
+//
+// The file name has two dots on purpose: the Convex bundler skips any file in
+// convex/ whose name contains more than one dot (same rule that skips
+// `*.test.ts`), so this helper is never deployed by `npx convex dev`. The glob
+// below uses the pattern from the Convex docs and also skips files with more
+// than one dot, so test files are never loaded as Convex modules.
+import { convexTest } from "convex-test";
+import { ConvexError } from "convex/values";
+import { expect } from "vitest";
+import schema from "./schema";
+import type { Id } from "./_generated/dataModel";
+
+export const modules = import.meta.glob(["./**/*.ts", "./**/*.js", "!./**/*.*.ts", "!./**/*.*.js"]);
+
+export type Role = "ADMIN" | "MANAGER" | "OPERATOR";
+export type TestConvex = ReturnType<typeof newTest>;
+export type AsUser = ReturnType<TestConvex["withIdentity"]>;
+
+export function newTest() {
+  return convexTest(schema, modules);
+}
+
+export interface OrgFixture {
+  orgId: Id<"organizations">;
+  userIds: Record<Role, Id<"users">>;
+  clerkIds: Record<Role, string>;
+  as: Record<Role, AsUser>;
+}
+
+export interface World {
+  t: TestConvex;
+  a: OrgFixture;
+  b: OrgFixture;
+}
+
+const ROLES: Role[] = ["ADMIN", "MANAGER", "OPERATOR"];
+
+async function seedOrg(t: TestConvex, label: string): Promise<OrgFixture> {
+  const now = Date.now();
+  const orgId = await t.run(async (ctx) =>
+    ctx.db.insert("organizations", { name: `Org ${label}`, createdAt: now, updatedAt: now })
+  );
+  const userIds = {} as Record<Role, Id<"users">>;
+  const clerkIds = {} as Record<Role, string>;
+  const as = {} as Record<Role, AsUser>;
+  for (const role of ROLES) {
+    const clerkId = `clerk_${label}_${role}`;
+    const email = `${role.toLowerCase()}@${label.toLowerCase()}.test`;
+    userIds[role] = await t.run(async (ctx) =>
+      ctx.db.insert("users", {
+        clerkId,
+        email,
+        name: `${label} ${role}`,
+        role,
+        organizationId: orgId,
+        createdAt: now,
+        updatedAt: now,
+      })
+    );
+    clerkIds[role] = clerkId;
+    as[role] = t.withIdentity({ subject: clerkId, email, name: `${label} ${role}` });
+  }
+  return { orgId, userIds, clerkIds, as };
+}
+
+/** Two organizations, each with an ADMIN, a MANAGER and an OPERATOR. */
+export async function seedWorld(): Promise<World> {
+  const t = newTest();
+  const a = await seedOrg(t, "A");
+  const b = await seedOrg(t, "B");
+  return { t, a, b };
+}
+
+export async function insertWarehouse(
+  t: TestConvex,
+  organizationId: Id<"organizations">,
+  opts: { totalCapacity?: number; usedCapacity?: number; name?: string } = {}
+): Promise<Id<"warehouses">> {
+  const now = Date.now();
+  return await t.run(async (ctx) =>
+    ctx.db.insert("warehouses", {
+      name: opts.name ?? "Warehouse",
+      location: "Somewhere",
+      totalCapacity: opts.totalCapacity ?? 1000,
+      usedCapacity: opts.usedCapacity ?? 0,
+      organizationId,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+}
+
+export async function insertCrop(
+  t: TestConvex,
+  organizationId: Id<"organizations">,
+  opts: { quantity?: number; name?: string } = {}
+): Promise<Id<"crops">> {
+  const now = Date.now();
+  return await t.run(async (ctx) =>
+    ctx.db.insert("crops", {
+      name: opts.name ?? "Wheat",
+      quantity: opts.quantity ?? 500,
+      status: "PLANTED",
+      organizationId,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+}
+
+export async function insertResource(
+  t: TestConvex,
+  organizationId: Id<"organizations">,
+  opts: { stockQuantity?: number; name?: string; type?: "FERTILIZER" | "PESTICIDE" } = {}
+): Promise<Id<"resources">> {
+  const now = Date.now();
+  return await t.run(async (ctx) =>
+    ctx.db.insert("resources", {
+      name: opts.name ?? "Urea",
+      type: opts.type ?? "FERTILIZER",
+      stockQuantity: opts.stockQuantity ?? 1000,
+      unit: "kg",
+      organizationId,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+}
+
+export async function linkResource(
+  t: TestConvex,
+  cropId: Id<"crops">,
+  resourceId: Id<"resources">,
+  requiredQuantity: number
+): Promise<Id<"cropResources">> {
+  return await t.run(async (ctx) =>
+    ctx.db.insert("cropResources", { cropId, resourceId, requiredQuantity, createdAt: Date.now() })
+  );
+}
+
+/** Every table that allocation logic can touch, for before/after comparisons. */
+export async function snapshot(t: TestConvex) {
+  return await t.run(async (ctx) => ({
+    users: await ctx.db.query("users").collect(),
+    organizations: await ctx.db.query("organizations").collect(),
+    warehouses: await ctx.db.query("warehouses").collect(),
+    crops: await ctx.db.query("crops").collect(),
+    resources: await ctx.db.query("resources").collect(),
+    cropResources: await ctx.db.query("cropResources").collect(),
+    allocations: await ctx.db.query("allocations").collect(),
+    resourceUsageHistory: await ctx.db.query("resourceUsageHistory").collect(),
+    auditLogs: await ctx.db.query("auditLogs").collect(),
+    alerts: await ctx.db.query("alerts").collect(),
+  }));
+}
+
+/** Asserts the promise rejects with a ConvexError (optionally matching a message). */
+export async function expectConvexError(promise: Promise<unknown>, message?: RegExp): Promise<void> {
+  let caught: unknown;
+  try {
+    await promise;
+  } catch (e) {
+    caught = e;
+  }
+  expect(caught, "expected the call to throw").toBeDefined();
+  expect(caught).toBeInstanceOf(ConvexError);
+  if (message) {
+    const data = (caught as ConvexError<string>).data;
+    expect(String(data)).toMatch(message);
+  }
+}

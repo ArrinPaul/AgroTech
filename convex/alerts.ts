@@ -1,44 +1,14 @@
 import { v } from "convex/values";
 import { mutation, query, internalMutation } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { requireOrgDoc, requireOrganization } from "./lib/auth";
+import { checkResourceAlert, checkWarehouseAlert } from "./lib/activity";
 
-// Create a new alert
-export const createAlert = mutation({
-  args: {
-    organizationId: v.id("organizations"),
-    userId: v.optional(v.id("users")),
-    type: v.union(
-      v.literal("CAPACITY_WARNING"),
-      v.literal("DEPLETION_ALERT"),
-      v.literal("ALLOCATION_COMPLETE"),
-      v.literal("CROP_STATUS_CHANGE"),
-      v.literal("SYSTEM_ALERT"),
-      v.literal("AI_RECOMMENDATION")
-    ),
-    title: v.string(),
-    message: v.string(),
-    severity: v.union(v.literal("info"), v.literal("warning"), v.literal("critical")),
-    entityType: v.optional(v.string()),
-    entityId: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const alertId = await ctx.db.insert("alerts", {
-      organizationId: args.organizationId,
-      userId: args.userId,
-      type: args.type,
-      title: args.title,
-      message: args.message,
-      severity: args.severity,
-      entityType: args.entityType,
-      entityId: args.entityId,
-      read: false,
-      dismissed: false,
-      createdAt: Date.now(),
-    });
-    return alertId;
-  },
-});
+// Alerts are created automatically by allocations, deallocations and stock
+// changes (see lib/activity.ts). There is deliberately no public createAlert.
 
-// List alerts for organization (real-time via Convex subscriptions)
+// List alerts for organization (newest first)
 export const listAlerts = query({
   args: {
     organizationId: v.id("organizations"),
@@ -46,28 +16,23 @@ export const listAlerts = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     let alerts = await ctx.db
       .query("alerts")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .order("desc")
       .collect();
-
-    if (args.unreadOnly) {
-      alerts = alerts.filter((a) => !a.read && !a.dismissed);
-    }
-
-    if (args.limit) {
-      alerts = alerts.slice(0, args.limit);
-    }
-
+    if (args.unreadOnly) alerts = alerts.filter((a) => !a.read && !a.dismissed);
+    if (args.limit) alerts = alerts.slice(0, args.limit);
     return alerts;
   },
 });
 
-// Get unread count
+// Unread, undismissed count
 export const getUnreadCount = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     const alerts = await ctx.db
       .query("alerts")
       .withIndex("by_read", (q) => q.eq("organizationId", args.organizationId).eq("read", false))
@@ -76,210 +41,148 @@ export const getUnreadCount = query({
   },
 });
 
-// Mark alert as read
 export const markAsRead = mutation({
   args: { id: v.id("alerts") },
   handler: async (ctx, args) => {
+    await requireOrgDoc(ctx, "alerts", args.id, "Alert");
     await ctx.db.patch(args.id, { read: true });
   },
 });
 
-// Mark all alerts as read
 export const markAllAsRead = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     const unread = await ctx.db
       .query("alerts")
       .withIndex("by_read", (q) => q.eq("organizationId", args.organizationId).eq("read", false))
       .collect();
-
-    for (const alert of unread) {
-      await ctx.db.patch(alert._id, { read: true });
-    }
-
+    for (const alert of unread) await ctx.db.patch(alert._id, { read: true });
     return unread.length;
   },
 });
 
-// Dismiss alert
 export const dismissAlert = mutation({
   args: { id: v.id("alerts") },
   handler: async (ctx, args) => {
+    await requireOrgDoc(ctx, "alerts", args.id, "Alert");
     await ctx.db.patch(args.id, { dismissed: true, read: true });
   },
 });
 
-// Delete alert
 export const deleteAlert = mutation({
   args: { id: v.id("alerts") },
   handler: async (ctx, args) => {
+    await requireOrgDoc(ctx, "alerts", args.id, "Alert");
     await ctx.db.delete(args.id);
   },
 });
 
-// Clear all dismissed alerts
 export const clearDismissed = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const dismissed = await ctx.db
+    await requireOrganization(ctx, args.organizationId);
+    const alerts = await ctx.db
       .query("alerts")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
-
     let deleted = 0;
-    for (const alert of dismissed) {
+    for (const alert of alerts) {
       if (alert.dismissed) {
         await ctx.db.delete(alert._id);
         deleted++;
       }
     }
-
     return deleted;
   },
 });
 
-// Auto-generate alerts based on current data state
-// Called after allocation/deallocation or data changes
-export const checkAndGenerateAlerts = internalMutation({
+async function scan(ctx: MutationCtx, organizationId: Id<"organizations">) {
+  const before = await ctx.db
+    .query("alerts")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .collect();
+  const warehouses = await ctx.db
+    .query("warehouses")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .collect();
+  const resources = await ctx.db
+    .query("resources")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .collect();
+  for (const wh of warehouses) await checkWarehouseAlert(ctx, wh._id);
+  for (const res of resources) await checkResourceAlert(ctx, res._id);
+  await checkExpiringForOrg(ctx, organizationId);
+  const after = await ctx.db
+    .query("alerts")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .collect();
+  return after.length - before.length;
+}
+
+async function checkExpiringForOrg(ctx: MutationCtx, organizationId: Id<"organizations">) {
+  const now = Date.now();
+  const fourteenDays = 14 * 86400_000;
+  const allocations = await ctx.db
+    .query("allocations")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .collect();
+  const existing = await ctx.db
+    .query("alerts")
+    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+    .collect();
+
+  for (const alloc of allocations) {
+    if (!alloc.expiresAt) continue;
+    const isExpired = alloc.expiresAt < now;
+    const isSoon = alloc.expiresAt <= now + fourteenDays;
+    if (!isExpired && !isSoon) continue;
+
+    const severity = isExpired ? "critical" : "warning";
+    const already = existing.some(
+      (a) => a.type === "SYSTEM_ALERT" && a.entityId === alloc._id && a.severity === severity && !a.dismissed
+    );
+    if (already) continue;
+
+    const crop = await ctx.db.get(alloc.cropId);
+    const label = alloc.batchNumber ? `${crop?.name ?? "Item"} (${alloc.batchNumber})` : crop?.name ?? "Batch";
+    await ctx.db.insert("alerts", {
+      organizationId,
+      type: "SYSTEM_ALERT",
+      title: isExpired ? `Expired Batch: ${label}` : `Expiring Soon: ${label}`,
+      message: isExpired
+        ? `${label} (${alloc.allocatedQuantity} units) expired on ${new Date(alloc.expiresAt).toLocaleDateString()}.`
+        : `${label} (${alloc.allocatedQuantity} units) expires on ${new Date(alloc.expiresAt).toLocaleDateString()}.`,
+      severity,
+      entityType: "allocation",
+      entityId: alloc._id,
+      read: false,
+      dismissed: false,
+      createdAt: now,
+    });
+  }
+}
+
+// Re-check every warehouse and resource now (button in the notification panel)
+export const scanAlerts = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const warehouses = await ctx.db
-      .query("warehouses")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+    await requireOrganization(ctx, args.organizationId);
+    return await scan(ctx, args.organizationId);
+  },
+});
 
-    const resources = await ctx.db
-      .query("resources")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+// Same check, callable from crons / other server functions
+export const checkAndGenerateAlerts = internalMutation({
+  args: { organizationId: v.id("organizations") },
+  handler: async (ctx, args) => scan(ctx, args.organizationId),
+});
 
-    const generated = [];
-
-    // Check warehouse capacity warnings
-    for (const wh of warehouses) {
-      const util = wh.totalCapacity > 0 ? (wh.usedCapacity / wh.totalCapacity) * 100 : 0;
-
-      if (util >= 95) {
-        // Check for duplicate alert in last 1 hour
-        const recentAlerts = await ctx.db
-          .query("alerts")
-          .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-          .collect();
-
-        const duplicate = recentAlerts.find(
-          (a) =>
-            a.type === "CAPACITY_WARNING" &&
-            a.entityId === wh._id &&
-            Date.now() - a.createdAt < 3600000
-        );
-
-        if (!duplicate) {
-          const id = await ctx.db.insert("alerts", {
-            organizationId: args.organizationId,
-            type: "CAPACITY_WARNING",
-            title: `Critical: ${wh.name} at ${util.toFixed(1)}%`,
-            message: `Warehouse "${wh.name}" is nearly full. Only ${wh.totalCapacity - wh.usedCapacity} units of capacity remain.`,
-            severity: "critical",
-            entityType: "warehouse",
-            entityId: wh._id,
-            read: false,
-            dismissed: false,
-            createdAt: Date.now(),
-          });
-          generated.push(id);
-        }
-      } else if (util >= 85) {
-        const recentAlerts = await ctx.db
-          .query("alerts")
-          .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-          .collect();
-
-        const duplicate = recentAlerts.find(
-          (a) =>
-            a.type === "CAPACITY_WARNING" &&
-            a.entityId === wh._id &&
-            Date.now() - a.createdAt < 3600000
-        );
-
-        if (!duplicate) {
-          const id = await ctx.db.insert("alerts", {
-            organizationId: args.organizationId,
-            type: "CAPACITY_WARNING",
-            title: `Warning: ${wh.name} at ${util.toFixed(1)}%`,
-            message: `Warehouse "${wh.name}" is getting full. ${wh.totalCapacity - wh.usedCapacity} units remaining.`,
-            severity: "warning",
-            entityType: "warehouse",
-            entityId: wh._id,
-            read: false,
-            dismissed: false,
-            createdAt: Date.now(),
-          });
-          generated.push(id);
-        }
-      }
+export const scanExpiringAllocations = internalMutation({
+  handler: async (ctx) => {
+    const orgs = await ctx.db.query("organizations").collect();
+    for (const org of orgs) {
+      await checkExpiringForOrg(ctx, org._id);
     }
-
-    // Check resource depletion
-    for (const res of resources) {
-      if (res.stockQuantity <= 0) {
-        const recentAlerts = await ctx.db
-          .query("alerts")
-          .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-          .collect();
-
-        const duplicate = recentAlerts.find(
-          (a) =>
-            a.type === "DEPLETION_ALERT" &&
-            a.entityId === res._id &&
-            Date.now() - a.createdAt < 3600000
-        );
-
-        if (!duplicate) {
-          const id = await ctx.db.insert("alerts", {
-            organizationId: args.organizationId,
-            type: "DEPLETION_ALERT",
-            title: `Depleted: ${res.name}`,
-            message: `${res.name} (${res.type}) is completely out of stock. Restock immediately.`,
-            severity: "critical",
-            entityType: "resource",
-            entityId: res._id,
-            read: false,
-            dismissed: false,
-            createdAt: Date.now(),
-          });
-          generated.push(id);
-        }
-      } else if (res.stockQuantity < 50) {
-        const recentAlerts = await ctx.db
-          .query("alerts")
-          .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-          .collect();
-
-        const duplicate = recentAlerts.find(
-          (a) =>
-            a.type === "DEPLETION_ALERT" &&
-            a.entityId === res._id &&
-            Date.now() - a.createdAt < 7200000
-        );
-
-        if (!duplicate) {
-          const id = await ctx.db.insert("alerts", {
-            organizationId: args.organizationId,
-            type: "DEPLETION_ALERT",
-            title: `Low Stock: ${res.name}`,
-            message: `${res.name} has only ${res.stockQuantity} units remaining.`,
-            severity: "warning",
-            entityType: "resource",
-            entityId: res._id,
-            read: false,
-            dismissed: false,
-            createdAt: Date.now(),
-          });
-          generated.push(id);
-        }
-      }
-    }
-
-    return generated;
   },
 });

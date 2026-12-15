@@ -1,0 +1,209 @@
+import { ConvexError, v } from "convex/values";
+import { mutation } from "./_generated/server";
+import { MANAGE_ROLES, requireOrganization } from "./lib/auth";
+import { enforceRateLimit } from "./lib/rateLimit";
+import { checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { itemStatusValidator, resourceTypeValidator } from "./lib/domain";
+
+const MAX_IMPORT_ROWS = 200;
+
+export const bulkImportWarehouses = mutation({
+  args: {
+    organizationId: v.id("organizations"),
+    rows: v.array(
+      v.object({
+        name: v.string(),
+        location: v.string(),
+        totalCapacity: v.number(),
+      })
+    ),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
+    await enforceRateLimit(ctx, user._id, "create_warehouse");
+
+    if (args.rows.length === 0) throw new ConvexError("No rows provided");
+    if (args.rows.length > MAX_IMPORT_ROWS) {
+      throw new ConvexError(`Maximum ${MAX_IMPORT_ROWS} rows per import`);
+    }
+
+    const now = Date.now();
+    let imported = 0;
+    const errors: { row: number; message: string }[] = [];
+
+    for (let i = 0; i < args.rows.length; i++) {
+      const row = args.rows[i];
+      const name = row.name.trim();
+      const location = row.location.trim();
+      if (!name || name.length > 100) {
+        errors.push({ row: i + 1, message: "Name must be 1–100 characters" });
+        continue;
+      }
+      if (!location || location.length > 200) {
+        errors.push({ row: i + 1, message: "Location must be 1–200 characters" });
+        continue;
+      }
+      if (!Number.isFinite(row.totalCapacity) || row.totalCapacity <= 0) {
+        errors.push({ row: i + 1, message: "Total capacity must be greater than 0" });
+        continue;
+      }
+      await ctx.db.insert("warehouses", {
+        name,
+        location,
+        totalCapacity: row.totalCapacity,
+        usedCapacity: 0,
+        organizationId: args.organizationId,
+        createdAt: now,
+        updatedAt: now,
+      });
+      imported++;
+    }
+
+    if (imported > 0) {
+      await logAudit(ctx, {
+        action: "BULK_IMPORT_WAREHOUSES",
+        entityType: "warehouse",
+        entityId: args.organizationId,
+        performedBy: user._id,
+        organizationId: args.organizationId,
+        details: { imported, skipped: errors.length },
+      });
+      await invalidateAiCache(ctx, args.organizationId);
+    }
+
+    return { imported, skipped: errors.length, errors };
+  },
+});
+
+export const bulkImportItems = mutation({
+  args: {
+    organizationId: v.id("organizations"),
+    rows: v.array(
+      v.object({
+        name: v.string(),
+        quantity: v.number(),
+        status: v.optional(itemStatusValidator),
+        sku: v.optional(v.string()),
+        category: v.optional(v.string()),
+        unit: v.optional(v.string()),
+      })
+    ),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
+    await enforceRateLimit(ctx, user._id, "create_crop");
+
+    if (args.rows.length === 0) throw new ConvexError("No rows provided");
+    if (args.rows.length > MAX_IMPORT_ROWS) {
+      throw new ConvexError(`Maximum ${MAX_IMPORT_ROWS} rows per import`);
+    }
+
+    const now = Date.now();
+    let imported = 0;
+    const errors: { row: number; message: string }[] = [];
+
+    for (let i = 0; i < args.rows.length; i++) {
+      const row = args.rows[i];
+      const name = row.name.trim();
+      if (!name || name.length > 100) {
+        errors.push({ row: i + 1, message: "Name must be 1–100 characters" });
+        continue;
+      }
+      if (!Number.isFinite(row.quantity) || row.quantity < 0) {
+        errors.push({ row: i + 1, message: "Quantity cannot be negative" });
+        continue;
+      }
+      await ctx.db.insert("crops", {
+        name,
+        quantity: row.quantity,
+        status: row.status ?? "PLANTED",
+        sku: row.sku?.trim() || undefined,
+        category: row.category?.trim() || undefined,
+        unit: row.unit?.trim() || undefined,
+        organizationId: args.organizationId,
+        createdAt: now,
+        updatedAt: now,
+      });
+      imported++;
+    }
+
+    if (imported > 0) {
+      await logAudit(ctx, {
+        action: "BULK_IMPORT_ITEMS",
+        entityType: "crop",
+        entityId: args.organizationId,
+        performedBy: user._id,
+        organizationId: args.organizationId,
+        details: { imported, skipped: errors.length },
+      });
+      await invalidateAiCache(ctx, args.organizationId);
+    }
+
+    return { imported, skipped: errors.length, errors };
+  },
+});
+
+export const bulkImportResources = mutation({
+  args: {
+    organizationId: v.id("organizations"),
+    rows: v.array(
+      v.object({
+        name: v.string(),
+        type: resourceTypeValidator,
+        stockQuantity: v.number(),
+        unit: v.optional(v.string()),
+      })
+    ),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
+    await enforceRateLimit(ctx, user._id, "create_resource");
+
+    if (args.rows.length === 0) throw new ConvexError("No rows provided");
+    if (args.rows.length > MAX_IMPORT_ROWS) {
+      throw new ConvexError(`Maximum ${MAX_IMPORT_ROWS} rows per import`);
+    }
+
+    const now = Date.now();
+    let imported = 0;
+    const errors: { row: number; message: string }[] = [];
+
+    for (let i = 0; i < args.rows.length; i++) {
+      const row = args.rows[i];
+      const name = row.name.trim();
+      if (!name || name.length > 100) {
+        errors.push({ row: i + 1, message: "Name must be 1–100 characters" });
+        continue;
+      }
+      if (!Number.isFinite(row.stockQuantity) || row.stockQuantity < 0) {
+        errors.push({ row: i + 1, message: "Stock quantity cannot be negative" });
+        continue;
+      }
+      const resourceId = await ctx.db.insert("resources", {
+        name,
+        type: row.type,
+        stockQuantity: row.stockQuantity,
+        unit: row.unit?.trim() || undefined,
+        organizationId: args.organizationId,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await checkResourceAlert(ctx, resourceId);
+      imported++;
+    }
+
+    if (imported > 0) {
+      await logAudit(ctx, {
+        action: "BULK_IMPORT_RESOURCES",
+        entityType: "resource",
+        entityId: args.organizationId,
+        performedBy: user._id,
+        organizationId: args.organizationId,
+        details: { imported, skipped: errors.length },
+      });
+      await invalidateAiCache(ctx, args.organizationId);
+    }
+
+    return { imported, skipped: errors.length, errors };
+  },
+});

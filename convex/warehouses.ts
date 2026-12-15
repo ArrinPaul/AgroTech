@@ -1,7 +1,17 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { enforceRateLimit } from "./lib/rateLimit";
+import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 
-// Create a new warehouse
+function cleanText(value: string, label: string, max: number) {
+  const t = value.trim();
+  if (!t) throw new ConvexError(`${label} is required`);
+  if (t.length > max) throw new ConvexError(`${label} must be at most ${max} characters`);
+  return t;
+}
+
+// Create a new warehouse (Admin / Manager)
 export const createWarehouse = mutation({
   args: {
     name: v.string(),
@@ -10,20 +20,29 @@ export const createWarehouse = mutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    if (args.totalCapacity <= 0) {
-      throw new Error("Total capacity must be greater than 0");
+    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
+    await enforceRateLimit(ctx, user._id, "create_warehouse");
+    if (!Number.isFinite(args.totalCapacity) || args.totalCapacity <= 0) {
+      throw new ConvexError("Total capacity must be greater than 0");
     }
+    const name = cleanText(args.name, "Warehouse name", 100);
+    const location = cleanText(args.location, "Location", 200);
 
     const warehouseId = await ctx.db.insert("warehouses", {
-      name: args.name,
-      location: args.location,
+      name,
+      location,
       totalCapacity: args.totalCapacity,
       usedCapacity: 0,
       organizationId: args.organizationId,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
-    
+    await logAudit(ctx, {
+      action: "CREATE_WAREHOUSE", entityType: "warehouse", entityId: warehouseId,
+      performedBy: user._id, organizationId: args.organizationId,
+      details: { name, location, totalCapacity: args.totalCapacity },
+    });
+    await invalidateAiCache(ctx, args.organizationId);
     return warehouseId;
   },
 });
@@ -32,7 +51,8 @@ export const createWarehouse = mutation({
 export const getWarehouse = query({
   args: { id: v.id("warehouses") },
   handler: async (ctx, args) => {
-    return await ctx.db.get(args.id);
+    const { doc } = await requireOrgDoc(ctx, "warehouses", args.id, "Warehouse");
+    return doc;
   },
 });
 
@@ -40,6 +60,7 @@ export const getWarehouse = query({
 export const listWarehouses = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     return await ctx.db
       .query("warehouses")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -47,7 +68,7 @@ export const listWarehouses = query({
   },
 });
 
-// Update warehouse
+// Update warehouse (Admin / Manager)
 export const updateWarehouse = mutation({
   args: {
     id: v.id("warehouses"),
@@ -56,45 +77,55 @@ export const updateWarehouse = mutation({
     totalCapacity: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const warehouse = await ctx.db.get(args.id);
-    if (!warehouse) {
-      throw new Error("Warehouse not found");
-    }
+    const { doc: warehouse, user } = await requireOrgDoc(ctx, "warehouses", args.id, "Warehouse", MANAGE_ROLES);
 
-    const updates: any = { updatedAt: Date.now() };
-    
-    if (args.name !== undefined) updates.name = args.name;
-    if (args.location !== undefined) updates.location = args.location;
+    const updates: { name?: string; location?: string; totalCapacity?: number; updatedAt: number } = {
+      updatedAt: Date.now(),
+    };
+    if (args.name !== undefined) updates.name = cleanText(args.name, "Warehouse name", 100);
+    if (args.location !== undefined) updates.location = cleanText(args.location, "Location", 200);
     if (args.totalCapacity !== undefined) {
-      if (args.totalCapacity <= 0) {
-        throw new Error("Total capacity must be greater than 0");
+      if (!Number.isFinite(args.totalCapacity) || args.totalCapacity <= 0) {
+        throw new ConvexError("Total capacity must be greater than 0");
       }
       if (args.totalCapacity < warehouse.usedCapacity) {
-        throw new Error("Total capacity cannot be less than used capacity");
+        throw new ConvexError(`Total capacity cannot be less than used capacity (${warehouse.usedCapacity})`);
       }
       updates.totalCapacity = args.totalCapacity;
     }
 
     await ctx.db.patch(args.id, updates);
+    await logAudit(ctx, {
+      action: "UPDATE_WAREHOUSE", entityType: "warehouse", entityId: args.id,
+      performedBy: user._id, organizationId: warehouse.organizationId,
+      details: { name: updates.name, location: updates.location, totalCapacity: updates.totalCapacity },
+    });
+    await checkWarehouseAlert(ctx, args.id);
+    await invalidateAiCache(ctx, warehouse.organizationId);
     return args.id;
   },
 });
 
-// Delete warehouse
+// Delete warehouse (Admin / Manager). Blocked while allocations exist.
 export const deleteWarehouse = mutation({
   args: { id: v.id("warehouses") },
   handler: async (ctx, args) => {
-    // Check if warehouse has allocations
-    const allocations = await ctx.db
+    const { doc: warehouse, user } = await requireOrgDoc(ctx, "warehouses", args.id, "Warehouse", MANAGE_ROLES);
+    await enforceRateLimit(ctx, user._id, "delete_warehouse");
+    const allocation = await ctx.db
       .query("allocations")
       .withIndex("by_warehouse", (q) => q.eq("warehouseId", args.id))
-      .collect();
-    
-    if (allocations.length > 0) {
-      throw new Error("Cannot delete warehouse with existing allocations");
+      .first();
+    if (allocation) {
+      throw new ConvexError(`Cannot delete "${warehouse.name}": it still has allocations. Deallocate them first.`);
     }
 
     await ctx.db.delete(args.id);
+    await logAudit(ctx, {
+      action: "DELETE_WAREHOUSE", entityType: "warehouse", entityId: args.id,
+      performedBy: user._id, organizationId: warehouse.organizationId, details: { name: warehouse.name },
+    });
+    await invalidateAiCache(ctx, warehouse.organizationId);
     return args.id;
   },
 });
@@ -103,15 +134,13 @@ export const deleteWarehouse = mutation({
 export const getWarehouseUtilization = query({
   args: { id: v.id("warehouses") },
   handler: async (ctx, args) => {
-    const warehouse = await ctx.db.get(args.id);
-    if (!warehouse) return null;
-    
+    const { doc: warehouse } = await requireOrgDoc(ctx, "warehouses", args.id, "Warehouse");
     return {
       warehouseId: args.id,
       name: warehouse.name,
       usedCapacity: warehouse.usedCapacity,
       totalCapacity: warehouse.totalCapacity,
-      utilization: (warehouse.usedCapacity / warehouse.totalCapacity) * 100,
+      utilization: warehouse.totalCapacity > 0 ? (warehouse.usedCapacity / warehouse.totalCapacity) * 100 : 0,
     };
   },
 });
@@ -120,17 +149,17 @@ export const getWarehouseUtilization = query({
 export const getOrganizationWarehouseUtilization = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     const warehouses = await ctx.db
       .query("warehouses")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
-    
-    return warehouses.map(warehouse => ({
+    return warehouses.map((warehouse) => ({
       warehouseId: warehouse._id,
       name: warehouse.name,
       usedCapacity: warehouse.usedCapacity,
       totalCapacity: warehouse.totalCapacity,
-      utilization: (warehouse.usedCapacity / warehouse.totalCapacity) * 100,
+      utilization: warehouse.totalCapacity > 0 ? (warehouse.usedCapacity / warehouse.totalCapacity) * 100 : 0,
     }));
   },
 });

@@ -1,0 +1,110 @@
+// Shared side effects for mutations: audit logging, alert generation and
+// AI-cache invalidation. Called inside the same transaction as the change.
+
+import type { MutationCtx } from "../_generated/server";
+import type { Id } from "../_generated/dataModel";
+
+export async function logAudit(
+  ctx: MutationCtx,
+  args: {
+    action: string;
+    entityType: string;
+    entityId: string;
+    performedBy: Id<"users">;
+    organizationId: Id<"organizations">;
+    details?: unknown;
+  }
+) {
+  // JSON round-trip drops undefined fields, which Convex values cannot hold
+  const details = args.details === undefined ? undefined : JSON.parse(JSON.stringify(args.details));
+  await ctx.db.insert("auditLogs", { ...args, details, timestamp: Date.now() });
+}
+
+/** Drop cached AI results so the next read recomputes from fresh data. */
+export async function invalidateAiCache(ctx: MutationCtx, organizationId: Id<"organizations">) {
+  const entries = await ctx.db
+    .query("aiCache")
+    .withIndex("by_org_key", (q) => q.eq("organizationId", organizationId))
+    .collect();
+  for (const e of entries) await ctx.db.delete(e._id);
+}
+
+const HOUR = 3600_000;
+
+async function hasRecentAlert(
+  ctx: MutationCtx,
+  organizationId: Id<"organizations">,
+  type: "CAPACITY_WARNING" | "DEPLETION_ALERT",
+  entityId: string,
+  severity: "warning" | "critical",
+  windowMs: number
+) {
+  const recent = await ctx.db
+    .query("alerts")
+    .withIndex("by_organization", (q) =>
+      q.eq("organizationId", organizationId).gte("_creationTime", Date.now() - windowMs)
+    )
+    .collect();
+  return recent.some(
+    (a) => a.type === type && a.entityId === entityId && a.severity === severity && !a.dismissed
+  );
+}
+
+/** Raise capacity / stock alerts for one warehouse. */
+export async function checkWarehouseAlert(ctx: MutationCtx, warehouseId: Id<"warehouses">) {
+  const wh = await ctx.db.get(warehouseId);
+  if (!wh || wh.totalCapacity <= 0) return;
+  const org = await ctx.db.get(wh.organizationId);
+  const warningPct = org?.capacityWarningPct ?? 85;
+  const criticalPct = org?.capacityCriticalPct ?? 95;
+  const util = (wh.usedCapacity / wh.totalCapacity) * 100;
+  if (util < warningPct) return;
+  const severity = util >= criticalPct ? "critical" : "warning";
+  if (await hasRecentAlert(ctx, wh.organizationId, "CAPACITY_WARNING", wh._id, severity, HOUR)) return;
+  await ctx.db.insert("alerts", {
+    organizationId: wh.organizationId,
+    type: "CAPACITY_WARNING",
+    title: `${severity === "critical" ? "Critical" : "Warning"}: ${wh.name} at ${util.toFixed(1)}%`,
+    message:
+      severity === "critical"
+        ? `Warehouse "${wh.name}" is nearly full. Only ${wh.totalCapacity - wh.usedCapacity} units of capacity remain.`
+        : `Warehouse "${wh.name}" is getting full. ${wh.totalCapacity - wh.usedCapacity} units remaining.`,
+    severity,
+    entityType: "warehouse",
+    entityId: wh._id,
+    read: false,
+    dismissed: false,
+    createdAt: Date.now(),
+  });
+}
+
+export const LOW_STOCK_THRESHOLD = 50;
+
+/** Raise low-stock / out-of-stock alerts for one resource. */
+export async function checkResourceAlert(ctx: MutationCtx, resourceId: Id<"resources">) {
+  const res = await ctx.db.get(resourceId);
+  if (!res) return;
+  const threshold = res.minStockThreshold ?? LOW_STOCK_THRESHOLD;
+  if (res.stockQuantity >= threshold) return;
+  const severity = res.stockQuantity <= 0 ? "critical" : "warning";
+  if (await hasRecentAlert(ctx, res.organizationId, "DEPLETION_ALERT", res._id, severity, 2 * HOUR)) return;
+  const reorderHint =
+    res.reorderQuantity && res.reorderQuantity > 0
+      ? ` Suggested reorder: ${res.reorderQuantity}${res.unit ? " " + res.unit : " units"}.`
+      : "";
+  await ctx.db.insert("alerts", {
+    organizationId: res.organizationId,
+    type: "DEPLETION_ALERT",
+    title: severity === "critical" ? `Depleted: ${res.name}` : `Low Stock: ${res.name}`,
+    message:
+      (severity === "critical"
+        ? `${res.name} (${res.type}) is completely out of stock. Restock immediately.`
+        : `${res.name} has only ${res.stockQuantity}${res.unit ? " " + res.unit : " units"} remaining.`) + reorderHint,
+    severity,
+    entityType: "resource",
+    entityId: res._id,
+    read: false,
+    dismissed: false,
+    createdAt: Date.now(),
+  });
+}

@@ -1,32 +1,25 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { query } from "./_generated/server";
+import type { QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { requireOrganization, requireUser } from "./lib/auth";
 
-// Log an action
-export const logAction = mutation({
-  args: {
-    action: v.string(),
-    entityType: v.string(),
-    entityId: v.string(),
-    performedBy: v.id("users"),
-    organizationId: v.id("organizations"),
-    details: v.optional(v.any()),
-  },
-  handler: async (ctx, args) => {
-    const logId = await ctx.db.insert("auditLogs", {
-      action: args.action,
-      entityType: args.entityType,
-      entityId: args.entityId,
-      performedBy: args.performedBy,
-      organizationId: args.organizationId,
-      details: args.details,
-      timestamp: Date.now(),
-    });
-    
-    return logId;
-  },
-});
+async function withUserNames(ctx: QueryCtx, logs: Doc<"auditLogs">[]) {
+  const cache = new Map<string, Doc<"users"> | null>();
+  return await Promise.all(
+    logs.map(async (log) => {
+      if (!cache.has(log.performedBy)) cache.set(log.performedBy, await ctx.db.get(log.performedBy));
+      const user = cache.get(log.performedBy);
+      return {
+        ...log,
+        performedByName: user?.name || "Unknown",
+        performedByEmail: user?.email || "Unknown",
+      };
+    })
+  );
+}
 
-// List audit logs
+// List audit logs (newest first)
 export const listAuditLogs = query({
   args: {
     organizationId: v.id("organizations"),
@@ -36,118 +29,69 @@ export const listAuditLogs = query({
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     let logs = await ctx.db
       .query("auditLogs")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .order("desc")
       .collect();
-    
-    // Filter by entity type
-    if (args.entityType) {
-      logs = logs.filter(log => log.entityType === args.entityType);
-    }
-    
-    // Filter by user
-    if (args.performedBy) {
-      logs = logs.filter(log => log.performedBy === args.performedBy);
-    }
-    
-    // Filter by date range
-    if (args.startDate !== undefined) {
-      logs = logs.filter((log) => log.timestamp >= args.startDate!);
-    }
-    if (args.endDate !== undefined) {
-      logs = logs.filter((log) => log.timestamp <= args.endDate!);
-    }
-    
-    // Enrich with user details
-    const enriched = await Promise.all(
-      logs.map(async (log) => {
-        const user = log.performedBy ? await ctx.db.get(log.performedBy) : null;
-        return {
-          ...log,
-          performedByName: user?.name || "Unknown",
-          performedByEmail: user?.email || "Unknown",
-        };
-      })
-    );
-    
-    // Sort by timestamp descending (newest first)
+
+    if (args.entityType) logs = logs.filter((log) => log.entityType === args.entityType);
+    if (args.performedBy) logs = logs.filter((log) => log.performedBy === args.performedBy);
+    if (args.startDate !== undefined) logs = logs.filter((log) => log.timestamp >= args.startDate!);
+    if (args.endDate !== undefined) logs = logs.filter((log) => log.timestamp <= args.endDate!);
+
+    const enriched = await withUserNames(ctx, logs);
     enriched.sort((a, b) => b.timestamp - a.timestamp);
-    
     return enriched;
   },
 });
 
-// Get logs for a specific entity
+// Logs for a specific entity
 export const getLogsForEntity = query({
-  args: {
-    entityType: v.string(),
-    entityId: v.string(),
-  },
+  args: { entityType: v.string(), entityId: v.string() },
   handler: async (ctx, args) => {
-    const logs = await ctx.db
-      .query("auditLogs")
-      .withIndex("by_entity", (q) => 
-        q.eq("entityType", args.entityType).eq("entityId", args.entityId)
-      )
-      .collect();
-    
-    const enriched = await Promise.all(
-      logs.map(async (log) => {
-        const user = await ctx.db.get(log.performedBy);
-        return {
-          ...log,
-          performedByName: user?.name || "Unknown",
-        };
-      })
-    );
-    
+    const me = await requireUser(ctx);
+    const logs = (
+      await ctx.db
+        .query("auditLogs")
+        .withIndex("by_entity", (q) => q.eq("entityType", args.entityType).eq("entityId", args.entityId))
+        .collect()
+    ).filter((l) => l.organizationId === me.organizationId);
+    const enriched = await withUserNames(ctx, logs);
     enriched.sort((a, b) => b.timestamp - a.timestamp);
-    
     return enriched;
   },
 });
 
-// Get logs by user
+// Logs by user (same organization only)
 export const getLogsByUser = query({
   args: { userId: v.id("users") },
   handler: async (ctx, args) => {
-    const logs = await ctx.db
-      .query("auditLogs")
-      .withIndex("by_user", (q) => q.eq("performedBy", args.userId))
-      .collect();
-    
+    const me = await requireUser(ctx);
+    const logs = (
+      await ctx.db
+        .query("auditLogs")
+        .withIndex("by_user", (q) => q.eq("performedBy", args.userId))
+        .collect()
+    ).filter((l) => l.organizationId === me.organizationId);
     logs.sort((a, b) => b.timestamp - a.timestamp);
-    
     return logs;
   },
 });
 
-// Get recent activity
+// Recent activity
 export const getRecentActivity = query({
-  args: {
-    organizationId: v.id("organizations"),
-    limit: v.optional(v.number()),
-  },
+  args: { organizationId: v.id("organizations"), limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     const logs = await ctx.db
       .query("auditLogs")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
-    
-    const enriched = await Promise.all(
-      logs.map(async (log) => {
-        const user = await ctx.db.get(log.performedBy);
-        return {
-          ...log,
-          performedByName: user?.name || "Unknown",
-        };
-      })
-    );
-    
+      .order("desc")
+      .take(Math.min(Math.max(args.limit ?? 10, 1), 100));
+    const enriched = await withUserNames(ctx, logs);
     enriched.sort((a, b) => b.timestamp - a.timestamp);
-    
-    const limit = args.limit || 10;
-    return enriched.slice(0, limit);
+    return enriched;
   },
 });

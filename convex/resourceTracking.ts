@@ -1,8 +1,9 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, query } from "./_generated/server";
+import { requireOrgDoc, requireOrganization } from "./lib/auth";
 
-// Track resource usage event (called automatically during allocations)
-export const trackResourceUsage = mutation({
+// Track resource usage event (internal; allocations record usage themselves)
+export const trackResourceUsage = internalMutation({
   args: {
     resourceId: v.id("resources"),
     quantityUsed: v.number(),
@@ -31,11 +32,15 @@ export const getResourceUsageHistory = query({
     daysBack: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    const { doc: resource } = await requireOrgDoc(ctx, "resources", args.resourceId, "Resource");
     const daysBack = args.daysBack || 90;
     const startDate = Date.now() - (daysBack * 86400000);
     
-    // Get all allocations instead of usage history
-    const allocations = await ctx.db.query("allocations").collect();
+    // Allocations in this resource's organization only
+    const allocations = await ctx.db
+      .query("allocations")
+      .withIndex("by_organization", (q) => q.eq("organizationId", resource.organizationId))
+      .collect();
     
     // Filter allocations that used this resource
     const cropResourceLinks = await ctx.db
@@ -75,10 +80,7 @@ export const predictResourceDepletion = query({
     lookbackDays: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const resource = await ctx.db.get(args.resourceId);
-    if (!resource) {
-      throw new Error("Resource not found");
-    }
+    const { doc: resource } = await requireOrgDoc(ctx, "resources", args.resourceId, "Resource");
     
     const lookbackDays = args.lookbackDays || 30;
     const startDate = Date.now() - (lookbackDays * 86400000);
@@ -90,7 +92,10 @@ export const predictResourceDepletion = query({
       .collect();
     
     const cropIds = cropResourceLinks.map(link => link.cropId);
-    const allocations = await ctx.db.query("allocations").collect();
+    const allocations = await ctx.db
+      .query("allocations")
+      .withIndex("by_organization", (q) => q.eq("organizationId", resource.organizationId))
+      .collect();
     
     const recentAllocations = allocations.filter(a => 
       cropIds.includes(a.cropId) && a.createdAt >= startDate
@@ -181,6 +186,11 @@ export const predictResourceDepletion = query({
 export const predictAllResourceDepletions = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
+    const allocations = await ctx.db
+      .query("allocations")
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .collect();
     const resources = await ctx.db
       .query("resources")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -195,10 +205,6 @@ export const predictAllResourceDepletions = query({
           .collect();
         
         const cropIds = cropResourceLinks.map(link => link.cropId);
-        const allocations = await ctx.db
-          .query("allocations")
-          .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-          .collect();
         
         const lookbackDays = 30;
         const startDate = Date.now() - (lookbackDays * 86400000);
@@ -248,7 +254,7 @@ export const predictAllResourceDepletions = query({
         healthy: 3,
         "no-data": 4,
       };
-      return (statusPriority[a.status] || 5) - (statusPriority[b.status] || 5);
+      return (statusPriority[a.status] ?? 5) - (statusPriority[b.status] ?? 5);
     });
   },
 });
@@ -260,8 +266,9 @@ export const getSeasonalForecast = query({
     cropId: v.optional(v.id("crops")),
   },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     const crops = args.cropId 
-      ? [await ctx.db.get(args.cropId)].filter(c => c !== null)
+      ? [await ctx.db.get(args.cropId)].filter(c => c !== null && c.organizationId === args.organizationId)
       : await ctx.db
           .query("crops")
           .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))

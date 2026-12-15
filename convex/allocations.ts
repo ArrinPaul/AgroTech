@@ -1,70 +1,72 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import type { QueryCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
+import { ALL_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { enforceRateLimit } from "./lib/rateLimit";
+import { checkResourceAlert, checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { allocatedQuantityForCrop } from "./crops";
 
-// Allocate crop to warehouse
+// Legacy rows can lack foreign-key ids, and db.get(undefined) throws.
+// Read-only enrichment uses these so one bad row cannot crash a whole list.
+const getCrop = async (ctx: QueryCtx, id?: Id<"crops">): Promise<Doc<"crops"> | null> =>
+  id ? await ctx.db.get(id) : null;
+const getWarehouse = async (ctx: QueryCtx, id?: Id<"warehouses">): Promise<Doc<"warehouses"> | null> =>
+  id ? await ctx.db.get(id) : null;
+const getUser = async (ctx: QueryCtx, id?: Id<"users">): Promise<Doc<"users"> | null> =>
+  id ? await ctx.db.get(id) : null;
+
+// Allocate crop quantity to a warehouse (any member).
+// Runs as one transaction: validate → deduct resources → fill warehouse →
+// record allocation + usage history → audit → alerts.
 export const allocateCropToWarehouse = mutation({
   args: {
     cropId: v.id("crops"),
     warehouseId: v.id("warehouses"),
     quantity: v.number(),
+    batchNumber: v.optional(v.string()),
+    expiresAt: v.optional(v.number()),
+    binId: v.optional(v.id("storageBins")),
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    // Try to get current user from auth, fall back to first org user
-    let currentUser = null;
-    try {
-      const identity = await ctx.auth.getUserIdentity();
-      if (identity) {
-        currentUser = await ctx.db
-          .query("users")
-          .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
-          .unique();
-      }
-    } catch {
-      // auth not configured
-    }
-    
-    // Fallback: get any user in the organization
-    if (!currentUser) {
-      const orgUsers = await ctx.db
-        .query("users")
-        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-        .collect();
-      currentUser = orgUsers[0] ?? null;
-    }
-    
-    if (!currentUser) {
-      // Last resort: get any user
-      const allUsers = await ctx.db.query("users").first();
-      currentUser = allUsers;
-    }
-    
-    if (!currentUser) {
-      throw new Error("No users exist. Please sign up first.");
+    const currentUser = await requireOrganization(ctx, args.organizationId, ALL_ROLES);
+    await enforceRateLimit(ctx, currentUser._id, "allocate");
+
+    // Step 0: Validate quantity
+    if (!Number.isFinite(args.quantity) || args.quantity <= 0) {
+      throw new ConvexError("Quantity must be greater than 0");
     }
 
     // Step 1: Validate warehouse exists and belongs to org
     const warehouse = await ctx.db.get(args.warehouseId);
-    if (!warehouse) {
-      throw new Error("Warehouse not found");
+    if (!warehouse || warehouse.organizationId !== args.organizationId) {
+      throw new ConvexError("Warehouse not found");
     }
-    if (warehouse.organizationId !== args.organizationId) {
-      throw new Error("Warehouse does not belong to your organization");
+    if (args.binId) {
+      const bin = await ctx.db.get(args.binId);
+      if (!bin || bin.organizationId !== args.organizationId || bin.warehouseId !== args.warehouseId) {
+        throw new ConvexError("Storage bin not found in selected warehouse");
+      }
     }
 
     // Step 2: Check capacity
     const remainingCapacity = warehouse.totalCapacity - warehouse.usedCapacity;
     if (remainingCapacity < args.quantity) {
-      throw new Error(`Insufficient warehouse capacity. Available: ${remainingCapacity}, Required: ${args.quantity}`);
+      throw new ConvexError(`Insufficient warehouse capacity. Available: ${remainingCapacity}, Required: ${args.quantity}`);
     }
 
-    // Step 3: Validate crop exists
+    // Step 3: Validate crop exists and has enough unallocated quantity
     const crop = await ctx.db.get(args.cropId);
-    if (!crop) {
-      throw new Error("Crop not found");
+    if (!crop || crop.organizationId !== args.organizationId) {
+      throw new ConvexError("Crop not found");
     }
-    if (crop.organizationId !== args.organizationId) {
-      throw new Error("Crop does not belong to your organization");
+    const alreadyAllocated = await allocatedQuantityForCrop(ctx, args.cropId);
+    const unallocated = crop.quantity - alreadyAllocated;
+    if (args.quantity > unallocated) {
+      throw new ConvexError(
+        `Not enough ${crop.name} left to allocate. Unallocated: ${unallocated}, Requested: ${args.quantity}`
+      );
     }
 
     // Step 4: Check resource requirements
@@ -72,51 +74,36 @@ export const allocateCropToWarehouse = mutation({
       .query("cropResources")
       .withIndex("by_crop", (q) => q.eq("cropId", args.cropId))
       .collect();
-    
-    interface InsufficientResource {
-      name: string;
-      required: number;
-      available: number;
-    }
-    
-    const insufficientResources: InsufficientResource[] = [];
+
+    const requirements = [];
+    const insufficient: string[] = [];
     for (const link of cropResources) {
       const resource = await ctx.db.get(link.resourceId);
       if (!resource) continue;
-      
       const requiredTotal = link.requiredQuantity * args.quantity;
+      requirements.push({ link, resource, requiredTotal });
       if (resource.stockQuantity < requiredTotal) {
-        insufficientResources.push({
-          name: resource.name,
-          required: requiredTotal,
-          available: resource.stockQuantity,
-        });
+        insufficient.push(`${resource.name}: need ${requiredTotal}, have ${resource.stockQuantity}`);
       }
     }
-    
-    if (insufficientResources.length > 0) {
-      const details = insufficientResources
-        .map(r => `${r.name}: need ${r.required}, have ${r.available}`)
-        .join("; ");
-      throw new Error(`Insufficient resources: ${details}`);
+    if (insufficient.length > 0) {
+      throw new ConvexError(`Insufficient resources: ${insufficient.join("; ")}`);
     }
 
+    const now = Date.now();
+
     // Step 5: Deduct resource stock
-    for (const link of cropResources) {
-      const resource = await ctx.db.get(link.resourceId);
-      if (!resource) continue;
-      
-      const requiredTotal = link.requiredQuantity * args.quantity;
-      await ctx.db.patch(link.resourceId, {
+    for (const { resource, requiredTotal } of requirements) {
+      await ctx.db.patch(resource._id, {
         stockQuantity: resource.stockQuantity - requiredTotal,
-        updatedAt: Date.now(),
+        updatedAt: now,
       });
     }
 
     // Step 6: Increment warehouse used capacity
     await ctx.db.patch(args.warehouseId, {
       usedCapacity: warehouse.usedCapacity + args.quantity,
-      updatedAt: Date.now(),
+      updatedAt: now,
     });
 
     // Step 7: Create allocation record
@@ -124,26 +111,29 @@ export const allocateCropToWarehouse = mutation({
       cropId: args.cropId,
       warehouseId: args.warehouseId,
       allocatedQuantity: args.quantity,
+      batchNumber: args.batchNumber?.trim() || undefined,
+      expiresAt: args.expiresAt,
+      binId: args.binId,
       createdBy: currentUser._id,
       organizationId: args.organizationId,
-      createdAt: Date.now(),
+      createdAt: now,
     });
 
-    // Step 7.5: Track resource usage for analytics (Phase 4.3)
-    for (const link of cropResources) {
-      const requiredTotal = link.requiredQuantity * args.quantity;
+    // Step 8: Record exactly what was consumed (used for analytics and for
+    // restoring the right amounts on deallocation)
+    for (const { resource, requiredTotal } of requirements) {
       await ctx.db.insert("resourceUsageHistory", {
-        resourceId: link.resourceId,
+        resourceId: resource._id,
         quantityUsed: requiredTotal,
-        allocationId: allocationId,
+        allocationId,
         cropId: args.cropId,
         organizationId: args.organizationId,
-        timestamp: Date.now(),
+        timestamp: now,
       });
     }
 
-    // Step 8: Log the action
-    await ctx.db.insert("auditLogs", {
+    // Step 9: Audit + alerts + cache
+    await logAudit(ctx, {
       action: "ALLOCATION_CREATED",
       entityType: "allocation",
       entityId: allocationId,
@@ -151,80 +141,75 @@ export const allocateCropToWarehouse = mutation({
       organizationId: args.organizationId,
       details: {
         cropId: args.cropId,
+        crop: crop.name,
         warehouseId: args.warehouseId,
+        warehouse: warehouse.name,
         quantity: args.quantity,
+        resourcesUsed: requirements.map((r) => ({ resource: r.resource.name, quantity: r.requiredTotal })),
       },
-      timestamp: Date.now(),
     });
+    await checkWarehouseAlert(ctx, args.warehouseId);
+    for (const { resource } of requirements) await checkResourceAlert(ctx, resource._id);
+    await invalidateAiCache(ctx, args.organizationId);
 
     return allocationId;
   },
 });
 
-// Deallocate (remove allocation)
+// Deallocate (reverse an allocation) — any member
 export const deallocate = mutation({
-  args: {
-    id: v.id("allocations"),
-  },
+  args: { id: v.id("allocations") },
   handler: async (ctx, args) => {
-    // Try to get current user from auth
-    let currentUser = null;
-    try {
-      const identity = await ctx.auth.getUserIdentity();
-      if (identity) {
-        currentUser = await ctx.db
-          .query("users")
-          .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
-          .unique();
-      }
-    } catch {
-      // auth not configured
-    }
-    
-    if (!currentUser) {
-      currentUser = await ctx.db.query("users").first();
-    }
-    
-    if (!currentUser) {
-      throw new Error("No users exist. Please sign up first.");
-    }
-
-    const allocation = await ctx.db.get(args.id);
-    if (!allocation) {
-      throw new Error("Allocation not found");
-    }
+    const { doc: allocation, user: currentUser } = await requireOrgDoc(
+      ctx, "allocations", args.id, "Allocation", ALL_ROLES
+    );
+    await enforceRateLimit(ctx, currentUser._id, "deallocate");
+    const now = Date.now();
 
     // Restore warehouse capacity
     const warehouse = await ctx.db.get(allocation.warehouseId);
     if (warehouse) {
       await ctx.db.patch(allocation.warehouseId, {
         usedCapacity: Math.max(0, warehouse.usedCapacity - allocation.allocatedQuantity),
-        updatedAt: Date.now(),
+        updatedAt: now,
       });
     }
 
-    // Restore resource stock
-    const cropResources = await ctx.db
-      .query("cropResources")
-      .withIndex("by_crop", (q) => q.eq("cropId", allocation.cropId))
+    // Restore exactly what this allocation consumed. Allocations created before
+    // usage history existed fall back to the crop's current requirements.
+    const usage = await ctx.db
+      .query("resourceUsageHistory")
+      .withIndex("by_allocation", (q) => q.eq("allocationId", args.id))
       .collect();
-    
-    for (const link of cropResources) {
-      const resource = await ctx.db.get(link.resourceId);
-      if (!resource) continue;
-      
-      const restoreAmount = link.requiredQuantity * allocation.allocatedQuantity;
-      await ctx.db.patch(link.resourceId, {
-        stockQuantity: resource.stockQuantity + restoreAmount,
-        updatedAt: Date.now(),
-      });
+
+    const restored: { resourceId: string; quantity: number }[] = [];
+    if (usage.length > 0) {
+      for (const u of usage) {
+        const resource = await ctx.db.get(u.resourceId);
+        if (resource) {
+          await ctx.db.patch(u.resourceId, { stockQuantity: resource.stockQuantity + u.quantityUsed, updatedAt: now });
+          restored.push({ resourceId: u.resourceId, quantity: u.quantityUsed });
+        }
+        await ctx.db.delete(u._id);
+      }
+    } else {
+      const links = await ctx.db
+        .query("cropResources")
+        .withIndex("by_crop", (q) => q.eq("cropId", allocation.cropId))
+        .collect();
+      for (const link of links) {
+        const resource = await ctx.db.get(link.resourceId);
+        if (!resource) continue;
+        const amount = link.requiredQuantity * allocation.allocatedQuantity;
+        await ctx.db.patch(link.resourceId, { stockQuantity: resource.stockQuantity + amount, updatedAt: now });
+        restored.push({ resourceId: link.resourceId, quantity: amount });
+      }
     }
 
-    // Delete allocation
     await ctx.db.delete(args.id);
 
-    // Log the action
-    await ctx.db.insert("auditLogs", {
+    const crop = await ctx.db.get(allocation.cropId);
+    await logAudit(ctx, {
       action: "ALLOCATION_DELETED",
       entityType: "allocation",
       entityId: args.id,
@@ -232,32 +217,35 @@ export const deallocate = mutation({
       organizationId: allocation.organizationId,
       details: {
         cropId: allocation.cropId,
+        crop: crop?.name,
         warehouseId: allocation.warehouseId,
+        warehouse: warehouse?.name,
         quantity: allocation.allocatedQuantity,
+        resourcesRestored: restored,
       },
-      timestamp: Date.now(),
     });
-
+    await invalidateAiCache(ctx, allocation.organizationId);
     return args.id;
   },
 });
 
-// List all allocations
+// List all allocations (enriched with names)
 export const listAllocations = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     const allocations = await ctx.db
       .query("allocations")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
-    
-    // Enrich with crop and warehouse details
-    const enriched = await Promise.all(
+
+    return await Promise.all(
       allocations.map(async (allocation) => {
-        const crop = allocation.cropId ? await ctx.db.get(allocation.cropId) : null;
-        const warehouse = allocation.warehouseId ? await ctx.db.get(allocation.warehouseId) : null;
-        const user = allocation.createdBy ? await ctx.db.get(allocation.createdBy) : null;
-        
+        const [crop, warehouse, user] = await Promise.all([
+          getCrop(ctx, allocation.cropId),
+          getWarehouse(ctx, allocation.warehouseId),
+          getUser(ctx, allocation.createdBy),
+        ]);
         return {
           ...allocation,
           cropName: crop?.name || "Unknown",
@@ -266,101 +254,75 @@ export const listAllocations = query({
         };
       })
     );
-    
-    return enriched;
   },
 });
 
-// Get allocations for a specific warehouse
+// Allocations for a specific warehouse
 export const getAllocationsForWarehouse = query({
   args: { warehouseId: v.id("warehouses") },
   handler: async (ctx, args) => {
+    await requireOrgDoc(ctx, "warehouses", args.warehouseId, "Warehouse");
     const allocations = await ctx.db
       .query("allocations")
       .withIndex("by_warehouse", (q) => q.eq("warehouseId", args.warehouseId))
       .collect();
-    
-    const enriched = await Promise.all(
+    return await Promise.all(
       allocations.map(async (allocation) => {
-        const crop = allocation.cropId ? await ctx.db.get(allocation.cropId) : null;
-        const user = allocation.createdBy ? await ctx.db.get(allocation.createdBy) : null;
-        
-        return {
-          ...allocation,
-          cropName: crop?.name || "Unknown",
-          createdByName: user?.name || "Unknown",
-        };
+        const crop = await getCrop(ctx, allocation.cropId);
+        const user = await getUser(ctx, allocation.createdBy);
+        return { ...allocation, cropName: crop?.name || "Unknown", createdByName: user?.name || "Unknown" };
       })
     );
-    
-    return enriched;
   },
 });
 
-// Get allocations for a specific crop
+// Allocations for a specific crop
 export const getAllocationsForCrop = query({
   args: { cropId: v.id("crops") },
   handler: async (ctx, args) => {
+    await requireOrgDoc(ctx, "crops", args.cropId, "Crop");
     const allocations = await ctx.db
       .query("allocations")
       .withIndex("by_crop", (q) => q.eq("cropId", args.cropId))
       .collect();
-    
-    const enriched = await Promise.all(
+    return await Promise.all(
       allocations.map(async (allocation) => {
-        const warehouse = allocation.warehouseId ? await ctx.db.get(allocation.warehouseId) : null;
-        const user = allocation.createdBy ? await ctx.db.get(allocation.createdBy) : null;
-        
-        return {
-          ...allocation,
-          warehouseName: warehouse?.name || "Unknown",
-          createdByName: user?.name || "Unknown",
-        };
+        const warehouse = await getWarehouse(ctx, allocation.warehouseId);
+        const user = await getUser(ctx, allocation.createdBy);
+        return { ...allocation, warehouseName: warehouse?.name || "Unknown", createdByName: user?.name || "Unknown" };
       })
     );
-    
-    return enriched;
   },
 });
 
-// Get allocation by ID
+// Single allocation with related documents
 export const getAllocation = query({
   args: { id: v.id("allocations") },
   handler: async (ctx, args) => {
     const allocation = await ctx.db.get(args.id);
     if (!allocation) return null;
-    
-    const crop = allocation.cropId ? await ctx.db.get(allocation.cropId) : null;
-    const warehouse = allocation.warehouseId ? await ctx.db.get(allocation.warehouseId) : null;
-    const user = allocation.createdBy ? await ctx.db.get(allocation.createdBy) : null;
-    
-    return {
-      ...allocation,
-      crop,
-      warehouse,
-      createdByUser: user,
-    };
+    await requireOrganization(ctx, allocation.organizationId);
+    const [crop, warehouse, user] = await Promise.all([
+      getCrop(ctx, allocation.cropId),
+      getWarehouse(ctx, allocation.warehouseId),
+      getUser(ctx, allocation.createdBy),
+    ]);
+    return { ...allocation, crop, warehouse, createdByUser: user };
   },
 });
 
-// Get allocation summary
+// Allocation totals
 export const getAllocationSummary = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     const allocations = await ctx.db
       .query("allocations")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
-    
-    const totalAllocations = allocations.length;
-    const totalQuantityAllocated = allocations.reduce(
-      (sum, alloc) => sum + alloc.allocatedQuantity,
-      0
-    );
-    
     return {
-      totalAllocations,
-      totalQuantityAllocated,
+      totalAllocations: allocations.length,
+      totalQuantityAllocated: allocations.reduce((sum, a) => sum + a.allocatedQuantity, 0),
     };
   },
 });

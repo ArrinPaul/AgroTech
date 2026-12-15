@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { industryValidator, itemStatusValidator, resourceTypeValidator } from "./lib/domain";
 
 export default defineSchema({
   // Users table - synced from Clerk
@@ -13,14 +14,44 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_clerk_id", ["clerkId"])
+    .index("by_email", ["email"])
     .index("by_organization", ["organizationId"]),
 
   // Organizations table
   organizations: defineTable({
     name: v.string(),
+    industry: v.optional(industryValidator),
+    capacityWarningPct: v.optional(v.number()),
+    capacityCriticalPct: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   }),
+
+  // Suppliers table
+  suppliers: defineTable({
+    name: v.string(),
+    contactEmail: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    leadTimeDays: v.optional(v.number()),
+    notes: v.optional(v.string()),
+    organizationId: v.id("organizations"),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"]),
+
+  // Storage bins / zones inside warehouses
+  storageBins: defineTable({
+    warehouseId: v.id("warehouses"),
+    code: v.string(),
+    zone: v.optional(v.string()),
+    capacity: v.optional(v.number()),
+    organizationId: v.id("organizations"),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_warehouse", ["warehouseId"]),
 
   // Warehouses table
   warehouses: defineTable({
@@ -34,16 +65,16 @@ export default defineSchema({
   })
     .index("by_organization", ["organizationId"]),
 
-  // Crops table
+  // Crops / Inventory items table
   crops: defineTable({
     name: v.string(),
+    sku: v.optional(v.string()),
+    barcode: v.optional(v.string()),
+    category: v.optional(v.string()),
+    unit: v.optional(v.string()),
+    unitCost: v.optional(v.number()),
     quantity: v.number(),
-    status: v.union(
-      v.literal("PLANTED"),
-      v.literal("GROWING"),
-      v.literal("HARVESTED"),
-      v.literal("STORED")
-    ),
+    status: itemStatusValidator,
     organizationId: v.id("organizations"),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -51,12 +82,17 @@ export default defineSchema({
     .index("by_organization", ["organizationId"])
     .index("by_status", ["status"]),
 
-  // Resources table
+  // Resources / Supplies table
   resources: defineTable({
     name: v.string(),
-    type: v.union(v.literal("FERTILIZER"), v.literal("PESTICIDE")),
+    type: resourceTypeValidator,
+    barcode: v.optional(v.string()),
     stockQuantity: v.number(),
     unit: v.optional(v.string()),
+    unitCost: v.optional(v.number()),
+    minStockThreshold: v.optional(v.number()),
+    reorderQuantity: v.optional(v.number()),
+    supplierId: v.optional(v.id("suppliers")),
     organizationId: v.id("organizations"),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -79,6 +115,9 @@ export default defineSchema({
     cropId: v.id("crops"),
     warehouseId: v.id("warehouses"),
     allocatedQuantity: v.number(),
+    batchNumber: v.optional(v.string()),
+    expiresAt: v.optional(v.number()),
+    binId: v.optional(v.id("storageBins")),
     createdBy: v.id("users"),
     organizationId: v.id("organizations"),
     createdAt: v.number(),
@@ -86,6 +125,23 @@ export default defineSchema({
     .index("by_organization", ["organizationId"])
     .index("by_warehouse", ["warehouseId"])
     .index("by_crop", ["cropId"]),
+
+  // Warehouse-to-warehouse transfer orders
+  transfers: defineTable({
+    organizationId: v.id("organizations"),
+    cropId: v.id("crops"),
+    fromWarehouseId: v.id("warehouses"),
+    toWarehouseId: v.id("warehouses"),
+    quantity: v.number(),
+    status: v.union(v.literal("IN_TRANSIT"), v.literal("RECEIVED"), v.literal("CANCELLED")),
+    notes: v.optional(v.string()),
+    createdBy: v.id("users"),
+    receivedBy: v.optional(v.id("users")),
+    createdAt: v.number(),
+    completedAt: v.optional(v.number()),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_status", ["organizationId", "status"]),
 
   // Audit logs table
   auditLogs: defineTable({
@@ -151,6 +207,28 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_read", ["organizationId", "read"]),
 
+  // Purchase orders for resource replenishment
+  purchaseOrders: defineTable({
+    organizationId: v.id("organizations"),
+    resourceId: v.id("resources"),
+    supplierId: v.optional(v.id("suppliers")),
+    quantity: v.number(),
+    unitCost: v.optional(v.number()),
+    status: v.union(
+      v.literal("DRAFT"),
+      v.literal("ORDERED"),
+      v.literal("RECEIVED"),
+      v.literal("CANCELLED")
+    ),
+    notes: v.optional(v.string()),
+    createdBy: v.id("users"),
+    receivedBy: v.optional(v.id("users")),
+    createdAt: v.number(),
+    completedAt: v.optional(v.number()),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_status", ["organizationId", "status"]),
+
   // Rate limiting table
   rateLimits: defineTable({
     key: v.string(),
@@ -159,6 +237,4 @@ export default defineSchema({
     windowEnd: v.number(),
   })
     .index("by_key", ["key"]),
-}, { schemaValidation: false });
-
-
+});

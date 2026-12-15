@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
+import { requireOrganization } from "./lib/auth";
 
 // Warehouse utilization report
 export const getWarehouseReport = query({
@@ -9,6 +10,7 @@ export const getWarehouseReport = query({
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     const warehouses = await ctx.db
       .query("warehouses")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -38,6 +40,7 @@ export const getWarehouseReport = query({
         return {
           warehouseId: warehouse._id,
           warehouseName: warehouse.name,
+          name: warehouse.name,
           location: warehouse.location,
           totalCapacity: warehouse.totalCapacity,
           usedCapacity: warehouse.usedCapacity,
@@ -51,14 +54,18 @@ export const getWarehouseReport = query({
     );
     
     // Summary statistics
+    const averageUtilization = Math.round(
+      warehouses.reduce((sum, w) => sum + (w.totalCapacity > 0 ? (w.usedCapacity / w.totalCapacity) * 100 : 0), 0) /
+        Math.max(warehouses.length, 1)
+    );
     const summary = {
       totalWarehouses: warehouses.length,
+      activeWarehouses: warehouses.filter((w) => w.usedCapacity > 0).length,
       totalCapacity: warehouses.reduce((sum, w) => sum + w.totalCapacity, 0),
       totalUsed: warehouses.reduce((sum, w) => sum + w.usedCapacity, 0),
-      averageUtilization: Math.round(
-        (warehouses.reduce((sum, w) => sum + (w.usedCapacity / w.totalCapacity) * 100, 0)) / 
-        Math.max(warehouses.length, 1)
-      ),
+      averageUtilization,
+      avgUtilization: averageUtilization,
+      totalAllocations: report.reduce((sum, r) => sum + r.totalAllocations, 0),
       criticalCount: report.filter(r => r.status === "critical").length,
       warningCount: report.filter(r => r.status === "warning").length,
     };
@@ -79,10 +86,12 @@ export const getWarehouseReport = query({
 export const getAllocationReport = query({
   args: {
     organizationId: v.id("organizations"),
+    groupBy: v.optional(v.union(v.literal("crop"), v.literal("warehouse"), v.literal("date"))),
     startDate: v.optional(v.number()),
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     let allocations = await ctx.db
       .query("allocations")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -154,8 +163,21 @@ export const getAllocationReport = query({
       uniqueWarehouses: Object.keys(byWarehouse).length,
     };
     
+    // Rows for the selected grouping (what the Reports page charts and exports)
+    const groupBy = args.groupBy ?? "crop";
+    const groups =
+      groupBy === "warehouse"
+        ? Object.values(byWarehouse).map((g) => ({ groupKey: g.warehouseName, count: g.allocationCount, totalQuantity: g.totalQuantity }))
+        : groupBy === "date"
+          ? Object.values(byDate)
+              .sort((a, b) => a.date.localeCompare(b.date))
+              .map((g) => ({ groupKey: g.date, count: g.count, totalQuantity: g.totalQuantity }))
+          : Object.values(byCrop).map((g) => ({ groupKey: g.cropName, count: g.allocationCount, totalQuantity: g.totalQuantity }));
+
     return {
       summary,
+      groupBy,
+      groups: groups.map((g) => ({ ...g, avgQuantity: g.count > 0 ? g.totalQuantity / g.count : 0 })),
       allocations: enrichedAllocations,
       byCrop: Object.values(byCrop),
       byWarehouse: Object.values(byWarehouse),
@@ -177,6 +199,7 @@ export const getResourceUsageReport = query({
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     const resources = await ctx.db
       .query("resources")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -195,6 +218,12 @@ export const getResourceUsageReport = query({
       return true;
     });
     
+    const orgCrops = await ctx.db
+      .query("crops")
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .collect();
+    const cropNames = new Map<string, string>(orgCrops.map((c) => [c._id, c.name]));
+
     // Calculate resource consumption per resource
     const resourceUsage = await Promise.all(
       resources.map(async (resource) => {
@@ -214,8 +243,7 @@ export const getResourceUsageReport = query({
             const consumed = link.requiredQuantity * allocation.allocatedQuantity;
             totalConsumed += consumed;
             
-            const crop = allocation.cropId ? await ctx.db.get(allocation.cropId) : null;
-            const cropName = crop?.name || "Unknown";
+            const cropName = cropNames.get(allocation.cropId) ?? "Unknown";
             if (!consumptionByCrop[cropName]) {
               consumptionByCrop[cropName] = { cropName, consumed: 0, allocations: 0 };
             }
@@ -236,12 +264,18 @@ export const getResourceUsageReport = query({
         return {
           resourceId: resource._id,
           resourceName: resource.name,
+          name: resource.name,
           type: resource.type,
+          unit: resource.unit,
           currentStock: resource.stockQuantity,
           totalConsumed,
+          totalUsed: totalConsumed,
           averageDailyUsage: Math.round(averageDailyUsage * 100) / 100,
+          avgDailyUsage: Math.round(averageDailyUsage * 100) / 100,
           daysUntilDepletion,
-          status: daysUntilDepletion !== null && daysUntilDepletion < 7 
+          status: resource.stockQuantity <= 0
+            ? "depleted"
+            : daysUntilDepletion !== null && daysUntilDepletion < 7
             ? "critical" 
             : daysUntilDepletion !== null && daysUntilDepletion < 30 
               ? "warning" 
@@ -262,6 +296,9 @@ export const getResourceUsageReport = query({
       warning: resourceUsage.filter(r => r.status === "warning").length,
       healthy: resourceUsage.filter(r => r.status === "healthy").length,
       totalConsumed: resourceUsage.reduce((sum, r) => sum + r.totalConsumed, 0),
+      totalUsed: resourceUsage.reduce((sum, r) => sum + r.totalConsumed, 0),
+      totalStock: resources.reduce((sum, r) => sum + r.stockQuantity, 0),
+      atRiskCount: resourceUsage.filter((r) => r.status === "critical" || r.status === "depleted").length,
     };
     
     return {
@@ -284,6 +321,7 @@ export const getCropReport = query({
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     const crops = await ctx.db
       .query("crops")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -328,6 +366,7 @@ export const getCropReport = query({
         return {
           cropId: crop._id,
           cropName: crop.name,
+          name: crop.name,
           status: crop.status,
           totalQuantity: crop.quantity,
           totalAllocated,
@@ -336,6 +375,7 @@ export const getCropReport = query({
           averageAllocation,
           allocationRate: crop.quantity > 0 ? Math.round((totalAllocated / crop.quantity) * 100) : 0,
           resourceRequirements,
+          resourceCount: resourceRequirements.length,
         };
       })
     );
@@ -355,6 +395,10 @@ export const getCropReport = query({
       totalCrops: crops.length,
       totalQuantity: crops.reduce((sum, c) => sum + c.quantity, 0),
       totalAllocated: cropPerformance.reduce((sum, c) => sum + c.totalAllocated, 0),
+      allocatedCrops: cropPerformance.filter((c) => c.allocationCount > 0).length,
+      avgAllocationRate: cropPerformance.length > 0
+        ? Math.round(cropPerformance.reduce((sum, c) => sum + c.allocationRate, 0) / cropPerformance.length)
+        : 0,
       byStatus,
     };
     
@@ -374,6 +418,7 @@ export const getCropReport = query({
 export const getDashboardSummary = query({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     const [warehouses, crops, resources, allocations, auditLogs] = await Promise.all([
       ctx.db
         .query("warehouses")
@@ -431,7 +476,7 @@ export const getDashboardSummary = query({
     const resourceStatus = {
       inStock: resources.filter(r => r.stockQuantity >= 50).length,
       lowStock: resources.filter(r => r.stockQuantity > 0 && r.stockQuantity < 50).length,
-      outOfStock: resources.filter(r => r.stockQuantity === 0).length,
+      outOfStock: resources.filter(r => r.stockQuantity <= 0).length,
     };
 
     return {
@@ -439,7 +484,8 @@ export const getDashboardSummary = query({
         totalWarehouses: warehouses.length,
         totalCrops: crops.length,
         totalAllocations: allocations.length,
-        avgUtilization,
+        totalResources: resources.length,
+        avgUtilization: Math.round(avgUtilization * 10) / 10,
       },
       warehouseUtilization,
       resourceStatus,

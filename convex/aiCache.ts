@@ -1,8 +1,76 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query, internalMutation } from "./_generated/server";
+import { MANAGE_ROLES, requireOrganization } from "./lib/auth";
 
 // Cache TTL: 10 minutes (in ms)
 const DEFAULT_CACHE_TTL = 10 * 60 * 1000;
+const MAX_CACHE_TTL = 60 * 60 * 1000;
+const MAX_CACHE_KEY_LENGTH = 200;
+const MAX_CACHE_RESULT_BYTES = 200_000;
+
+export interface RedistributionSuggestion {
+  suggestedMove: number;
+  from: string;
+  fromUtil: number;
+  to: string;
+  toUtil: number;
+}
+
+export interface CapacityPlanningEntry {
+  warehouse: string;
+  utilization: number;
+  growthRate: number;
+  estimatedDaysToFull: number;
+}
+
+export interface WarehouseOptimizationResult {
+  summary: {
+    avgUtilization: number;
+    overloadedCount: number;
+    underutilizedCount: number;
+    totalRemainingCapacity: number;
+  };
+  warehouses: { name: string; utilization: number }[];
+  redistributionSuggestions: RedistributionSuggestion[];
+  capacityPlanning: CapacityPlanningEntry[];
+  suggestions: Record<string, unknown>[];
+  metrics: Record<string, unknown>;
+  fromCache: boolean;
+  cachedAt: number;
+}
+
+export interface ResourceForecastEntry {
+  name: string;
+  trend: string;
+  currentStock: number;
+  avgDailyUsage: number;
+  daysUntilDepletion: number | null;
+}
+
+export interface DemandCropEntry {
+  name: string;
+  trend: string;
+  currentQuantity: number;
+  growthRate: number;
+  seasonalFactor: number;
+  projections: { projected: number }[];
+}
+
+export interface ResourceForecastResult {
+  resources: ResourceForecastEntry[];
+  forecasts: Record<string, unknown>[];
+  summary: { critical: number; warning: number; healthy: number; totalResources: number };
+  fromCache: boolean;
+  cachedAt: number;
+}
+
+export interface DemandForecastResult {
+  summary: { totalCurrentQuantity: number; avgGrowthRate: number; highDemandCrops: number };
+  crops: DemandCropEntry[];
+  forecasts: Record<string, unknown>[];
+  generatedAt: number;
+  fromCache: boolean;
+}
 
 // Get cached AI result
 export const getCachedResult = query({
@@ -11,6 +79,7 @@ export const getCachedResult = query({
     cacheKey: v.string(),
   },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId);
     const cached = await ctx.db
       .query("aiCache")
       .withIndex("by_org_key", (q) =>
@@ -38,7 +107,15 @@ export const setCachedResult = mutation({
     ttlMs: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const ttl = args.ttlMs ?? DEFAULT_CACHE_TTL;
+    await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
+    if (args.cacheKey.length === 0 || args.cacheKey.length > MAX_CACHE_KEY_LENGTH) {
+      throw new ConvexError("Invalid cache key");
+    }
+    if (JSON.stringify(args.result ?? null).length > MAX_CACHE_RESULT_BYTES) {
+      throw new ConvexError("Cache entry too large");
+    }
+    const requestedTtl = args.ttlMs ?? DEFAULT_CACHE_TTL;
+    const ttl = Number.isFinite(requestedTtl) ? Math.min(Math.max(requestedTtl, 1000), MAX_CACHE_TTL) : DEFAULT_CACHE_TTL;
 
     // Delete existing cache entry
     const existing = await ctx.db
@@ -66,6 +143,7 @@ export const setCachedResult = mutation({
 export const clearOrgCache = mutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
+    await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
     const entries = await ctx.db
       .query("aiCache")
       .withIndex("by_org_key", (q) => q.eq("organizationId", args.organizationId))
@@ -103,7 +181,8 @@ export const cleanupExpiredCache = internalMutation({
 // Cached AI predictions - warehouse optimization
 export const getCachedWarehouseOptimization = query({
   args: { organizationId: v.id("organizations") },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<WarehouseOptimizationResult> => {
+    await requireOrganization(ctx, args.organizationId);
     // Check cache first
     const cached = await ctx.db
       .query("aiCache")
@@ -181,7 +260,64 @@ export const getCachedWarehouseOptimization = query({
       });
     }
 
-    const result = {
+    const round1 = (n: number) => Math.round(n * 10) / 10;
+    const utilOf = (w: { totalCapacity: number; usedCapacity: number }) =>
+      w.totalCapacity > 0 ? (w.usedCapacity / w.totalCapacity) * 100 : 0;
+    const freeOf = (w: { totalCapacity: number; usedCapacity: number }) => w.totalCapacity - w.usedCapacity;
+
+    const whRows = warehouses.map((w) => ({ name: w.name, utilization: round1(utilOf(w)) }));
+    const avgUtil = warehouses.length > 0
+      ? warehouses.reduce((sum, w) => sum + utilOf(w), 0) / warehouses.length
+      : 0;
+
+    const redistributionSuggestions: RedistributionSuggestion[] = [];
+    for (const src of warehouses) {
+      if (utilOf(src) <= 90) continue;
+      let best: (typeof warehouses)[number] | null = null;
+      for (const w of warehouses) {
+        if (w._id === src._id || freeOf(w) <= 0) continue;
+        if (best === null || utilOf(w) < utilOf(best)) best = w;
+      }
+      if (!best) continue;
+      const needed = Math.ceil(src.usedCapacity - src.totalCapacity * 0.8);
+      const suggestedMove = Math.min(needed, freeOf(best));
+      if (suggestedMove > 0) {
+        redistributionSuggestions.push({
+          suggestedMove,
+          from: src.name,
+          fromUtil: Math.round(utilOf(src)),
+          to: best.name,
+          toUtil: Math.round(utilOf(best)),
+        });
+      }
+    }
+
+    const capacityPlanning: CapacityPlanningEntry[] = [];
+    for (const w of warehouses) {
+      const recent = recentAllocations
+        .filter((a) => a.warehouseId === w._id)
+        .reduce((sum, a) => sum + a.allocatedQuantity, 0);
+      const growthRate = Math.round((recent / 30) * 100) / 100;
+      if (growthRate > 0) {
+        capacityPlanning.push({
+          warehouse: w.name,
+          utilization: round1(utilOf(w)),
+          growthRate,
+          estimatedDaysToFull: Math.max(0, Math.floor(freeOf(w) / growthRate)),
+        });
+      }
+    }
+
+    const result: WarehouseOptimizationResult = {
+      summary: {
+        avgUtilization: round1(avgUtil),
+        overloadedCount: overloaded.length,
+        underutilizedCount: underutilized.length,
+        totalRemainingCapacity: totalFreeCapacity,
+      },
+      warehouses: whRows,
+      redistributionSuggestions,
+      capacityPlanning,
       suggestions,
       metrics: {
         totalWarehouses: warehouses.length,
@@ -205,7 +341,8 @@ export const getCachedWarehouseOptimization = query({
 // Cached AI predictions - resource depletion forecast
 export const getCachedResourceForecast = query({
   args: { organizationId: v.id("organizations") },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<ResourceForecastResult> => {
+    await requireOrganization(ctx, args.organizationId);
     // Check cache
     const cached = await ctx.db
       .query("aiCache")
@@ -300,6 +437,13 @@ export const getCachedResourceForecast = query({
     );
 
     const result = {
+      resources: forecasts.map((f): ResourceForecastEntry => ({
+        name: f.resourceName,
+        trend: f.trend,
+        currentStock: f.currentStock,
+        avgDailyUsage: f.avgDailyUsage,
+        daysUntilDepletion: f.daysUntilDepletion,
+      })),
       forecasts,
       summary: {
         critical: forecasts.filter(f => f.severity === "critical").length,
@@ -321,7 +465,8 @@ export const getCachedDemandForecast = query({
     organizationId: v.id("organizations"),
     cropId: v.optional(v.id("crops")),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<DemandForecastResult> => {
+    await requireOrganization(ctx, args.organizationId);
     const cacheKey = args.cropId ? `demand_forecast_${args.cropId}` : "demand_forecast_all";
 
     const cached = await ctx.db
@@ -336,7 +481,7 @@ export const getCachedDemandForecast = query({
     }
 
     const crops = args.cropId
-      ? await ctx.db.get(args.cropId).then(c => c ? [c] : [])
+      ? await ctx.db.get(args.cropId).then(c => (c && c.organizationId === args.organizationId ? [c] : []))
       : await ctx.db.query("crops")
           .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
           .collect();
@@ -346,7 +491,8 @@ export const getCachedDemandForecast = query({
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
 
-    // Seasonal multipliers based on Indian agricultural seasons
+    // Known seasonal profiles for staple crops; universal items derive monthly
+    // seasonality from their own allocation history or use a neutral 1.0 baseline.
     const SEASONAL_MULTIPLIERS: Record<string, Record<number, number>> = {
       Wheat: { 0: 0.3, 1: 0.2, 2: 0.5, 3: 1.2, 4: 1.5, 5: 0.8, 6: 0.4, 7: 0.3, 8: 0.4, 9: 0.8, 10: 1.2, 11: 0.6 },
       Rice:  { 0: 0.3, 1: 0.3, 2: 0.4, 3: 0.5, 4: 0.7, 5: 1.2, 6: 1.5, 7: 1.3, 8: 1.0, 9: 0.8, 10: 0.5, 11: 0.3 },
@@ -354,7 +500,21 @@ export const getCachedDemandForecast = query({
       Soybean: { 0: 0.3, 1: 0.3, 2: 0.4, 3: 0.5, 4: 0.8, 5: 1.3, 6: 1.5, 7: 1.4, 8: 1.1, 9: 0.7, 10: 0.4, 11: 0.3 },
     };
 
-    const DEFAULT_SEASONAL: Record<number, number> = { 0: 0.6, 1: 0.7, 2: 0.9, 3: 1.0, 4: 1.2, 5: 1.3, 6: 1.1, 7: 1.0, 8: 0.9, 9: 0.8, 10: 0.7, 11: 0.6 };
+    function deriveHistoricalSeasonality(itemAllocs: { createdAt: number; allocatedQuantity: number }[]): Record<number, number> {
+      const byMonth = new Map<number, number>();
+      for (const a of itemAllocs) {
+        const m = new Date(a.createdAt).getMonth();
+        byMonth.set(m, (byMonth.get(m) ?? 0) + a.allocatedQuantity);
+      }
+      if (byMonth.size < 2) return {};
+      const avg = Array.from(byMonth.values()).reduce((s, v) => s + v, 0) / byMonth.size;
+      if (avg <= 0) return {};
+      const pattern: Record<number, number> = {};
+      for (const [m, total] of byMonth.entries()) {
+        pattern[m] = Math.round(Math.min(2.0, Math.max(0.4, total / avg)) * 100) / 100;
+      }
+      return pattern;
+    }
 
     const forecasts = crops.map(crop => {
       const cropAllocations = allocations
@@ -377,8 +537,8 @@ export const getCachedDemandForecast = query({
       const daySpan = Math.max(1, (cropAllocations[cropAllocations.length - 1].createdAt - cropAllocations[0].createdAt) / 86400000);
       const baseDailyRate = totalAllocated / daySpan;
 
-      // Apply seasonal multipliers
-      const seasonalPattern = SEASONAL_MULTIPLIERS[crop.name] || DEFAULT_SEASONAL;
+      // Apply seasonal multipliers (preset if matched, otherwise data-driven or neutral 1.0)
+      const seasonalPattern = SEASONAL_MULTIPLIERS[crop.name] ?? deriveHistoricalSeasonality(cropAllocations);
       const currentMonth = new Date().getMonth();
 
       const monthlyForecasts = [];
@@ -419,7 +579,42 @@ export const getCachedDemandForecast = query({
       };
     });
 
+    const cropRows: DemandCropEntry[] = crops.map((crop) => {
+      const cropAllocations = allocations
+        .filter((a) => a.cropId === crop._id)
+        .sort((a, b) => a.createdAt - b.createdAt);
+      const fc = forecasts.find((f) => f.cropId === crop._id);
+      const base: DemandCropEntry = {
+        name: crop.name,
+        trend: "stable",
+        currentQuantity: crop.quantity,
+        growthRate: 0,
+        seasonalFactor: 1,
+        projections: [],
+      };
+      if (cropAllocations.length < 2 || !fc || !fc.forecast) return base;
+      const mid = cropAllocations.length >> 1;
+      const first = cropAllocations.slice(0, mid).reduce((s, a) => s + a.allocatedQuantity, 0);
+      const second = cropAllocations.slice(mid).reduce((s, a) => s + a.allocatedQuantity, 0);
+      const growthRate = first > 0 ? Math.round(((second - first) / first) * 1000) / 10 : 0;
+      return {
+        ...base,
+        trend: fc.trend ?? "stable",
+        growthRate,
+        seasonalFactor: fc.forecast[0]?.seasonalMultiplier ?? 1,
+        projections: fc.forecast.map((m) => ({ projected: m.projectedDemand })),
+      };
+    });
+
     return {
+      summary: {
+        totalCurrentQuantity: crops.reduce((s, c) => s + c.quantity, 0),
+        avgGrowthRate: cropRows.length > 0
+          ? Math.round((cropRows.reduce((s, c) => s + c.growthRate, 0) / cropRows.length) * 10) / 10
+          : 0,
+        highDemandCrops: cropRows.filter((c) => c.trend === "increasing").length,
+      },
+      crops: cropRows,
       forecasts,
       generatedAt: Date.now(),
       fromCache: false,
