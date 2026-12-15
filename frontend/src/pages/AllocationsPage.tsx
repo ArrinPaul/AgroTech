@@ -10,6 +10,7 @@ import { useToast } from "../components/Toast";
 import { usePagination } from "../hooks/usePagination";
 import { validateNumberRange } from "../utils/security";
 import { getFriendlyErrorMessage } from "../utils/errors";
+import { exportToExcel } from "../utils/exportUtils";
 import { getDomainConfig } from "../config/domain";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -506,6 +507,19 @@ export default function AllocationsPage() {
     addToast("Allocations exported to CSV", "success");
   }
 
+  function handleExportExcel() {
+    const headers = [domain.terms.item, domain.terms.warehouse, "Quantity", "Allocated By", "Date"];
+    const rows = sorted.map((a) => [
+      a.cropName ?? a.cropId,
+      a.warehouseName ?? a.warehouseId,
+      a.allocatedQuantity,
+      a.createdByName ?? a.createdBy,
+      new Date(a.createdAt).toLocaleDateString(),
+    ]);
+    exportToExcel(headers, rows, `allocations_${new Date().toISOString().split("T")[0]}`);
+    addToast(`${domain.terms.allocations} exported to Excel`, "success");
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -516,6 +530,10 @@ export default function AllocationsPage() {
             <Button variant="secondary" onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
               Export CSV
+            </Button>
+            <Button variant="secondary" onClick={handleExportExcel}>
+              <Download size={14} aria-hidden="true" />
+              Export Excel
             </Button>
             <Button variant="secondary" onClick={() => setTransferOpen(true)}>
               <ArrowLeftRight size={14} aria-hidden="true" />

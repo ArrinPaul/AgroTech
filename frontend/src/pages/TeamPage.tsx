@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { Users, UserPlus, Shield, Building2, SlidersHorizontal, Trash2, Bell } from "lucide-react";
+import { Users, UserPlus, Shield, Building2, SlidersHorizontal, Trash2, Bell, Key, Webhook } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useOrganization } from "../contexts/OrganizationContext";
@@ -42,6 +42,13 @@ export default function TeamPage() {
   const deleteUnit = useMutation(api.units.deleteUnit);
   const alertRules = useQuery(api.alerts.listAlertRules, currentOrgId ? { organizationId: currentOrgId } : "skip");
   const upsertAlertRule = useMutation(api.alerts.upsertAlertRule);
+  const apiKeys = useQuery(api.integrations.listApiKeys, currentOrgId && isAdmin ? { organizationId: currentOrgId } : "skip");
+  const createApiKey = useMutation(api.integrations.createApiKey);
+  const revokeApiKey = useMutation(api.integrations.revokeApiKey);
+  const webhooks = useQuery(api.integrations.listWebhooks, currentOrgId && isAdmin ? { organizationId: currentOrgId } : "skip");
+  const createWebhook = useMutation(api.integrations.createWebhook);
+  const toggleWebhook = useMutation(api.integrations.toggleWebhook);
+  const deleteWebhook = useMutation(api.integrations.deleteWebhook);
   const { addToast } = useToast();
 
   const [savingIndustry, setSavingIndustry] = useState(false);
@@ -74,6 +81,16 @@ export default function TeamPage() {
 
   const [ruleDrafts, setRuleDrafts] = useState<Record<string, { enabled?: boolean; threshold?: string }>>({});
   const [savingRule, setSavingRule] = useState<string | null>(null);
+
+  const [keyName, setKeyName] = useState("");
+  const [keyScopes, setKeyScopes] = useState("items:read,movements:read");
+  const [creatingKey, setCreatingKey] = useState(false);
+  const [revealedKey, setRevealedKey] = useState<string | null>(null);
+
+  const [whUrl, setWhUrl] = useState("");
+  const [whEvents, setWhEvents] = useState("stock.low,allocation.created,po.received");
+  const [creatingWh, setCreatingWh] = useState(false);
+  const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
 
   const [locale, setLocale] = useState(() => selectedOrganization?.locale ?? "en");
   const [currency, setCurrency] = useState(() => selectedOrganization?.currency ?? "USD");
@@ -584,6 +601,161 @@ export default function TeamPage() {
           })}
         </div>
       </div>
+
+      {isAdmin && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* API Keys */}
+          <div className="card overflow-hidden">
+            <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Key size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  API Keys
+                </h2>
+              </div>
+              <span className="text-xs text-[var(--text-muted)]">{apiKeys?.length ?? 0} keys</span>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!currentOrgId || !keyName.trim()) return;
+                const scopes = keyScopes.split(",").map((s) => s.trim()).filter(Boolean);
+                setCreatingKey(true);
+                try {
+                  const res = await createApiKey({
+                    organizationId: currentOrgId,
+                    name: keyName.trim(),
+                    scopes: scopes.length > 0 ? scopes : ["items:read"],
+                  });
+                  setRevealedKey(res.rawKey);
+                  setKeyName("");
+                  addToast("API key created", "success");
+                } catch (err) {
+                  addToast(getFriendlyErrorMessage(err), "error");
+                } finally {
+                  setCreatingKey(false);
+                }
+              }}
+              className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2"
+            >
+              <input type="text" required value={keyName} onChange={(e) => setKeyName(e.target.value)} placeholder="Key name (e.g. ERP Sync)" className="input text-xs flex-1 min-w-[140px]" aria-label="API key name" />
+              <input type="text" value={keyScopes} onChange={(e) => setKeyScopes(e.target.value)} placeholder="Scopes (comma-separated)" className="input text-xs flex-1 min-w-[160px]" aria-label="API key scopes" />
+              <Button type="submit" variant="secondary" loading={creatingKey}>Create Key</Button>
+            </form>
+            {revealedKey && (
+              <div className="px-4 py-2.5 bg-emerald-500/10 border-b border-[var(--border)] text-xs space-y-1">
+                <p className="font-medium text-emerald-700 dark:text-emerald-300">Copy your new API key now (shown once):</p>
+                <div className="flex items-center justify-between gap-2">
+                  <code className="font-mono text-[11px] break-all text-[var(--text-primary)]">{revealedKey}</code>
+                  <button type="button" onClick={() => setRevealedKey(null)} className="text-[11px] underline text-[var(--text-muted)]">Dismiss</button>
+                </div>
+              </div>
+            )}
+            {apiKeys && apiKeys.length > 0 && (
+              <div className="divide-y divide-[var(--border)]">
+                {apiKeys.map((k) => (
+                  <div key={k._id} className="px-5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                    <div>
+                      <p className="font-medium text-[var(--text-primary)]">
+                        {k.name} <span className="font-mono text-[11px] text-[var(--text-muted)]">({k.keyPrefix}...)</span>
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)]">{k.scopes.join(", ")}</p>
+                    </div>
+                    {k.revokedAt ? (
+                      <span className="text-[11px] text-rose-600 font-medium">Revoked</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => revokeApiKey({ id: k._id }).then(() => addToast("API key revoked", "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
+                        className="text-rose-600 hover:underline"
+                      >
+                        Revoke
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Outgoing Webhooks */}
+          <div className="card overflow-hidden">
+            <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Webhook size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Outgoing Webhooks
+                </h2>
+              </div>
+              <span className="text-xs text-[var(--text-muted)]">{webhooks?.length ?? 0} endpoints</span>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!currentOrgId || !whUrl.trim()) return;
+                const events = whEvents.split(",").map((s) => s.trim()).filter(Boolean);
+                setCreatingWh(true);
+                try {
+                  const res = await createWebhook({
+                    organizationId: currentOrgId,
+                    url: whUrl.trim(),
+                    events,
+                  });
+                  setRevealedSecret(res.secret);
+                  setWhUrl("");
+                  addToast("Webhook created", "success");
+                } catch (err) {
+                  addToast(getFriendlyErrorMessage(err), "error");
+                } finally {
+                  setCreatingWh(false);
+                }
+              }}
+              className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2"
+            >
+              <input type="url" required value={whUrl} onChange={(e) => setWhUrl(e.target.value)} placeholder="https://example.com/webhook" className="input text-xs flex-1 min-w-[180px]" aria-label="Webhook URL" />
+              <input type="text" required value={whEvents} onChange={(e) => setWhEvents(e.target.value)} placeholder="Events (comma-separated)" className="input text-xs flex-1 min-w-[160px]" aria-label="Webhook events" />
+              <Button type="submit" variant="secondary" loading={creatingWh}>Add Webhook</Button>
+            </form>
+            {revealedSecret && (
+              <div className="px-4 py-2.5 bg-emerald-500/10 border-b border-[var(--border)] text-xs space-y-1">
+                <p className="font-medium text-emerald-700 dark:text-emerald-300">Signing secret (shown once):</p>
+                <div className="flex items-center justify-between gap-2">
+                  <code className="font-mono text-[11px] break-all text-[var(--text-primary)]">{revealedSecret}</code>
+                  <button type="button" onClick={() => setRevealedSecret(null)} className="text-[11px] underline text-[var(--text-muted)]">Dismiss</button>
+                </div>
+              </div>
+            )}
+            {webhooks && webhooks.length > 0 && (
+              <div className="divide-y divide-[var(--border)]">
+                {webhooks.map((w) => (
+                  <div key={w._id} className="px-5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-mono text-[11px] truncate text-[var(--text-primary)]">{w.url}</p>
+                      <p className="text-[11px] text-[var(--text-muted)] truncate">{w.events.join(", ")}</p>
+                    </div>
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleWebhook({ id: w._id, enabled: !w.enabled }).then(() => addToast(w.enabled ? "Webhook paused" : "Webhook enabled", "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
+                        className="text-[var(--accent)] hover:underline"
+                      >
+                        {w.enabled ? "Enabled" : "Paused"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteWebhook({ id: w._id }).then(() => addToast("Webhook deleted", "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
+                        className="text-rose-600 hover:underline flex items-center gap-1"
+                      >
+                        <Trash2 size={12} /> Remove
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">

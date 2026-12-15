@@ -14,6 +14,7 @@ import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import { exportBarcodeLabels } from "../utils/labelExport";
+import { exportToExcel } from "../utils/exportUtils";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
@@ -639,6 +640,20 @@ export default function CropsPage() {
     addToast("Crops exported to CSV", "success");
   }
 
+  function handleExportExcel() {
+    const headers = ["Name", "Quantity", "Allocated", "Status", "Created", "Resources"];
+    const rows = filtered.map((c) => [
+      c.name,
+      c.quantity,
+      allocations.filter((a) => a.cropId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0),
+      c.status,
+      new Date(c.createdAt).toLocaleDateString(),
+      cropResources.filter((cr) => cr.cropId === c._id).length,
+    ]);
+    exportToExcel(headers, rows, `items_${new Date().toISOString().split("T")[0]}`);
+    addToast(`${domain.terms.items} exported to Excel`, "success");
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -669,6 +684,10 @@ export default function CropsPage() {
             <Button variant="secondary" onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
               Export CSV
+            </Button>
+            <Button variant="secondary" onClick={handleExportExcel}>
+              <Download size={14} aria-hidden="true" />
+              Export Excel
             </Button>
             {canManage && (
               <Button variant="secondary" onClick={() => setImportOpen(true)}>

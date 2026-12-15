@@ -14,6 +14,7 @@ import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import { exportBarcodeLabels } from "../utils/labelExport";
+import { exportToExcel } from "../utils/exportUtils";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
@@ -612,6 +613,18 @@ export default function ResourcesPage() {
     addToast("Resources exported to CSV", "success");
   }
 
+  function handleExportExcel() {
+    const headers = ["Name", "Type", "Stock Quantity", "Status"];
+    const rows = filtered.map((r) => [
+      r.name,
+      r.type,
+      r.stockQuantity,
+      r.stockQuantity <= 0 ? "Out of Stock" : r.stockQuantity < 50 ? "Low Stock" : "In Stock",
+    ]);
+    exportToExcel(headers, rows, `resources_${new Date().toISOString().split("T")[0]}`);
+    addToast(`${domain.terms.resources} exported to Excel`, "success");
+  }
+
   const outOfStock = resources.filter((r) => (r.stockQuantity ?? 0) === 0).length;
   const lowStock = resources.filter((r) => r.stockQuantity > 0 && r.stockQuantity < 50).length;
 
@@ -653,6 +666,10 @@ export default function ResourcesPage() {
             <Button variant="secondary" onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
               Export CSV
+            </Button>
+            <Button variant="secondary" onClick={handleExportExcel}>
+              <Download size={14} aria-hidden="true" />
+              Export Excel
             </Button>
             {canManage && (
               <>

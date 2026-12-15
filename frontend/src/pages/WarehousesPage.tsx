@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { getFriendlyErrorMessage } from "../utils/errors";
+import { exportToExcel } from "../utils/exportUtils";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { useToast } from "../components/Toast";
@@ -303,6 +304,20 @@ export default function WarehousesPage() {
     addToast("Warehouses exported to CSV", "success");
   }
 
+  function handleExportExcel() {
+    const headers = ["Name", "Location", "Total Capacity", "Used Capacity", "Utilization %", "Created"];
+    const rows = filtered.map((w) => [
+      w.name,
+      w.location,
+      w.totalCapacity,
+      w.usedCapacity,
+      w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0,
+      new Date(w.createdAt).toLocaleDateString(),
+    ]);
+    exportToExcel(headers, rows, `warehouses_${new Date().toISOString().split("T")[0]}`);
+    addToast("Warehouses exported to Excel", "success");
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -322,6 +337,10 @@ export default function WarehousesPage() {
             <Button variant="secondary" onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
               Export CSV
+            </Button>
+            <Button variant="secondary" onClick={handleExportExcel}>
+              <Download size={14} aria-hidden="true" />
+              Export Excel
             </Button>
             {canManage && (
               <>
