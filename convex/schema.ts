@@ -9,6 +9,7 @@ export default defineSchema({
     email: v.string(),
     name: v.optional(v.string()),
     role: v.union(v.literal("ADMIN"), v.literal("MANAGER"), v.literal("OPERATOR")),
+    customRoleId: v.optional(v.id("customRoles")),
     organizationId: v.optional(v.id("organizations")),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -23,6 +24,33 @@ export default defineSchema({
     industry: v.optional(industryValidator),
     capacityWarningPct: v.optional(v.number()),
     capacityCriticalPct: v.optional(v.number()),
+    valuationMethod: v.optional(
+      v.union(v.literal("FIFO"), v.literal("FEFO"), v.literal("WEIGHTED_AVG"))
+    ),
+    locale: v.optional(v.string()),
+    currency: v.optional(v.string()),
+    timezone: v.optional(v.string()),
+    notificationEmail: v.optional(v.string()),
+    emailNotificationsEnabled: v.optional(v.boolean()),
+    retentionDays: v.optional(v.number()),
+    customDomainConfig: v.optional(
+      v.object({
+        terms: v.optional(
+          v.object({
+            item: v.optional(v.string()),
+            items: v.optional(v.string()),
+            resource: v.optional(v.string()),
+            resources: v.optional(v.string()),
+            warehouse: v.optional(v.string()),
+            warehouses: v.optional(v.string()),
+            allocation: v.optional(v.string()),
+            allocations: v.optional(v.string()),
+          })
+        ),
+        statusLabels: v.optional(v.record(v.string(), v.string())),
+        resourceTypeLabels: v.optional(v.record(v.string(), v.string())),
+      })
+    ),
     createdAt: v.number(),
     updatedAt: v.number(),
   }),
@@ -59,13 +87,44 @@ export default defineSchema({
     location: v.string(),
     totalCapacity: v.number(),
     usedCapacity: v.number(),
+    deletedAt: v.optional(v.number()),
     organizationId: v.id("organizations"),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_organization", ["organizationId"]),
 
-  // Crops / Inventory items table
+  // Inventory items table (primary universal table)
+  items: defineTable({
+    name: v.string(),
+    sku: v.optional(v.string()),
+    barcode: v.optional(v.string()),
+    category: v.optional(v.string()),
+    unit: v.optional(v.string()),
+    unitCost: v.optional(v.number()),
+    quantity: v.number(),
+    status: itemStatusValidator,
+    categoryId: v.optional(v.id("itemCategories")),
+    parentItemId: v.optional(v.id("items")),
+    variantAttributes: v.optional(v.record(v.string(), v.string())),
+    baseUnitId: v.optional(v.id("unitDefinitions")),
+    purchaseUnitId: v.optional(v.id("unitDefinitions")),
+    salesUnitId: v.optional(v.id("unitDefinitions")),
+    customFields: v.optional(v.record(v.string(), v.union(v.string(), v.number(), v.boolean()))),
+    deletedAt: v.optional(v.number()),
+    migratedFromCropId: v.optional(v.id("crops")),
+    organizationId: v.id("organizations"),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_status", ["status"])
+    .index("by_category", ["categoryId"])
+    .index("by_parent_item", ["parentItemId"])
+    .index("by_org_barcode", ["organizationId", "barcode"])
+    .index("by_migrated_crop", ["migratedFromCropId"]),
+
+  // Legacy crops table (kept during compat window; use items)
   crops: defineTable({
     name: v.string(),
     sku: v.optional(v.string()),
@@ -93,14 +152,26 @@ export default defineSchema({
     minStockThreshold: v.optional(v.number()),
     reorderQuantity: v.optional(v.number()),
     supplierId: v.optional(v.id("suppliers")),
+    deletedAt: v.optional(v.number()),
     organizationId: v.id("organizations"),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_type", ["type"]),
+    .index("by_type", ["type"])
+    .index("by_org_barcode", ["organizationId", "barcode"]),
 
-  // Crop-Resource linking table
+  // Item-Resource linking table (BOM / required supplies)
+  itemResources: defineTable({
+    itemId: v.id("items"),
+    resourceId: v.id("resources"),
+    requiredQuantity: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_item", ["itemId"])
+    .index("by_resource", ["resourceId"]),
+
+  // Legacy Crop-Resource linking table (kept during compat window)
   cropResources: defineTable({
     cropId: v.id("crops"),
     resourceId: v.id("resources"),
@@ -112,7 +183,9 @@ export default defineSchema({
 
   // Allocations table
   allocations: defineTable({
-    cropId: v.id("crops"),
+    itemId: v.optional(v.id("items")),
+    cropId: v.optional(v.id("crops")),
+    lotId: v.optional(v.id("lots")),
     warehouseId: v.id("warehouses"),
     allocatedQuantity: v.number(),
     batchNumber: v.optional(v.string()),
@@ -124,14 +197,19 @@ export default defineSchema({
   })
     .index("by_organization", ["organizationId"])
     .index("by_warehouse", ["warehouseId"])
-    .index("by_crop", ["cropId"]),
+    .index("by_item", ["itemId"])
+    .index("by_crop", ["cropId"])
+    .index("by_lot", ["lotId"])
+    .index("by_bin", ["binId"]),
 
   // Warehouse-to-warehouse transfer orders
   transfers: defineTable({
     organizationId: v.id("organizations"),
-    cropId: v.id("crops"),
+    itemId: v.optional(v.id("items")),
+    cropId: v.optional(v.id("crops")),
     fromWarehouseId: v.id("warehouses"),
     toWarehouseId: v.id("warehouses"),
+    toBinId: v.optional(v.id("storageBins")),
     quantity: v.number(),
     status: v.union(v.literal("IN_TRANSIT"), v.literal("RECEIVED"), v.literal("CANCELLED")),
     notes: v.optional(v.string()),
@@ -162,7 +240,8 @@ export default defineSchema({
     resourceId: v.id("resources"),
     quantityUsed: v.number(),
     allocationId: v.id("allocations"),
-    cropId: v.id("crops"),
+    itemId: v.optional(v.id("items")),
+    cropId: v.optional(v.id("crops")),
     organizationId: v.id("organizations"),
     timestamp: v.number(),
   })
@@ -190,7 +269,10 @@ export default defineSchema({
       v.literal("CAPACITY_WARNING"),
       v.literal("DEPLETION_ALERT"),
       v.literal("ALLOCATION_COMPLETE"),
+      v.literal("ITEM_STATUS_CHANGE"),
       v.literal("CROP_STATUS_CHANGE"),
+      v.literal("EXPIRY_WARNING"),
+      v.literal("OVERDUE_PO"),
       v.literal("SYSTEM_ALERT"),
       v.literal("AI_RECOMMENDATION")
     ),
@@ -213,10 +295,12 @@ export default defineSchema({
     resourceId: v.id("resources"),
     supplierId: v.optional(v.id("suppliers")),
     quantity: v.number(),
+    receivedQuantity: v.optional(v.number()),
     unitCost: v.optional(v.number()),
     status: v.union(
       v.literal("DRAFT"),
       v.literal("ORDERED"),
+      v.literal("PARTIALLY_RECEIVED"),
       v.literal("RECEIVED"),
       v.literal("CANCELLED")
     ),
@@ -237,4 +321,286 @@ export default defineSchema({
     windowEnd: v.number(),
   })
     .index("by_key", ["key"]),
+
+  // Stock movement ledger (source of truth for inventory deltas)
+  stockMovements: defineTable({
+    organizationId: v.id("organizations"),
+    entityType: v.union(v.literal("crop"), v.literal("item"), v.literal("resource")),
+    entityId: v.string(),
+    warehouseId: v.optional(v.id("warehouses")),
+    binId: v.optional(v.id("storageBins")),
+    type: v.union(
+      v.literal("IN"),
+      v.literal("OUT"),
+      v.literal("TRANSFER_OUT"),
+      v.literal("TRANSFER_IN"),
+      v.literal("ADJUST")
+    ),
+    delta: v.number(),
+    balanceAfter: v.number(),
+    reason: v.string(),
+    referenceType: v.optional(v.string()),
+    referenceId: v.optional(v.string()),
+    performedBy: v.id("users"),
+    createdAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_entity", ["entityType", "entityId"])
+    .index("by_warehouse", ["warehouseId"]),
+
+  // Org-defined custom fields per item category
+  customFieldDefinitions: defineTable({
+    organizationId: v.id("organizations"),
+    name: v.string(),
+    key: v.string(),
+    fieldType: v.union(
+      v.literal("text"),
+      v.literal("number"),
+      v.literal("boolean"),
+      v.literal("select"),
+      v.literal("date")
+    ),
+    options: v.optional(v.array(v.string())),
+    required: v.boolean(),
+    category: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_org_key", ["organizationId", "key"]),
+
+  // Hierarchical item categories
+  itemCategories: defineTable({
+    organizationId: v.id("organizations"),
+    name: v.string(),
+    parentId: v.optional(v.id("itemCategories")),
+    description: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_parent", ["parentId"]),
+
+  // Units of measure with base-unit conversion factors
+  unitDefinitions: defineTable({
+    organizationId: v.id("organizations"),
+    name: v.string(),
+    symbol: v.string(),
+    baseUnitSymbol: v.string(),
+    conversionFactor: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_org_symbol", ["organizationId", "symbol"]),
+
+  // First-class lots / batches & serial numbers
+  lots: defineTable({
+    organizationId: v.id("organizations"),
+    itemId: v.id("items"),
+    lotNumber: v.string(),
+    serialNumbers: v.optional(v.array(v.string())),
+    quantity: v.number(),
+    status: v.union(
+      v.literal("ACTIVE"),
+      v.literal("QA_HOLD"),
+      v.literal("RECALLED"),
+      v.literal("EXPIRED")
+    ),
+    expiresAt: v.optional(v.number()),
+    warehouseId: v.optional(v.id("warehouses")),
+    binId: v.optional(v.id("storageBins")),
+    notes: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_item", ["itemId"])
+    .index("by_org_lot", ["organizationId", "lotNumber"]),
+
+  // Configurable alert rules per organization
+  alertRules: defineTable({
+    organizationId: v.id("organizations"),
+    ruleType: v.union(
+      v.literal("LOW_STOCK"),
+      v.literal("EXPIRY_WINDOW"),
+      v.literal("CAPACITY"),
+      v.literal("OVERDUE_PO")
+    ),
+    enabled: v.boolean(),
+    thresholdValue: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_org_type", ["organizationId", "ruleType"]),
+
+  // Outbound sales / customer orders
+  salesOrders: defineTable({
+    organizationId: v.id("organizations"),
+    orderNumber: v.string(),
+    customerName: v.string(),
+    customerEmail: v.optional(v.string()),
+    status: v.union(
+      v.literal("DRAFT"),
+      v.literal("RESERVED"),
+      v.literal("PICKED"),
+      v.literal("SHIPPED"),
+      v.literal("CANCELLED")
+    ),
+    notes: v.optional(v.string()),
+    createdBy: v.id("users"),
+    shippedBy: v.optional(v.id("users")),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    shippedAt: v.optional(v.number()),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_status", ["organizationId", "status"]),
+
+  salesOrderLines: defineTable({
+    organizationId: v.id("organizations"),
+    salesOrderId: v.id("salesOrders"),
+    itemId: v.id("items"),
+    warehouseId: v.id("warehouses"),
+    binId: v.optional(v.id("storageBins")),
+    lotId: v.optional(v.id("lots")),
+    quantity: v.number(),
+    pickedQuantity: v.number(),
+  })
+    .index("by_order", ["salesOrderId"])
+    .index("by_organization", ["organizationId"]),
+
+  // Cycle counts & stock adjustments with approval
+  cycleCounts: defineTable({
+    organizationId: v.id("organizations"),
+    warehouseId: v.id("warehouses"),
+    status: v.union(
+      v.literal("OPEN"),
+      v.literal("SUBMITTED"),
+      v.literal("APPROVED"),
+      v.literal("REJECTED")
+    ),
+    notes: v.optional(v.string()),
+    createdBy: v.id("users"),
+    reviewedBy: v.optional(v.id("users")),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    reviewedAt: v.optional(v.number()),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_warehouse", ["warehouseId"]),
+
+  cycleCountLines: defineTable({
+    organizationId: v.id("organizations"),
+    cycleCountId: v.id("cycleCounts"),
+    entityType: v.union(v.literal("item"), v.literal("resource")),
+    entityId: v.string(),
+    expectedQuantity: v.number(),
+    countedQuantity: v.optional(v.number()),
+    variance: v.optional(v.number()),
+    reason: v.optional(v.string()),
+  })
+    .index("by_cycle_count", ["cycleCountId"]),
+
+  // Historical supplier pricing captured on PO receipts
+  supplierPriceHistory: defineTable({
+    organizationId: v.id("organizations"),
+    supplierId: v.id("suppliers"),
+    resourceId: v.id("resources"),
+    purchaseOrderId: v.id("purchaseOrders"),
+    unitCost: v.number(),
+    quantity: v.number(),
+    recordedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_supplier_resource", ["supplierId", "resourceId"])
+    .index("by_resource", ["resourceId"]),
+
+  // Manufacturing work orders (using itemResources as BOM)
+  workOrders: defineTable({
+    organizationId: v.id("organizations"),
+    orderNumber: v.string(),
+    outputItemId: v.id("items"),
+    targetQuantity: v.number(),
+    producedQuantity: v.optional(v.number()),
+    warehouseId: v.optional(v.id("warehouses")),
+    status: v.union(
+      v.literal("PLANNED"),
+      v.literal("IN_PROGRESS"),
+      v.literal("COMPLETED"),
+      v.literal("CANCELLED")
+    ),
+    notes: v.optional(v.string()),
+    createdBy: v.id("users"),
+    completedBy: v.optional(v.id("users")),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    completedAt: v.optional(v.number()),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_status", ["organizationId", "status"]),
+
+  // Public API keys (SHA-256 hashed; raw key shown once on creation)
+  apiKeys: defineTable({
+    organizationId: v.id("organizations"),
+    name: v.string(),
+    keyPrefix: v.string(),
+    keyHash: v.string(),
+    scopes: v.array(v.string()),
+    revokedAt: v.optional(v.number()),
+    createdBy: v.id("users"),
+    createdAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_key_hash", ["keyHash"]),
+
+  // Outgoing webhooks
+  webhooks: defineTable({
+    organizationId: v.id("organizations"),
+    url: v.string(),
+    events: v.array(v.string()),
+    secret: v.string(),
+    enabled: v.boolean(),
+    createdBy: v.id("users"),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"]),
+
+  // Custom RBAC roles per organization
+  customRoles: defineTable({
+    organizationId: v.id("organizations"),
+    name: v.string(),
+    permissions: v.array(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"]),
+
+  // Per-warehouse user access control
+  warehousePermissions: defineTable({
+    organizationId: v.id("organizations"),
+    userId: v.id("users"),
+    warehouseId: v.id("warehouses"),
+    canRead: v.boolean(),
+    canWrite: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_user_warehouse", ["userId", "warehouseId"]),
+
+  // Outbound email / push notification delivery log
+  notificationDeliveries: defineTable({
+    organizationId: v.id("organizations"),
+    alertId: v.optional(v.id("alerts")),
+    channel: v.union(v.literal("email"), v.literal("push")),
+    recipient: v.string(),
+    subject: v.string(),
+    status: v.union(v.literal("SENT"), v.literal("SKIPPED"), v.literal("FAILED")),
+    error: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"]),
 });

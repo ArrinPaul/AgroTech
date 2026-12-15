@@ -144,4 +144,47 @@ describe("aiCache.getCachedDemandForecast", () => {
     const { a, b } = await seedWorld();
     await expectConvexError(b.as.ADMIN.query(api.aiCache.getCachedDemandForecast, { organizationId: a.orgId }));
   });
+
+  it("computes deterministic safetyStock and reorderPoint using supplier leadTimeDays", async () => {
+    const { t, a } = await seedWorld();
+    const supplierId = await a.as.MANAGER.mutation(api.suppliers.createSupplier, {
+      organizationId: a.orgId,
+      name: "LeadTime Supplier",
+      leadTimeDays: 10,
+    });
+    const whId = await insertWarehouse(t, a.orgId, { totalCapacity: 1000 });
+    const itemId = await a.as.MANAGER.mutation(api.items.createItem, {
+      organizationId: a.orgId,
+      name: "Item X",
+      quantity: 500,
+    });
+    const resId = await a.as.MANAGER.mutation(api.resources.createResource, {
+      organizationId: a.orgId,
+      name: "Res X",
+      type: "RAW_MATERIAL",
+      stockQuantity: 100,
+      supplierId,
+    });
+    await a.as.MANAGER.mutation(api.resources.linkResourceToItem, {
+      itemId,
+      resourceId: resId,
+      requiredQuantity: 1,
+    });
+    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+      itemId,
+      warehouseId: whId,
+      quantity: 60,
+      organizationId: a.orgId,
+    });
+
+    const forecast = await a.as.OPERATOR.query(api.aiCache.getCachedResourceForecast, {
+      organizationId: a.orgId,
+    });
+    expect(forecast.forecasts).toHaveLength(1);
+    expect(forecast.forecasts[0].leadTimeDays).toBe(10);
+    expect(Number(forecast.forecasts[0].safetyStock)).toBeGreaterThan(0);
+    expect(Number(forecast.forecasts[0].reorderPoint)).toBeGreaterThanOrEqual(
+      Number(forecast.forecasts[0].safetyStock)
+    );
+  });
 });

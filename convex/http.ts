@@ -66,4 +66,60 @@ http.route({
   }),
 });
 
+async function authenticateApiRequest(
+  ctx: Parameters<Parameters<typeof httpAction>[0]>[0],
+  request: Request,
+  requiredScope: string
+) {
+  const authHeader = request.headers.get("authorization") ?? "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) return null;
+  const key = await ctx.runQuery(internal.integrations.verifyApiKey, { rawKey: token });
+  if (!key) return null;
+  if (!key.scopes.includes(requiredScope) && !key.scopes.includes("*")) return null;
+  return key;
+}
+
+http.route({
+  path: "/api/v1/items",
+  method: "GET",
+  handler: httpAction(async (ctx, request) => {
+    const auth = await authenticateApiRequest(ctx, request, "items:read");
+    if (!auth) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    const items = await ctx.runQuery(internal.integrations.listItemsForApi, {
+      organizationId: auth.organizationId,
+    });
+    return new Response(JSON.stringify({ items }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }),
+});
+
+http.route({
+  path: "/api/v1/stock-movements",
+  method: "GET",
+  handler: httpAction(async (ctx, request) => {
+    const auth = await authenticateApiRequest(ctx, request, "stock:read");
+    if (!auth) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    const movements = await ctx.runQuery(internal.integrations.listMovementsForApi, {
+      organizationId: auth.organizationId,
+    });
+    return new Response(JSON.stringify({ movements }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }),
+});
+
 export default http;

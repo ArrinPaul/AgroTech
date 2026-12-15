@@ -22,13 +22,54 @@ async function world() {
   const allocationId = await a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, {
     cropId, warehouseId, quantity: 10, organizationId: a.orgId,
   });
+  const itemId = await a.as.ADMIN.mutation(api.items.createItem, {
+    name: "Org A Item", quantity: 100, organizationId: a.orgId,
+  });
+  const customFieldId = await a.as.ADMIN.mutation(api.customFields.createCustomField, {
+    organizationId: a.orgId, name: "Lot Code", fieldType: "text", required: false,
+  });
+  const categoryId = await a.as.ADMIN.mutation(api.itemCategories.createCategory, {
+    organizationId: a.orgId, name: "General",
+  });
+  const unitId = await a.as.ADMIN.mutation(api.units.createUnit, {
+    organizationId: a.orgId, name: "Piece", symbol: "pcs", baseUnitSymbol: "pcs", conversionFactor: 1,
+  });
+  const lotId = await a.as.ADMIN.mutation(api.lots.createLot, {
+    organizationId: a.orgId, itemId, lotNumber: "LOT-ORG-A", quantity: 10,
+  });
+  const salesOrderId = await a.as.ADMIN.mutation(api.salesOrders.createSalesOrder, {
+    organizationId: a.orgId,
+    orderNumber: "SO-ORG-A",
+    customerName: "Org A Customer",
+    lines: [{ itemId, warehouseId, quantity: 1 }],
+  });
+  const cycleCountId = await a.as.ADMIN.mutation(api.cycleCounts.createCycleCount, {
+    organizationId: a.orgId,
+    warehouseId,
+    targets: [{ entityType: "resource", entityId: resourceId }],
+  });
+  const workOrderId = await a.as.ADMIN.mutation(api.workOrders.createWorkOrder, {
+    organizationId: a.orgId,
+    orderNumber: "WO-ORG-A",
+    outputItemId: itemId,
+    targetQuantity: 5,
+  });
+  const apiKeyRes = await a.as.ADMIN.mutation(api.integrations.createApiKey, {
+    organizationId: a.orgId, name: "Org A Key", scopes: ["items:read"],
+  });
+  const webhookRes = await a.as.ADMIN.mutation(api.integrations.createWebhook, {
+    organizationId: a.orgId, url: "https://example.com/hook", events: ["stock.moved"],
+  });
+  const customRoleId = await a.as.ADMIN.mutation(api.permissions.createCustomRole, {
+    organizationId: a.orgId, name: "Org A Role", permissions: ["item:read"],
+  });
   const alertId = await t.run(async (ctx) =>
     ctx.db.insert("alerts", {
       organizationId: a.orgId, type: "SYSTEM_ALERT", title: "x", message: "y",
       severity: "info", read: false, dismissed: false, createdAt: Date.now(),
     })
   );
-  return { ...w, warehouseId, cropId, resourceId, allocationId, alertId };
+  return { ...w, warehouseId, cropId, itemId, customFieldId, categoryId, unitId, lotId, salesOrderId, cycleCountId, workOrderId, apiKeyId: apiKeyRes.id, webhookId: webhookRes.id, customRoleId, resourceId, allocationId, alertId };
 }
 
 type Ctx = Awaited<ReturnType<typeof world>>;
@@ -43,7 +84,34 @@ const cases: Case[] = [
   ["warehouses.deleteWarehouse", (b, c) => b.mutation(api.warehouses.deleteWarehouse, { id: c.warehouseId })],
   ["warehouses.getWarehouseUtilization", (b, c) => b.query(api.warehouses.getWarehouseUtilization, { id: c.warehouseId })],
   ["warehouses.getOrganizationWarehouseUtilization", (b, c) => b.query(api.warehouses.getOrganizationWarehouseUtilization, { organizationId: c.a.orgId })],
-  // crops
+  ["warehouses.reconcileOrgCapacity", (b, c) => b.mutation(api.warehouses.reconcileOrgCapacity, { organizationId: c.a.orgId })],
+  // custom fields
+  ["customFields.listCustomFields", (b, c) => b.query(api.customFields.listCustomFields, { organizationId: c.a.orgId })],
+  ["customFields.createCustomField", (b, c) => b.mutation(api.customFields.createCustomField, { organizationId: c.a.orgId, name: "Hack", fieldType: "text", required: false })],
+  ["customFields.updateCustomField", (b, c) => b.mutation(api.customFields.updateCustomField, { id: c.customFieldId, name: "Hacked" })],
+  ["customFields.deleteCustomField", (b, c) => b.mutation(api.customFields.deleteCustomField, { id: c.customFieldId })],
+  // stock movements
+  ["stockMovements.listStockMovements", (b, c) => b.query(api.stockMovements.listStockMovements, { organizationId: c.a.orgId })],
+  // items
+  ["items.listItems", (b, c) => b.query(api.items.listItems, { organizationId: c.a.orgId })],
+  ["items.getItem", (b, c) => b.query(api.items.getItem, { id: c.itemId })],
+  ["items.createItem", (b, c) => b.mutation(api.items.createItem, { name: "n", quantity: 1, organizationId: c.a.orgId })],
+  ["items.updateItem", (b, c) => b.mutation(api.items.updateItem, { id: c.itemId, name: "hacked" })],
+  ["items.updateItemStatus", (b, c) => b.mutation(api.items.updateItemStatus, { id: c.itemId, status: "STORED" })],
+  ["items.deleteItem", (b, c) => b.mutation(api.items.deleteItem, { id: c.itemId })],
+  ["items.getItemStatusDistribution", (b, c) => b.query(api.items.getItemStatusDistribution, { organizationId: c.a.orgId })],
+  ["items.listItemVariants", (b, c) => b.query(api.items.listItemVariants, { parentItemId: c.itemId })],
+  // item categories
+  ["itemCategories.listCategories", (b, c) => b.query(api.itemCategories.listCategories, { organizationId: c.a.orgId })],
+  ["itemCategories.createCategory", (b, c) => b.mutation(api.itemCategories.createCategory, { organizationId: c.a.orgId, name: "Hack" })],
+  ["itemCategories.updateCategory", (b, c) => b.mutation(api.itemCategories.updateCategory, { id: c.categoryId, name: "Hacked" })],
+  ["itemCategories.deleteCategory", (b, c) => b.mutation(api.itemCategories.deleteCategory, { id: c.categoryId })],
+  // units
+  ["units.listUnits", (b, c) => b.query(api.units.listUnits, { organizationId: c.a.orgId })],
+  ["units.createUnit", (b, c) => b.mutation(api.units.createUnit, { organizationId: c.a.orgId, name: "Hack", symbol: "hk", baseUnitSymbol: "pcs", conversionFactor: 1 })],
+  ["units.deleteUnit", (b, c) => b.mutation(api.units.deleteUnit, { id: c.unitId })],
+  ["units.convertQuantity", (b, c) => b.query(api.units.convertQuantity, { quantity: 1, fromUnitId: c.unitId, toUnitId: c.unitId })],
+  // crops (compat)
   ["crops.listCrops", (b, c) => b.query(api.crops.listCrops, { organizationId: c.a.orgId })],
   ["crops.getCrop", (b, c) => b.query(api.crops.getCrop, { id: c.cropId })],
   ["crops.createCrop", (b, c) => b.mutation(api.crops.createCrop, { name: "n", quantity: 1, organizationId: c.a.orgId })],
@@ -65,12 +133,17 @@ const cases: Case[] = [
   ["resources.getCropsForResource", (b, c) => b.query(api.resources.getCropsForResource, { resourceId: c.resourceId })],
   ["resources.getResourceStockSummary", (b, c) => b.query(api.resources.getResourceStockSummary, { organizationId: c.a.orgId })],
   ["resources.listCropResources", (b, c) => b.query(api.resources.listCropResources, { organizationId: c.a.orgId })],
+  ["resources.listItemResources", (b, c) => b.query(api.resources.listItemResources, { organizationId: c.a.orgId })],
+  ["resources.linkResourceToItem", (b, c) => b.mutation(api.resources.linkResourceToItem, { itemId: c.itemId, resourceId: c.resourceId, requiredQuantity: 2 })],
+  ["resources.unlinkResourceFromItem", (b, c) => b.mutation(api.resources.unlinkResourceFromItem, { itemId: c.itemId, resourceId: c.resourceId })],
+  ["resources.getResourcesForItem", (b, c) => b.query(api.resources.getResourcesForItem, { itemId: c.itemId })],
   // allocations
   ["allocations.allocateCropToWarehouse", (b, c) => b.mutation(api.allocations.allocateCropToWarehouse, { cropId: c.cropId, warehouseId: c.warehouseId, quantity: 1, organizationId: c.a.orgId })],
   ["allocations.deallocate", (b, c) => b.mutation(api.allocations.deallocate, { id: c.allocationId })],
   ["allocations.listAllocations", (b, c) => b.query(api.allocations.listAllocations, { organizationId: c.a.orgId })],
   ["allocations.getAllocationsForWarehouse", (b, c) => b.query(api.allocations.getAllocationsForWarehouse, { warehouseId: c.warehouseId })],
   ["allocations.getAllocationsForCrop", (b, c) => b.query(api.allocations.getAllocationsForCrop, { cropId: c.cropId })],
+  ["allocations.getAllocationsForItem", (b, c) => b.query(api.allocations.getAllocationsForItem, { itemId: c.itemId })],
   ["allocations.getAllocation", (b, c) => b.query(api.allocations.getAllocation, { id: c.allocationId })],
   ["allocations.getAllocationSummary", (b, c) => b.query(api.allocations.getAllocationSummary, { organizationId: c.a.orgId })],
   // alerts
@@ -82,6 +155,62 @@ const cases: Case[] = [
   ["alerts.deleteAlert", (b, c) => b.mutation(api.alerts.deleteAlert, { id: c.alertId })],
   ["alerts.clearDismissed", (b, c) => b.mutation(api.alerts.clearDismissed, { organizationId: c.a.orgId })],
   ["alerts.scanAlerts", (b, c) => b.mutation(api.alerts.scanAlerts, { organizationId: c.a.orgId })],
+  ["alerts.listAlertRules", (b, c) => b.query(api.alerts.listAlertRules, { organizationId: c.a.orgId })],
+  ["alerts.upsertAlertRule", (b, c) => b.mutation(api.alerts.upsertAlertRule, { organizationId: c.a.orgId, ruleType: "EXPIRY_WINDOW", enabled: true, thresholdValue: 14 })],
+  // lots
+  ["lots.listLots", (b, c) => b.query(api.lots.listLots, { organizationId: c.a.orgId })],
+  ["lots.createLot", (b, c) => b.mutation(api.lots.createLot, { organizationId: c.a.orgId, itemId: c.itemId, lotNumber: "HACK", quantity: 1 })],
+  ["lots.updateLotStatus", (b, c) => b.mutation(api.lots.updateLotStatus, { id: c.lotId, status: "QA_HOLD" })],
+  ["lots.recallLookup", (b, c) => b.query(api.lots.recallLookup, { organizationId: c.a.orgId, lotNumber: "LOT-ORG-A" })],
+  // barcodes
+  ["barcodes.lookupByBarcode", (b, c) => b.query(api.barcodes.lookupByBarcode, { organizationId: c.a.orgId, code: "LOT-ORG-A" })],
+  // sales orders
+  ["salesOrders.listSalesOrders", (b, c) => b.query(api.salesOrders.listSalesOrders, { organizationId: c.a.orgId })],
+  ["salesOrders.createSalesOrder", (b, c) => b.mutation(api.salesOrders.createSalesOrder, { organizationId: c.a.orgId, orderNumber: "SO-HACK", customerName: "Hack", lines: [{ itemId: c.itemId, warehouseId: c.warehouseId, quantity: 1 }] })],
+  ["salesOrders.reserveSalesOrder", (b, c) => b.mutation(api.salesOrders.reserveSalesOrder, { id: c.salesOrderId })],
+  ["salesOrders.getPickList", (b, c) => b.query(api.salesOrders.getPickList, { id: c.salesOrderId })],
+  ["salesOrders.pickSalesOrder", (b, c) => b.mutation(api.salesOrders.pickSalesOrder, { id: c.salesOrderId })],
+  ["salesOrders.shipSalesOrder", (b, c) => b.mutation(api.salesOrders.shipSalesOrder, { id: c.salesOrderId })],
+  ["salesOrders.cancelSalesOrder", (b, c) => b.mutation(api.salesOrders.cancelSalesOrder, { id: c.salesOrderId })],
+  // cycle counts
+  ["cycleCounts.listCycleCounts", (b, c) => b.query(api.cycleCounts.listCycleCounts, { organizationId: c.a.orgId })],
+  ["cycleCounts.createCycleCount", (b, c) => b.mutation(api.cycleCounts.createCycleCount, { organizationId: c.a.orgId, warehouseId: c.warehouseId, targets: [{ entityType: "resource", entityId: c.resourceId }] })],
+  ["cycleCounts.submitCycleCount", (b, c) => b.mutation(api.cycleCounts.submitCycleCount, { id: c.cycleCountId, counts: [] })],
+  ["cycleCounts.approveCycleCount", (b, c) => b.mutation(api.cycleCounts.approveCycleCount, { id: c.cycleCountId })],
+  ["cycleCounts.rejectCycleCount", (b, c) => b.mutation(api.cycleCounts.rejectCycleCount, { id: c.cycleCountId })],
+  // purchase orders (new queries)
+  ["purchaseOrders.getSupplierPriceHistory", (b, c) => b.query(api.purchaseOrders.getSupplierPriceHistory, { organizationId: c.a.orgId })],
+  ["purchaseOrders.getReorderSuggestions", (b, c) => b.query(api.purchaseOrders.getReorderSuggestions, { organizationId: c.a.orgId })],
+  // work orders & BOM
+  ["workOrders.getBomForItem", (b, c) => b.query(api.workOrders.getBomForItem, { itemId: c.itemId })],
+  ["workOrders.listWorkOrders", (b, c) => b.query(api.workOrders.listWorkOrders, { organizationId: c.a.orgId })],
+  ["workOrders.createWorkOrder", (b, c) => b.mutation(api.workOrders.createWorkOrder, { organizationId: c.a.orgId, orderNumber: "WO-HACK", outputItemId: c.itemId, targetQuantity: 1 })],
+  ["workOrders.startWorkOrder", (b, c) => b.mutation(api.workOrders.startWorkOrder, { id: c.workOrderId })],
+  ["workOrders.completeWorkOrder", (b, c) => b.mutation(api.workOrders.completeWorkOrder, { id: c.workOrderId })],
+  ["workOrders.cancelWorkOrder", (b, c) => b.mutation(api.workOrders.cancelWorkOrder, { id: c.workOrderId })],
+  // integrations
+  ["integrations.listApiKeys", (b, c) => b.query(api.integrations.listApiKeys, { organizationId: c.a.orgId })],
+  ["integrations.createApiKey", (b, c) => b.mutation(api.integrations.createApiKey, { organizationId: c.a.orgId, name: "Hack", scopes: ["*"] })],
+  ["integrations.revokeApiKey", (b, c) => b.mutation(api.integrations.revokeApiKey, { id: c.apiKeyId })],
+  ["integrations.listWebhooks", (b, c) => b.query(api.integrations.listWebhooks, { organizationId: c.a.orgId })],
+  ["integrations.createWebhook", (b, c) => b.mutation(api.integrations.createWebhook, { organizationId: c.a.orgId, url: "https://hack.example.com", events: ["stock.moved"] })],
+  ["integrations.toggleWebhook", (b, c) => b.mutation(api.integrations.toggleWebhook, { id: c.webhookId, enabled: false })],
+  ["integrations.deleteWebhook", (b, c) => b.mutation(api.integrations.deleteWebhook, { id: c.webhookId })],
+  // custom roles & warehouse permissions
+  ["permissions.listCustomRoles", (b, c) => b.query(api.permissions.listCustomRoles, { organizationId: c.a.orgId })],
+  ["permissions.createCustomRole", (b, c) => b.mutation(api.permissions.createCustomRole, { organizationId: c.a.orgId, name: "Hack", permissions: [] })],
+  ["permissions.deleteCustomRole", (b, c) => b.mutation(api.permissions.deleteCustomRole, { id: c.customRoleId })],
+  ["permissions.listWarehousePermissions", (b, c) => b.query(api.permissions.listWarehousePermissions, { organizationId: c.a.orgId })],
+  ["permissions.setWarehousePermission", (b, c) => b.mutation(api.permissions.setWarehousePermission, { organizationId: c.a.orgId, userId: c.a.userIds.OPERATOR, warehouseId: c.warehouseId, canRead: true, canWrite: true })],
+  // notifications
+  ["notifications.listNotificationDeliveries", (b, c) => b.query(api.notifications.listNotificationDeliveries, { organizationId: c.a.orgId })],
+  ["notifications.sendTestNotification", (b, c) => b.mutation(api.notifications.sendTestNotification, { organizationId: c.a.orgId })],
+  // governance
+  ["governance.softDeleteItem", (b, c) => b.mutation(api.governance.softDeleteItem, { id: c.itemId })],
+  ["governance.restoreItem", (b, c) => b.mutation(api.governance.restoreItem, { id: c.itemId })],
+  ["governance.exportOrganizationData", (b, c) => b.query(api.governance.exportOrganizationData, { organizationId: c.a.orgId })],
+  ["governance.purgeOrgExpiredRecords", (b, c) => b.mutation(api.governance.purgeOrgExpiredRecords, { organizationId: c.a.orgId, retentionDays: 30 })],
+  ["governance.gdprDeleteOrganization", (b, c) => b.mutation(api.governance.gdprDeleteOrganization, { organizationId: c.a.orgId, confirmName: "Org A" })],
   // audit logs
   ["auditLogs.listAuditLogs", (b, c) => b.query(api.auditLogs.listAuditLogs, { organizationId: c.a.orgId })],
   ["auditLogs.getRecentActivity", (b, c) => b.query(api.auditLogs.getRecentActivity, { organizationId: c.a.orgId })],
@@ -91,6 +220,7 @@ const cases: Case[] = [
   ["reports.getResourceUsageReport", (b, c) => b.query(api.reports.getResourceUsageReport, { organizationId: c.a.orgId })],
   ["reports.getCropReport", (b, c) => b.query(api.reports.getCropReport, { organizationId: c.a.orgId })],
   ["reports.getDashboardSummary", (b, c) => b.query(api.reports.getDashboardSummary, { organizationId: c.a.orgId })],
+  ["reports.getValuationReport", (b, c) => b.query(api.reports.getValuationReport, { organizationId: c.a.orgId })],
 ];
 
 describe("cross-organization isolation (org B user, org A ids)", () => {

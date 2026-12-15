@@ -81,7 +81,7 @@ export async function requireOrganization(
  * to that organization. Throws "<label> not found" if it does not exist.
  */
 export async function requireOrgDoc<
-  T extends "warehouses" | "crops" | "resources" | "allocations" | "alerts" | "transfers" | "suppliers" | "storageBins" | "purchaseOrders"
+  T extends "warehouses" | "items" | "crops" | "resources" | "allocations" | "alerts" | "transfers" | "suppliers" | "storageBins" | "purchaseOrders" | "customFieldDefinitions" | "itemCategories" | "unitDefinitions" | "lots" | "salesOrders" | "cycleCounts" | "workOrders" | "apiKeys" | "webhooks" | "customRoles"
 >(
   ctx: Ctx,
   _table: T,
@@ -105,4 +105,31 @@ export async function requireAdmin(ctx: Ctx) {
 
 export async function requireManager(ctx: Ctx) {
   return await requireRole(ctx, MANAGE_ROLES);
+}
+
+/**
+ * Enforce optional per-warehouse access for non-ADMIN users.
+ * If a user has no rows in `warehousePermissions`, org-wide access applies.
+ */
+export async function requireWarehouseAccess(
+  ctx: Ctx,
+  organizationId: Id<"organizations">,
+  warehouseId: Id<"warehouses">,
+  mode: "read" | "write"
+) {
+  const user = await requireOrganization(ctx, organizationId, ALL_ROLES);
+  if (user.role === "ADMIN") return user;
+
+  const userPerms = await ctx.db
+    .query("warehousePermissions")
+    .withIndex("by_user_warehouse", (q) => q.eq("userId", user._id))
+    .collect();
+  if (userPerms.length === 0) return user;
+
+  const match = userPerms.find((p) => p.warehouseId === warehouseId);
+  const allowed = match ? (mode === "write" ? match.canWrite : match.canRead) : false;
+  if (!allowed) {
+    throw new ConvexError("Warehouse access denied");
+  }
+  return user;
 }
