@@ -61,10 +61,10 @@ export function useData() {
       run(() => ctx.updateWarehouse(id as never, data)),
     [ctx, run]
   );
-  const createCrop = useCallback((data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => run(() => ctx.createCrop(data)), [ctx, run]);
+  const createCrop = useCallback((data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: string; parentItemId?: string; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: string; purchaseUnitId?: string; salesUnitId?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => run(() => ctx.createCrop(data as never)), [ctx, run]);
   const updateCrop = useCallback(
-    (id: string, data: Partial<{ name: string; quantity: number; status: CropStatus; sku: string; barcode: string; category: string; unit: string; unitCost: number; customFields: Record<string, string | number | boolean> }>) =>
-      run(() => ctx.updateCrop(id as never, data)),
+    (id: string, data: Partial<{ name: string; quantity: number; status: CropStatus; sku: string; barcode: string; category: string; categoryId: string; variantAttributes: Record<string, string>; unit: string; baseUnitId: string; purchaseUnitId: string; salesUnitId: string; unitCost: number; customFields: Record<string, string | number | boolean> }>) =>
+      run(() => ctx.updateCrop(id as never, data as never)),
     [ctx, run]
   );
   const createResource = useCallback(

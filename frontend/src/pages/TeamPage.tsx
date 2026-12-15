@@ -34,6 +34,12 @@ export default function TeamPage() {
   const customFields = useQuery(api.customFields.listCustomFields, currentOrgId ? { organizationId: currentOrgId } : "skip");
   const createCustomField = useMutation(api.customFields.createCustomField);
   const deleteCustomField = useMutation(api.customFields.deleteCustomField);
+  const categories = useQuery(api.itemCategories.listCategories, currentOrgId ? { organizationId: currentOrgId } : "skip");
+  const createCategory = useMutation(api.itemCategories.createCategory);
+  const deleteCategory = useMutation(api.itemCategories.deleteCategory);
+  const units = useQuery(api.units.listUnits, currentOrgId ? { organizationId: currentOrgId } : "skip");
+  const createUnit = useMutation(api.units.createUnit);
+  const deleteUnit = useMutation(api.units.deleteUnit);
   const { addToast } = useToast();
 
   const [savingIndustry, setSavingIndustry] = useState(false);
@@ -54,9 +60,22 @@ export default function TeamPage() {
   const [cfRequired, setCfRequired] = useState(false);
   const [creatingCf, setCreatingCf] = useState(false);
 
+  const [catName, setCatName] = useState("");
+  const [catParentId, setCatParentId] = useState("");
+  const [creatingCat, setCreatingCat] = useState(false);
+
+  const [unitName, setUnitName] = useState("");
+  const [unitSymbol, setUnitSymbol] = useState("");
+  const [unitBaseSymbol, setUnitBaseSymbol] = useState("");
+  const [unitFactor, setUnitFactor] = useState("1");
+  const [creatingUnit, setCreatingUnit] = useState(false);
+
   const [locale, setLocale] = useState(() => selectedOrganization?.locale ?? "en");
   const [currency, setCurrency] = useState(() => selectedOrganization?.currency ?? "USD");
   const [timezone, setTimezone] = useState(() => selectedOrganization?.timezone ?? "UTC");
+  const [valuationMethod, setValuationMethod] = useState<"FIFO" | "FEFO" | "WEIGHTED_AVG">(
+    () => selectedOrganization?.valuationMethod ?? "FIFO"
+  );
   const [savingRegional, setSavingRegional] = useState(false);
 
   const [email, setEmail] = useState("");
@@ -253,8 +272,8 @@ export default function TeamPage() {
             if (!currentOrgId) return;
             setSavingRegional(true);
             try {
-              await updateOrganization({ id: currentOrgId, locale, currency, timezone });
-              addToast("Regional settings saved", "success");
+              await updateOrganization({ id: currentOrgId, locale, currency, timezone, valuationMethod });
+              addToast("Regional & valuation settings saved", "success");
             } catch (err) {
               addToast(getFriendlyErrorMessage(err), "error");
             } finally {
@@ -271,7 +290,7 @@ export default function TeamPage() {
               {savingRegional ? "Saving…" : "Save Regional"}
             </Button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <select value={locale} onChange={(e) => setLocale(e.target.value)} className="input text-xs" aria-label="Organization language">
               <option value="en">English (en)</option>
               <option value="hi">हिन्दी (hi)</option>
@@ -287,6 +306,16 @@ export default function TeamPage() {
               <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
               <option value="America/New_York">America/New_York (EST)</option>
               <option value="Europe/London">Europe/London (GMT)</option>
+            </select>
+            <select
+              value={valuationMethod}
+              onChange={(e) => setValuationMethod(e.target.value as "FIFO" | "FEFO" | "WEIGHTED_AVG")}
+              className="input text-xs"
+              aria-label="Inventory valuation method"
+            >
+              <option value="FIFO">Valuation: FIFO</option>
+              <option value="FEFO">Valuation: FEFO</option>
+              <option value="WEIGHTED_AVG">Valuation: Weighted Avg</option>
             </select>
           </div>
         </form>
@@ -310,6 +339,145 @@ export default function TeamPage() {
           </div>
         </form>
       )}
+
+      <div className="card overflow-hidden">
+        <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Item Categories
+            </h2>
+          </div>
+          <span className="text-xs text-[var(--text-muted)]">{categories?.length ?? 0} categories</span>
+        </div>
+        {isAdmin && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!currentOrgId || !catName.trim()) return;
+              setCreatingCat(true);
+              try {
+                await createCategory({
+                  organizationId: currentOrgId,
+                  name: catName.trim(),
+                  parentId: catParentId ? (catParentId as Id<"itemCategories">) : undefined,
+                });
+                setCatName("");
+                setCatParentId("");
+                addToast("Category created", "success");
+              } catch (err) {
+                addToast(getFriendlyErrorMessage(err), "error");
+              } finally {
+                setCreatingCat(false);
+              }
+            }}
+            className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2.5"
+          >
+            <input type="text" required value={catName} onChange={(e) => setCatName(e.target.value)} placeholder="Category name (e.g. Electronics)" className="input text-xs w-48" aria-label="Category name" />
+            <select value={catParentId} onChange={(e) => setCatParentId(e.target.value)} className="input text-xs w-44" aria-label="Parent category">
+              <option value="">Top-level category</option>
+              {(categories ?? []).map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+            </select>
+            <Button type="submit" variant="secondary" loading={creatingCat}>Add Category</Button>
+          </form>
+        )}
+        {categories && categories.length > 0 && (
+          <div className="divide-y divide-[var(--border)]">
+            {categories.map((c) => {
+              const parentName = c.parentId ? categories.find((p) => p._id === c.parentId)?.name : undefined;
+              return (
+                <div key={c._id} className="px-5 py-2.5 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-[var(--text-primary)]">{c.name}</span>
+                    {parentName && <span className="text-[var(--text-muted)]">↳ under {parentName}</span>}
+                  </div>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => deleteCategory({ id: c._id }).then(() => addToast("Category removed", "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
+                      className="text-rose-600 hover:underline flex items-center gap-1"
+                    >
+                      <Trash2 size={12} /> Remove
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Units of Measure
+            </h2>
+          </div>
+          <span className="text-xs text-[var(--text-muted)]">{units?.length ?? 0} units</span>
+        </div>
+        {isAdmin && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!currentOrgId || !unitName.trim() || !unitSymbol.trim() || !unitBaseSymbol.trim()) return;
+              const factor = Number(unitFactor);
+              if (!Number.isFinite(factor) || factor <= 0) {
+                addToast("Conversion factor must be greater than 0", "error");
+                return;
+              }
+              setCreatingUnit(true);
+              try {
+                await createUnit({
+                  organizationId: currentOrgId,
+                  name: unitName.trim(),
+                  symbol: unitSymbol.trim(),
+                  baseUnitSymbol: unitBaseSymbol.trim(),
+                  conversionFactor: factor,
+                });
+                setUnitName("");
+                setUnitSymbol("");
+                setUnitBaseSymbol("");
+                setUnitFactor("1");
+                addToast("Unit created", "success");
+              } catch (err) {
+                addToast(getFriendlyErrorMessage(err), "error");
+              } finally {
+                setCreatingUnit(false);
+              }
+            }}
+            className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2.5"
+          >
+            <input type="text" required value={unitName} onChange={(e) => setUnitName(e.target.value)} placeholder="Name (e.g. Tonne)" className="input text-xs w-36" aria-label="Unit name" />
+            <input type="text" required value={unitSymbol} onChange={(e) => setUnitSymbol(e.target.value)} placeholder="Symbol (e.g. t)" className="input text-xs w-28" aria-label="Unit symbol" />
+            <input type="text" required value={unitBaseSymbol} onChange={(e) => setUnitBaseSymbol(e.target.value)} placeholder="Base symbol (e.g. kg)" className="input text-xs w-32" aria-label="Base unit symbol" />
+            <input type="number" step="any" min="0.0001" required value={unitFactor} onChange={(e) => setUnitFactor(e.target.value)} placeholder="Factor (e.g. 1000)" className="input text-xs w-28" aria-label="Conversion factor" />
+            <Button type="submit" variant="secondary" loading={creatingUnit}>Add Unit</Button>
+          </form>
+        )}
+        {units && units.length > 0 && (
+          <div className="divide-y divide-[var(--border)]">
+            {units.map((u) => (
+              <div key={u._id} className="px-5 py-2.5 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-[var(--text-primary)]">{u.name} ({u.symbol})</span>
+                  <span className="text-[var(--text-muted)]">1 {u.symbol} = {u.conversionFactor} {u.baseUnitSymbol}</span>
+                </div>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => deleteUnit({ id: u._id }).then(() => addToast("Unit removed", "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
+                    className="text-rose-600 hover:underline flex items-center gap-1"
+                  >
+                    <Trash2 size={12} /> Remove
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">

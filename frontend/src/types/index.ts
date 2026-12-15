@@ -57,6 +57,7 @@ export interface Organization {
   locale?: string;
   currency?: string;
   timezone?: string;
+  valuationMethod?: "FIFO" | "FEFO" | "WEIGHTED_AVG";
   customDomainConfig?: CustomDomainConfig;
   createdAt: number;
 }
@@ -77,7 +78,13 @@ export interface Crop {
   sku?: string;
   barcode?: string;
   category?: string;
+  categoryId?: string;
+  parentItemId?: string;
+  variantAttributes?: Record<string, string>;
   unit?: string;
+  baseUnitId?: string;
+  purchaseUnitId?: string;
+  salesUnitId?: string;
   unitCost?: number;
   quantity: number;
   status: CropStatus;
@@ -93,6 +100,9 @@ export interface Resource {
   barcode?: string;
   stockQuantity: number;
   unit?: string;
+  baseUnitId?: string;
+  purchaseUnitId?: string;
+  salesUnitId?: string;
   unitCost?: number;
   minStockThreshold?: number;
   reorderQuantity?: number;

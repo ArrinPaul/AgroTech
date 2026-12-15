@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Plus, Pencil, Trash2, ChevronDown, Eye, Download, Upload, Check, CheckSquare, Sprout, Package, Warehouse, QrCode, Printer } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { useToast } from "../components/Toast";
@@ -40,7 +41,14 @@ type FormData = {
   sku: string;
   barcode: string;
   category: string;
+  categoryId: string;
+  parentItemId: string;
+  variantSize: string;
+  variantColour: string;
   unit: string;
+  baseUnitId: string;
+  purchaseUnitId: string;
+  salesUnitId: string;
   unitCost: string;
   customFields?: Record<string, string | number | boolean>;
 };
@@ -55,10 +63,28 @@ interface CustomFieldDef {
   category?: string;
 }
 
-function CropForm({ initial, itemLabel, customFieldDefs, onSubmit, onClose }: {
+interface CategoryOption {
+  _id: string;
+  name: string;
+  parentId?: string;
+}
+
+interface UnitOption {
+  _id: string;
+  name: string;
+  symbol: string;
+  baseUnitSymbol: string;
+  conversionFactor: number;
+}
+
+function CropForm({ initial, itemLabel, customFieldDefs, categories, units, parentItems, editingItemId, onSubmit, onClose }: {
   initial?: Partial<FormData>;
   itemLabel?: string;
   customFieldDefs?: CustomFieldDef[];
+  categories?: CategoryOption[];
+  units?: UnitOption[];
+  parentItems?: Array<{ _id: string; name: string; parentItemId?: string }>;
+  editingItemId?: string;
   onSubmit: (d: FormData) => Promise<void> | void;
   onClose: () => void;
 }) {
@@ -69,7 +95,14 @@ function CropForm({ initial, itemLabel, customFieldDefs, onSubmit, onClose }: {
     sku: initial?.sku ?? "",
     barcode: initial?.barcode ?? "",
     category: initial?.category ?? "",
+    categoryId: initial?.categoryId ?? "",
+    parentItemId: initial?.parentItemId ?? "",
+    variantSize: initial?.variantSize ?? "",
+    variantColour: initial?.variantColour ?? "",
     unit: initial?.unit ?? "",
+    baseUnitId: initial?.baseUnitId ?? "",
+    purchaseUnitId: initial?.purchaseUnitId ?? "",
+    salesUnitId: initial?.salesUnitId ?? "",
     unitCost: initial?.unitCost ?? "",
     customFields: initial?.customFields ?? {},
   });
@@ -135,6 +168,111 @@ function CropForm({ initial, itemLabel, customFieldDefs, onSubmit, onClose }: {
           <input id={`${uid}-unit`} value={form.unit} onChange={(e) => set("unit", e.target.value)} className="input" placeholder="kg / pcs" />
         </div>
       </div>
+
+      {((categories && categories.length > 0) || (parentItems && parentItems.length > 0)) && (
+        <div className="grid grid-cols-2 gap-2">
+          {categories && categories.length > 0 && (
+            <div>
+              <label htmlFor={`${uid}-cat-id`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Category Tree</label>
+              <select
+                id={`${uid}-cat-id`}
+                value={form.categoryId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  const chosen = categories.find((c) => c._id === nextId);
+                  setForm((p) => ({
+                    ...p,
+                    categoryId: nextId,
+                    category: p.category || (chosen ? chosen.name : ""),
+                  }));
+                }}
+                className="input"
+              >
+                <option value="">None</option>
+                {categories.map((cat) => {
+                  const parent = cat.parentId ? categories.find((c) => c._id === cat.parentId) : undefined;
+                  return (
+                    <option key={cat._id} value={cat._id}>
+                      {parent ? `${parent.name} › ${cat.name}` : cat.name}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          )}
+          {parentItems && parentItems.length > 0 && (
+            <div>
+              <label htmlFor={`${uid}-parent-item`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Variant Of (Parent Item)</label>
+              <select
+                id={`${uid}-parent-item`}
+                value={form.parentItemId}
+                onChange={(e) => set("parentItemId", e.target.value)}
+                disabled={!!editingItemId}
+                className="input"
+              >
+                <option value="">Standalone item</option>
+                {parentItems
+                  .filter((it) => it._id !== editingItemId && !it.parentItemId)
+                  .map((it) => (
+                    <option key={it._id} value={it._id}>
+                      {it.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label htmlFor={`${uid}-var-size`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Variant Size</label>
+          <input id={`${uid}-var-size`} value={form.variantSize} onChange={(e) => set("variantSize", e.target.value)} className="input" placeholder="e.g. L, 500g" />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-var-colour`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Variant Colour / Grade</label>
+          <input id={`${uid}-var-colour`} value={form.variantColour} onChange={(e) => set("variantColour", e.target.value)} className="input" placeholder="e.g. Red, Grade A" />
+        </div>
+      </div>
+
+      {units && units.length > 0 && (
+        <div className="grid grid-cols-3 gap-2">
+          <div>
+            <label htmlFor={`${uid}-base-unit`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Base Unit</label>
+            <select
+              id={`${uid}-base-unit`}
+              value={form.baseUnitId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                const chosen = units.find((u) => u._id === nextId);
+                setForm((p) => ({
+                  ...p,
+                  baseUnitId: nextId,
+                  unit: p.unit || (chosen ? chosen.symbol : ""),
+                }));
+              }}
+              className="input"
+            >
+              <option value="">None</option>
+              {units.map((u) => <option key={u._id} value={u._id}>{u.name} ({u.symbol})</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor={`${uid}-purchase-unit`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Purchase Unit</label>
+            <select id={`${uid}-purchase-unit`} value={form.purchaseUnitId} onChange={(e) => set("purchaseUnitId", e.target.value)} className="input">
+              <option value="">Same as base</option>
+              {units.map((u) => <option key={u._id} value={u._id}>{u.name} ({u.symbol})</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor={`${uid}-sales-unit`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Sales Unit</label>
+            <select id={`${uid}-sales-unit`} value={form.salesUnitId} onChange={(e) => set("salesUnitId", e.target.value)} className="input">
+              <option value="">Same as base</option>
+              {units.map((u) => <option key={u._id} value={u._id}>{u.name} ({u.symbol})</option>)}
+            </select>
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label htmlFor={`${uid}-bar`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Barcode / QR</label>
@@ -286,6 +424,14 @@ export default function CropsPage() {
     api.customFields.listCustomFields,
     currentOrgId ? { organizationId: currentOrgId } : "skip"
   );
+  const categories = useQuery(
+    api.itemCategories.listCategories,
+    currentOrgId ? { organizationId: currentOrgId } : "skip"
+  );
+  const units = useQuery(
+    api.units.listUnits,
+    currentOrgId ? { organizationId: currentOrgId } : "skip"
+  );
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const { canManage } = usePermissions();
   const navigate = useNavigate();
@@ -330,6 +476,9 @@ export default function CropsPage() {
     if (qty <= 0) { addToast("Quantity must be > 0", "error"); return; }
     const defaultStatus = domain.statuses[0]?.value ?? "PLANTED";
     const unitCost = form.unitCost.trim() ? Number(form.unitCost) : undefined;
+    const variantAttributes: Record<string, string> = {};
+    if (form.variantSize.trim()) variantAttributes.size = form.variantSize.trim();
+    if (form.variantColour.trim()) variantAttributes.colour = form.variantColour.trim();
     const err = await createCrop({
       name: form.name.trim(),
       quantity: qty,
@@ -337,7 +486,13 @@ export default function CropsPage() {
       sku: form.sku.trim() || undefined,
       barcode: form.barcode.trim() || undefined,
       category: form.category.trim() || undefined,
+      categoryId: form.categoryId ? (form.categoryId as Id<"itemCategories">) : undefined,
+      parentItemId: form.parentItemId ? (form.parentItemId as Id<"items">) : undefined,
+      variantAttributes: Object.keys(variantAttributes).length > 0 ? variantAttributes : undefined,
       unit: form.unit.trim() || undefined,
+      baseUnitId: form.baseUnitId ? (form.baseUnitId as Id<"unitDefinitions">) : undefined,
+      purchaseUnitId: form.purchaseUnitId ? (form.purchaseUnitId as Id<"unitDefinitions">) : undefined,
+      salesUnitId: form.salesUnitId ? (form.salesUnitId as Id<"unitDefinitions">) : undefined,
       unitCost,
       customFields: form.customFields && Object.keys(form.customFields).length > 0 ? form.customFields : undefined,
     });
@@ -351,13 +506,21 @@ export default function CropsPage() {
     const qty = Number(form.quantity);
     if (qty <= 0) { addToast("Quantity must be > 0", "error"); return; }
     const unitCost = form.unitCost.trim() ? Number(form.unitCost) : undefined;
+    const variantAttributes: Record<string, string> = {};
+    if (form.variantSize.trim()) variantAttributes.size = form.variantSize.trim();
+    if (form.variantColour.trim()) variantAttributes.colour = form.variantColour.trim();
     const err = await updateCrop(editTarget._id, {
       name: form.name.trim(),
       quantity: qty,
       sku: form.sku.trim() || undefined,
       barcode: form.barcode.trim() || undefined,
       category: form.category.trim() || undefined,
+      categoryId: form.categoryId ? (form.categoryId as Id<"itemCategories">) : undefined,
+      variantAttributes: Object.keys(variantAttributes).length > 0 ? variantAttributes : undefined,
       unit: form.unit.trim() || undefined,
+      baseUnitId: form.baseUnitId ? (form.baseUnitId as Id<"unitDefinitions">) : undefined,
+      purchaseUnitId: form.purchaseUnitId ? (form.purchaseUnitId as Id<"unitDefinitions">) : undefined,
+      salesUnitId: form.salesUnitId ? (form.salesUnitId as Id<"unitDefinitions">) : undefined,
       unitCost,
       customFields: form.customFields,
     });
@@ -720,7 +883,7 @@ export default function CropsPage() {
       )}
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={`Add ${domain.terms.item}`}>
-        <CropForm itemLabel={domain.terms.item} customFieldDefs={customFieldDefs} onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
+        <CropForm itemLabel={domain.terms.item} customFieldDefs={customFieldDefs} categories={categories} units={units} parentItems={crops} onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
       </Modal>
 
       <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title={`Edit ${domain.terms.item}`}>
@@ -728,13 +891,24 @@ export default function CropsPage() {
           <CropForm
             itemLabel={domain.terms.item}
             customFieldDefs={customFieldDefs}
+            categories={categories}
+            units={units}
+            parentItems={crops}
+            editingItemId={editTarget._id}
             initial={{
               name: editTarget.name,
               quantity: String(editTarget.quantity),
               sku: editTarget.sku ?? "",
               barcode: editTarget.barcode ?? "",
               category: editTarget.category ?? "",
+              categoryId: editTarget.categoryId ?? "",
+              parentItemId: editTarget.parentItemId ?? "",
+              variantSize: editTarget.variantAttributes?.size ?? "",
+              variantColour: editTarget.variantAttributes?.colour ?? "",
               unit: editTarget.unit ?? "",
+              baseUnitId: editTarget.baseUnitId ?? "",
+              purchaseUnitId: editTarget.purchaseUnitId ?? "",
+              salesUnitId: editTarget.salesUnitId ?? "",
               unitCost: editTarget.unitCost !== undefined ? String(editTarget.unitCost) : "",
               customFields: editTarget.customFields,
             }}

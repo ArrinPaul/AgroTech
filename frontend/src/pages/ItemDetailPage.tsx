@@ -1,5 +1,8 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { Sprout, Calendar, Package, FlaskConical, GitMerge } from "lucide-react";
+import { useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { getDomainConfig, getStatusMeta } from "../config/domain";
@@ -20,6 +23,10 @@ export default function CropDetailPage() {
     const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
 
     const crop = crops.find((c) => c._id === id);
+    const variants = useQuery(
+        api.items.listItemVariants,
+        crop && !crop.parentItemId ? { parentItemId: crop._id as Id<"items"> } : "skip"
+    );
     if (!crop && isLoading) {
         return (
             <div role="status" aria-label="Loading" className="flex justify-center py-20">
@@ -134,6 +141,54 @@ export default function CropDetailPage() {
                                 <p className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>{k}</p>
                                 <p className="font-medium mt-0.5" style={{ color: "var(--text-primary)" }}>{String(v)}</p>
                             </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {crop.variantAttributes && Object.keys(crop.variantAttributes).length > 0 && (
+                <div className="card p-5">
+                    <h2 className="text-[14px] font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
+                        Variant Attributes
+                    </h2>
+                    <div className="flex flex-wrap gap-2">
+                        {Object.entries(crop.variantAttributes).map(([key, val]) => (
+                            <span
+                                key={key}
+                                className="inline-flex items-center gap-1.5 text-[12px] px-2.5 py-1 rounded-md border"
+                                style={{ borderColor: "var(--border-light)", color: "var(--text-secondary)" }}
+                            >
+                                <span className="capitalize font-medium" style={{ color: "var(--text-muted)" }}>{key}:</span>
+                                <span style={{ color: "var(--text-primary)" }}>{val}</span>
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {variants && variants.length > 0 && (
+                <div className="card p-5">
+                    <h2 className="text-[14px] font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
+                        Variants ({variants.length})
+                    </h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {variants.map((v) => (
+                            <Link
+                                key={v._id}
+                                to={`/items/${v._id}`}
+                                className="p-3 rounded-lg border transition-colors hover:bg-[var(--bg-hover)]"
+                                style={{ borderColor: "var(--border-light)" }}
+                            >
+                                <p className="text-[13.5px] font-semibold" style={{ color: "var(--text-primary)" }}>{v.name}</p>
+                                <p className="text-[12px] tabular-nums mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                                    {v.quantity.toLocaleString()} {crop.unit || "units"} · {v.status}
+                                </p>
+                                {v.variantAttributes && Object.keys(v.variantAttributes).length > 0 && (
+                                    <p className="text-[11px] mt-1" style={{ color: "var(--text-muted)" }}>
+                                        {Object.entries(v.variantAttributes).map(([k, val]) => `${k}: ${val}`).join(" · ")}
+                                    </p>
+                                )}
+                            </Link>
                         ))}
                     </div>
                 </div>

@@ -30,8 +30,8 @@ interface DataContextType {
   
   // Crops / Items
   crops: Crop[] | undefined;
-  createCrop: (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => Promise<void>;
-  updateCrop: (id: Id<"crops">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => Promise<void>;
+  createCrop: (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; parentItemId?: Id<"items">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => Promise<void>;
+  updateCrop: (id: Id<"crops">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => Promise<void>;
   deleteCrop: (id: Id<"crops">) => Promise<void>;
   getCrop: (id: Id<"crops">) => Crop | undefined;
   
@@ -157,7 +157,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [warehouses]);
 
   // Crop operations
-  const createCrop = useCallback(async (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => {
+  const createCrop = useCallback(async (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; parentItemId?: Id<"items">; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: Id<"unitDefinitions">; purchaseUnitId?: Id<"unitDefinitions">; salesUnitId?: Id<"unitDefinitions">; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => {
     if (!currentOrgId) throw new Error("No organization selected");
     await createCropMutation({
       ...data,
@@ -165,7 +165,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   }, [currentOrgId, createCropMutation]);
 
-  const updateCrop = useCallback(async (id: Id<"crops">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => {
+  const updateCrop = useCallback(async (id: Id<"crops">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: Id<"unitDefinitions">; purchaseUnitId?: Id<"unitDefinitions">; salesUnitId?: Id<"unitDefinitions">; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => {
     await updateCropMutation({ id: id as unknown as Id<"items">, ...data });
   }, [updateCropMutation]);
 
