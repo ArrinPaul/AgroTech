@@ -120,7 +120,6 @@ export default defineSchema({
       v.record(v.string(), v.union(v.string(), v.number(), v.boolean(), v.array(v.string())))
     ),
     deletedAt: v.optional(v.number()),
-    migratedFromCropId: v.optional(v.id("crops")),
     organizationId: v.id("organizations"),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -129,25 +128,7 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_category", ["categoryId"])
     .index("by_parent_item", ["parentItemId"])
-    .index("by_org_barcode", ["organizationId", "barcode"])
-    .index("by_migrated_crop", ["migratedFromCropId"]),
-
-  // Legacy crops table (kept during compat window; use items)
-  crops: defineTable({
-    name: v.string(),
-    sku: v.optional(v.string()),
-    barcode: v.optional(v.string()),
-    category: v.optional(v.string()),
-    unit: v.optional(v.string()),
-    unitCost: v.optional(v.number()),
-    quantity: v.number(),
-    status: itemStatusValidator,
-    organizationId: v.id("organizations"),
-    createdAt: v.number(),
-    updatedAt: v.number(),
-  })
-    .index("by_organization", ["organizationId"])
-    .index("by_status", ["status"]),
+    .index("by_org_barcode", ["organizationId", "barcode"]),
 
   // Resources / Supplies table
   resources: defineTable({
@@ -181,22 +162,9 @@ export default defineSchema({
     .index("by_item", ["itemId"])
     .index("by_resource", ["resourceId"]),
 
-  // Legacy Crop-Resource linking table (kept during compat window)
-  cropResources: defineTable({
-    organizationId: v.optional(v.id("organizations")),
-    cropId: v.id("crops"),
-    resourceId: v.id("resources"),
-    requiredQuantity: v.number(),
-    createdAt: v.number(),
-  })
-    .index("by_organization", ["organizationId"])
-    .index("by_crop", ["cropId"])
-    .index("by_resource", ["resourceId"]),
-
   // Allocations table
   allocations: defineTable({
     itemId: v.optional(v.id("items")),
-    cropId: v.optional(v.id("crops")),
     lotId: v.optional(v.id("lots")),
     warehouseId: v.id("warehouses"),
     allocatedQuantity: v.number(),
@@ -210,7 +178,6 @@ export default defineSchema({
     .index("by_organization", ["organizationId"])
     .index("by_warehouse", ["warehouseId"])
     .index("by_item", ["itemId"])
-    .index("by_crop", ["cropId"])
     .index("by_lot", ["lotId"])
     .index("by_bin", ["binId"]),
 
@@ -218,7 +185,6 @@ export default defineSchema({
   transfers: defineTable({
     organizationId: v.id("organizations"),
     itemId: v.optional(v.id("items")),
-    cropId: v.optional(v.id("crops")),
     fromWarehouseId: v.id("warehouses"),
     toWarehouseId: v.id("warehouses"),
     toBinId: v.optional(v.id("storageBins")),
@@ -256,7 +222,6 @@ export default defineSchema({
     quantityUsed: v.number(),
     allocationId: v.id("allocations"),
     itemId: v.optional(v.id("items")),
-    cropId: v.optional(v.id("crops")),
     organizationId: v.id("organizations"),
     timestamp: v.number(),
   })

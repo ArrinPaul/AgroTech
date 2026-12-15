@@ -118,7 +118,7 @@ export const addMemberByEmail = orgMutation({
         .withIndex("by_organization", (q) => q.eq("organizationId", oldOrgId))
         .first();
       const hasCrop = await ctx.db
-        .query("crops")
+        .query("items")
         .withIndex("by_organization", (q) => q.eq("organizationId", oldOrgId))
         .first();
       const hasResource = await ctx.db

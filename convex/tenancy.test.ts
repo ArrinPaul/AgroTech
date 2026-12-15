@@ -20,7 +20,7 @@ async function world() {
   const resourceId = await insertResource(t, a.orgId, { stockQuantity: 1000 });
   await linkResource(t, cropId, resourceId, 1);
   const allocationId = await a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, {
-    cropId, warehouseId, quantity: 10, organizationId: a.orgId,
+    itemId: cropId, warehouseId, quantity: 10, organizationId: a.orgId,
   });
   const itemId = await a.as.ADMIN.mutation(api.items.createItem, {
     name: "Org A Item", quantity: 100, organizationId: a.orgId,
@@ -111,15 +111,15 @@ const cases: Case[] = [
   ["units.createUnit", (b, c) => b.mutation(api.units.createUnit, { organizationId: c.a.orgId, name: "Hack", symbol: "hk", baseUnitSymbol: "pcs", conversionFactor: 1 })],
   ["units.deleteUnit", (b, c) => b.mutation(api.units.deleteUnit, { id: c.unitId })],
   ["units.convertQuantity", (b, c) => b.query(api.units.convertQuantity, { quantity: 1, fromUnitId: c.unitId, toUnitId: c.unitId })],
-  // crops (compat)
-  ["crops.listCrops", (b, c) => b.query(api.crops.listCrops, { organizationId: c.a.orgId })],
-  ["crops.getCrop", (b, c) => b.query(api.crops.getCrop, { id: c.cropId })],
-  ["crops.createCrop", (b, c) => b.mutation(api.crops.createCrop, { name: "n", quantity: 1, organizationId: c.a.orgId })],
-  ["crops.updateCrop", (b, c) => b.mutation(api.crops.updateCrop, { id: c.cropId, name: "hacked" })],
-  ["crops.updateCrop (status only)", (b, c) => b.mutation(api.crops.updateCrop, { id: c.cropId, status: "STORED" })],
-  ["crops.updateCropStatus", (b, c) => b.mutation(api.crops.updateCropStatus, { id: c.cropId, status: "STORED" })],
-  ["crops.deleteCrop", (b, c) => b.mutation(api.crops.deleteCrop, { id: c.cropId })],
-  ["crops.getCropStatusDistribution", (b, c) => b.query(api.crops.getCropStatusDistribution, { organizationId: c.a.orgId })],
+  // items (legacy cropId fixture)
+  ["items.listItems", (b, c) => b.query(api.items.listItems, { organizationId: c.a.orgId })],
+  ["items.getItem", (b, c) => b.query(api.items.getItem, { id: c.cropId })],
+  ["items.createItem", (b, c) => b.mutation(api.items.createItem, { name: "n", quantity: 1, organizationId: c.a.orgId })],
+  ["items.updateItem", (b, c) => b.mutation(api.items.updateItem, { id: c.cropId, name: "hacked" })],
+  ["items.updateItem (status only)", (b, c) => b.mutation(api.items.updateItem, { id: c.cropId, status: "STORED" })],
+  ["items.updateItemStatus", (b, c) => b.mutation(api.items.updateItemStatus, { id: c.cropId, status: "STORED" })],
+  ["items.deleteItem", (b, c) => b.mutation(api.items.deleteItem, { id: c.cropId })],
+  ["items.getItemStatusDistribution", (b, c) => b.query(api.items.getItemStatusDistribution, { organizationId: c.a.orgId })],
   // resources
   ["resources.listResources", (b, c) => b.query(api.resources.listResources, { organizationId: c.a.orgId })],
   ["resources.getResource", (b, c) => b.query(api.resources.getResource, { id: c.resourceId })],
@@ -127,22 +127,21 @@ const cases: Case[] = [
   ["resources.updateResource", (b, c) => b.mutation(api.resources.updateResource, { id: c.resourceId, name: "hacked" })],
   ["resources.adjustStock", (b, c) => b.mutation(api.resources.adjustStock, { id: c.resourceId, delta: 5 })],
   ["resources.deleteResource", (b, c) => b.mutation(api.resources.deleteResource, { id: c.resourceId })],
-  ["resources.linkResourceToCrop", (b, c) => b.mutation(api.resources.linkResourceToCrop, { cropId: c.cropId, resourceId: c.resourceId, requiredQuantity: 9 })],
-  ["resources.unlinkResourceFromCrop", (b, c) => b.mutation(api.resources.unlinkResourceFromCrop, { cropId: c.cropId, resourceId: c.resourceId })],
-  ["resources.getResourcesForCrop", (b, c) => b.query(api.resources.getResourcesForCrop, { cropId: c.cropId })],
-  ["resources.getCropsForResource", (b, c) => b.query(api.resources.getCropsForResource, { resourceId: c.resourceId })],
+  ["resources.linkResourceToItem (cropId)", (b, c) => b.mutation(api.resources.linkResourceToItem, { itemId: c.cropId, resourceId: c.resourceId, requiredQuantity: 9 })],
+  ["resources.unlinkResourceFromItem (cropId)", (b, c) => b.mutation(api.resources.unlinkResourceFromItem, { itemId: c.cropId, resourceId: c.resourceId })],
+  ["resources.getResourcesForItem (cropId)", (b, c) => b.query(api.resources.getResourcesForItem, { itemId: c.cropId })],
+  ["resources.getItemsForResource", (b, c) => b.query(api.resources.getItemsForResource, { resourceId: c.resourceId })],
   ["resources.getResourceStockSummary", (b, c) => b.query(api.resources.getResourceStockSummary, { organizationId: c.a.orgId })],
-  ["resources.listCropResources", (b, c) => b.query(api.resources.listCropResources, { organizationId: c.a.orgId })],
   ["resources.listItemResources", (b, c) => b.query(api.resources.listItemResources, { organizationId: c.a.orgId })],
   ["resources.linkResourceToItem", (b, c) => b.mutation(api.resources.linkResourceToItem, { itemId: c.itemId, resourceId: c.resourceId, requiredQuantity: 2 })],
   ["resources.unlinkResourceFromItem", (b, c) => b.mutation(api.resources.unlinkResourceFromItem, { itemId: c.itemId, resourceId: c.resourceId })],
   ["resources.getResourcesForItem", (b, c) => b.query(api.resources.getResourcesForItem, { itemId: c.itemId })],
   // allocations
-  ["allocations.allocateCropToWarehouse", (b, c) => b.mutation(api.allocations.allocateCropToWarehouse, { cropId: c.cropId, warehouseId: c.warehouseId, quantity: 1, organizationId: c.a.orgId })],
+  ["allocations.allocateCropToWarehouse", (b, c) => b.mutation(api.allocations.allocateCropToWarehouse, { itemId: c.cropId, warehouseId: c.warehouseId, quantity: 1, organizationId: c.a.orgId })],
   ["allocations.deallocate", (b, c) => b.mutation(api.allocations.deallocate, { id: c.allocationId })],
   ["allocations.listAllocations", (b, c) => b.query(api.allocations.listAllocations, { organizationId: c.a.orgId })],
   ["allocations.getAllocationsForWarehouse", (b, c) => b.query(api.allocations.getAllocationsForWarehouse, { warehouseId: c.warehouseId })],
-  ["allocations.getAllocationsForCrop", (b, c) => b.query(api.allocations.getAllocationsForCrop, { cropId: c.cropId })],
+  ["allocations.getAllocationsForItem (cropId)", (b, c) => b.query(api.allocations.getAllocationsForItem, { itemId: c.cropId })],
   ["allocations.getAllocationsForItem", (b, c) => b.query(api.allocations.getAllocationsForItem, { itemId: c.itemId })],
   ["allocations.getAllocation", (b, c) => b.query(api.allocations.getAllocation, { id: c.allocationId })],
   ["allocations.getAllocationSummary", (b, c) => b.query(api.allocations.getAllocationSummary, { organizationId: c.a.orgId })],
@@ -245,21 +244,21 @@ describe("cross-organization isolation (org B user, org A ids)", () => {
     const bCrop = await insertCrop(c.t, c.b.orgId);
     const before = await snapshot(c.t);
     await expectConvexError(
-      c.b.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { cropId: c.cropId, warehouseId: bWarehouse, quantity: 1, organizationId: c.b.orgId }),
-      /Crop not found/
+      c.b.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { itemId: c.cropId, warehouseId: bWarehouse, quantity: 1, organizationId: c.b.orgId }),
+      /Item not found/
     );
     await expectConvexError(
-      c.b.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { cropId: bCrop, warehouseId: c.warehouseId, quantity: 1, organizationId: c.b.orgId }),
+      c.b.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { itemId: bCrop, warehouseId: c.warehouseId, quantity: 1, organizationId: c.b.orgId }),
       /Warehouse not found/
     );
     expect(await snapshot(c.t)).toEqual(before);
   });
 
-  it("org B cannot link org A's resource to its own crop", async () => {
+  it("org B cannot link org A's resource to its own item", async () => {
     const c = await world();
     const bCrop = await insertCrop(c.t, c.b.orgId);
     await expectConvexError(
-      c.b.as.ADMIN.mutation(api.resources.linkResourceToCrop, { cropId: bCrop, resourceId: c.resourceId, requiredQuantity: 1 }),
+      c.b.as.ADMIN.mutation(api.resources.linkResourceToItem, { itemId: bCrop, resourceId: c.resourceId, requiredQuantity: 1 }),
       /Resource not found/
     );
   });

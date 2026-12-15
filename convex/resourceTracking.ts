@@ -8,7 +8,7 @@ export const trackResourceUsage = internalMutation({
     resourceId: v.id("resources"),
     quantityUsed: v.number(),
     allocationId: v.id("allocations"),
-    cropId: v.id("crops"),
+    itemId: v.id("items"),
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
@@ -16,7 +16,7 @@ export const trackResourceUsage = internalMutation({
       resourceId: args.resourceId,
       quantityUsed: args.quantityUsed,
       allocationId: args.allocationId,
-      cropId: args.cropId,
+      itemId: args.itemId,
       organizationId: args.organizationId,
       timestamp: Date.now(),
     });
@@ -43,30 +43,23 @@ export const getResourceUsageHistory = orgQuery({
       .collect();
     
     // Filter allocations that used this resource
-    const [itemLinks, cropLinks] = await Promise.all([
-      ctx.db.query("itemResources").withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId)).collect(),
-      ctx.db.query("cropResources").withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId)).collect(),
-    ]);
-    const linkMap = new Map<string, number>([
-      ...cropLinks.map((l): [string, number] => [l.cropId, l.requiredQuantity]),
-      ...itemLinks.map((l): [string, number] => [l.itemId, l.requiredQuantity]),
-    ]);
+    const itemLinks = await ctx.db
+      .query("itemResources")
+      .withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId))
+      .collect();
+    const linkMap = new Map<string, number>(
+      itemLinks.map((l): [string, number] => [l.itemId, l.requiredQuantity])
+    );
 
-    const relevantAllocations = allocations.filter((a) => {
-      const targetId = a.itemId ?? a.cropId;
-      return targetId !== undefined && linkMap.has(targetId) && a.createdAt >= startDate;
-    });
+    const relevantAllocations = allocations.filter(
+      (a) => a.itemId !== undefined && linkMap.has(a.itemId) && a.createdAt >= startDate
+    );
 
     // Calculate usage from allocations
     const usage = await Promise.all(
       relevantAllocations.map(async (allocation) => {
-        const targetId = allocation.itemId ?? allocation.cropId;
-        const req = targetId ? linkMap.get(targetId) : undefined;
-        const target = allocation.itemId
-          ? await ctx.db.get(allocation.itemId)
-          : allocation.cropId
-            ? await ctx.db.get(allocation.cropId)
-            : null;
+        const req = allocation.itemId ? linkMap.get(allocation.itemId) : undefined;
+        const target = allocation.itemId ? await ctx.db.get(allocation.itemId) : null;
         return {
           timestamp: allocation.createdAt,
           quantityUsed: req !== undefined ? req * allocation.allocatedQuantity : 0,
@@ -93,28 +86,27 @@ export const predictResourceDepletion = orgQuery({
     const startDate = Date.now() - (lookbackDays * 86400000);
     
     // Get usage history
-    const [itemLinks, cropLinks] = await Promise.all([
-      ctx.db.query("itemResources").withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId)).collect(),
-      ctx.db.query("cropResources").withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId)).collect(),
-    ]);
-    const linkMap = new Map<string, number>([
-      ...cropLinks.map((l): [string, number] => [l.cropId, l.requiredQuantity]),
-      ...itemLinks.map((l): [string, number] => [l.itemId, l.requiredQuantity]),
-    ]);
+    const itemLinks = await ctx.db
+      .query("itemResources")
+      .withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId))
+      .collect();
+    const linkMap = new Map<string, number>(
+      itemLinks.map((l): [string, number] => [l.itemId, l.requiredQuantity])
+    );
     const allocations = await ctx.db
       .query("allocations")
       .withIndex("by_organization", (q) => q.eq("organizationId", resource.organizationId))
       .collect();
 
     const recentAllocations = allocations.filter((a) => {
-      const targetId = a.itemId ?? a.cropId;
+      const targetId = a.itemId;
       return targetId !== undefined && linkMap.has(targetId) && a.createdAt >= startDate;
     });
 
     // Calculate total usage
     let totalUsage = 0;
     for (const allocation of recentAllocations) {
-      const targetId = allocation.itemId ?? allocation.cropId;
+      const targetId = allocation.itemId;
       const req = targetId ? linkMap.get(targetId) : undefined;
       if (req !== undefined) {
         totalUsage += req * allocation.allocatedQuantity;
@@ -145,13 +137,13 @@ export const predictResourceDepletion = orgQuery({
     let secondHalfUsage = 0;
     
     for (const allocation of firstHalfAllocations) {
-      const targetId = allocation.itemId ?? allocation.cropId;
+      const targetId = allocation.itemId;
       const req = targetId ? linkMap.get(targetId) : undefined;
       if (req !== undefined) firstHalfUsage += req * allocation.allocatedQuantity;
     }
 
     for (const allocation of secondHalfAllocations) {
-      const targetId = allocation.itemId ?? allocation.cropId;
+      const targetId = allocation.itemId;
       const req = targetId ? linkMap.get(targetId) : undefined;
       if (req !== undefined) secondHalfUsage += req * allocation.allocatedQuantity;
     }
@@ -211,27 +203,24 @@ export const predictAllResourceDepletions = orgQuery({
     const predictions = await Promise.all(
       resources.map(async (resource) => {
         // Inline prediction logic for efficiency
-        const [itemLinks, cropLinks] = await Promise.all([
-          ctx.db.query("itemResources").withIndex("by_resource", (q) => q.eq("resourceId", resource._id)).collect(),
-          ctx.db.query("cropResources").withIndex("by_resource", (q) => q.eq("resourceId", resource._id)).collect(),
-        ]);
-        const linkMap = new Map<string, number>([
-          ...cropLinks.map((l): [string, number] => [l.cropId, l.requiredQuantity]),
-          ...itemLinks.map((l): [string, number] => [l.itemId, l.requiredQuantity]),
-        ]);
+        const itemLinks = await ctx.db
+          .query("itemResources")
+          .withIndex("by_resource", (q) => q.eq("resourceId", resource._id))
+          .collect();
+        const linkMap = new Map<string, number>(
+          itemLinks.map((l): [string, number] => [l.itemId, l.requiredQuantity])
+        );
 
         const lookbackDays = 30;
         const startDate = Date.now() - (lookbackDays * 86400000);
 
-        const recentAllocations = allocations.filter((a) => {
-          const targetId = a.itemId ?? a.cropId;
-          return targetId !== undefined && linkMap.has(targetId) && a.createdAt >= startDate;
-        });
+        const recentAllocations = allocations.filter(
+          (a) => a.itemId !== undefined && linkMap.has(a.itemId) && a.createdAt >= startDate
+        );
 
         let totalUsage = 0;
         for (const allocation of recentAllocations) {
-          const targetId = allocation.itemId ?? allocation.cropId;
-          const req = targetId ? linkMap.get(targetId) : undefined;
+          const req = allocation.itemId ? linkMap.get(allocation.itemId) : undefined;
           if (req !== undefined) {
             totalUsage += req * allocation.allocatedQuantity;
           }
@@ -279,18 +268,15 @@ export const predictAllResourceDepletions = orgQuery({
 export const getSeasonalForecast = orgQuery({
   args: {
     organizationId: v.id("organizations"),
-    cropId: v.optional(v.id("crops")),
+    cropId: v.optional(v.id("items")),
   },
   handler: async (ctx, args) => {
     const crops = args.cropId 
       ? [await ctx.db.get(args.cropId)].filter(c => c !== null && c.organizationId === args.organizationId)
-      : await Promise.all([
-          ctx.db.query("items").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-          ctx.db.query("crops").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-        ]).then(([orgItems, orgCrops]) => {
-          const migratedCropIds = new Set(orgItems.map((i) => i.migratedFromCropId).filter(Boolean));
-          return [...orgItems, ...orgCrops.filter((c) => !migratedCropIds.has(c._id))];
-        });
+      : await ctx.db
+          .query("items")
+          .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+          .collect();
     
     const currentMonth = new Date().getMonth(); // 0-11
     
@@ -309,16 +295,10 @@ export const getSeasonalForecast = orgQuery({
         if (!crop) return null;
         
         // Get historical allocations
-        const byItem = await ctx.db
+        const allocations = await ctx.db
           .query("allocations")
           .withIndex("by_item", (q) => q.eq("itemId", crop._id as never))
           .collect();
-        const allocations = byItem.length > 0
-          ? byItem
-          : await ctx.db
-              .query("allocations")
-              .withIndex("by_crop", (q) => q.eq("cropId", crop._id as never))
-              .collect();
         
         // Calculate baseline (last 90 days average)
         const ninetyDaysAgo = Date.now() - (90 * 86400000);

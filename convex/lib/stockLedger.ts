@@ -86,53 +86,6 @@ export async function applyResourceStockChange(
 }
 
 /**
- * Apply a quantity delta to an inventory item (crop) and record the ledger entry
- * in the same transaction. Rejects negative resulting quantity.
- */
-export async function applyCropQuantityChange(
-  ctx: MutationCtx,
-  args: {
-    cropId: Id<"crops">;
-    delta: number;
-    type: MovementType;
-    reason: string;
-    performedBy: Id<"users">;
-    referenceType?: string;
-    referenceId?: string;
-    warehouseId?: Id<"warehouses">;
-    binId?: Id<"storageBins">;
-    now?: number;
-  }
-) {
-  const crop = await ctx.db.get(args.cropId);
-  if (!crop) {
-    throw new ConvexError("Crop not found");
-  }
-  const newQuantity = crop.quantity + args.delta;
-  if (!Number.isFinite(newQuantity) || newQuantity < 0) {
-    throw new ConvexError("Quantity cannot be negative");
-  }
-  const now = args.now ?? Date.now();
-  await ctx.db.patch(crop._id, { quantity: newQuantity, updatedAt: now });
-  await recordStockMovement(ctx, {
-    organizationId: crop.organizationId,
-    entityType: "crop",
-    entityId: crop._id,
-    warehouseId: args.warehouseId,
-    binId: args.binId,
-    type: args.type,
-    delta: args.delta,
-    balanceAfter: newQuantity,
-    reason: args.reason,
-    referenceType: args.referenceType,
-    referenceId: args.referenceId,
-    performedBy: args.performedBy,
-    createdAt: now,
-  });
-  return newQuantity;
-}
-
-/**
  * Apply a quantity delta to an inventory item and record the ledger entry
  * in the same transaction. Rejects negative resulting quantity.
  */

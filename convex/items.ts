@@ -385,6 +385,9 @@ export const getItemStatusDistribution = orgQuery({
       STORED: { count: 0, totalQuantity: 0 },
     };
     for (const item of items) {
+      if (!distribution[item.status]) {
+        distribution[item.status] = { count: 0, totalQuantity: 0 };
+      }
       distribution[item.status].count++;
       distribution[item.status].totalQuantity += item.quantity;
     }

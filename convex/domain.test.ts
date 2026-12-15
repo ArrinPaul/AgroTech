@@ -25,7 +25,7 @@ describe("universal domain & industry profiles", () => {
   it("supports universal item statuses, optional SKU/unit fields, and universal resource types", async () => {
     const { a } = await seedWorld();
 
-    const itemId = await a.as.MANAGER.mutation(api.crops.createCrop, {
+    const itemId = await a.as.MANAGER.mutation(api.items.createItem, {
       name: "Lithium Cell Pack 48V",
       quantity: 200,
       status: "INBOUND",
@@ -35,22 +35,22 @@ describe("universal domain & industry profiles", () => {
       organizationId: a.orgId,
     });
 
-    await a.as.OPERATOR.mutation(api.crops.updateCropStatus, {
+    await a.as.OPERATOR.mutation(api.items.updateItemStatus, {
       id: itemId,
       status: "QA_HOLD",
     });
 
-    const item = await a.as.OPERATOR.query(api.crops.getCrop, { id: itemId });
+    const item = await a.as.OPERATOR.query(api.items.getItem, { id: itemId });
     expect(item.sku).toBe("SKU-BAT-48V");
     expect(item.category).toBe("Powertrain");
     expect(item.unit).toBe("packs");
     expect(item.status).toBe("QA_HOLD");
 
-    const dist = await a.as.OPERATOR.query(api.crops.getCropStatusDistribution, {
+    const dist = await a.as.OPERATOR.query(api.items.getItemStatusDistribution, {
       organizationId: a.orgId,
     });
-    expect(dist.QA_HOLD).toBe(1);
-    expect(dist.PLANTED).toBe(0);
+    expect(dist.QA_HOLD.count).toBe(1);
+    expect(dist.PLANTED.count).toBe(0);
 
     const resId = await a.as.MANAGER.mutation(api.resources.createResource, {
       name: "Thermal Paste Tube",
@@ -75,7 +75,7 @@ describe("universal domain & industry profiles", () => {
       organizationId: a.orgId,
     });
 
-    const itemId = await a.as.ADMIN.mutation(api.crops.createCrop, {
+    const itemId = await a.as.ADMIN.mutation(api.items.createItem, {
       name: "USB-C Hub Pro",
       quantity: 500,
       status: "READY",
@@ -86,7 +86,7 @@ describe("universal domain & industry profiles", () => {
     const day = 86400000;
     await t.run(async (ctx) => {
       await ctx.db.insert("allocations", {
-        cropId: itemId,
+        itemId,
         warehouseId: whId,
         allocatedQuantity: 30,
         createdBy: a.userIds.ADMIN,
@@ -94,7 +94,7 @@ describe("universal domain & industry profiles", () => {
         createdAt: now - 10 * day,
       });
       await ctx.db.insert("allocations", {
-        cropId: itemId,
+        itemId,
         warehouseId: whId,
         allocatedQuantity: 30,
         createdBy: a.userIds.ADMIN,

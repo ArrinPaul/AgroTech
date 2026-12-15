@@ -161,11 +161,7 @@ async function checkExpiringForOrg(ctx: MutationCtx, organizationId: Id<"organiz
     );
     if (already) continue;
 
-    const crop = alloc.itemId
-      ? await ctx.db.get(alloc.itemId)
-      : alloc.cropId
-        ? await ctx.db.get(alloc.cropId)
-        : null;
+    const crop = alloc.itemId ? await ctx.db.get(alloc.itemId) : null;
     const label = alloc.batchNumber ? `${crop?.name ?? "Item"} (${alloc.batchNumber})` : crop?.name ?? "Batch";
     await ctx.db.insert("alerts", {
       organizationId,

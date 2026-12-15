@@ -10,14 +10,14 @@ describe("transfers", () => {
     const cropId = await insertCrop(t, a.orgId, { name: "Steel Bolts", quantity: 300 });
 
     await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
-      cropId,
+      itemId: cropId,
       warehouseId: fromId,
       quantity: 200,
       organizationId: a.orgId,
     });
 
     const transferId = await a.as.OPERATOR.mutation(api.transfers.createTransfer, {
-      cropId,
+      itemId: cropId,
       fromWarehouseId: fromId,
       toWarehouseId: toId,
       quantity: 80,
@@ -48,14 +48,14 @@ describe("transfers", () => {
     const cropId = await insertCrop(t, a.orgId, { name: "Copper Wire", quantity: 200 });
 
     await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
-      cropId,
+      itemId: cropId,
       warehouseId: fromId,
       quantity: 100,
       organizationId: a.orgId,
     });
 
     const transferId = await a.as.OPERATOR.mutation(api.transfers.createTransfer, {
-      cropId,
+      itemId: cropId,
       fromWarehouseId: fromId,
       toWarehouseId: toId,
       quantity: 60,
@@ -79,7 +79,7 @@ describe("transfers", () => {
     const cropId = await insertCrop(t, a.orgId, { name: "Pallets", quantity: 200 });
 
     await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
-      cropId,
+      itemId: cropId,
       warehouseId: fromId,
       quantity: 100,
       organizationId: a.orgId,
@@ -88,7 +88,7 @@ describe("transfers", () => {
     // Exceeds destination capacity
     await expectConvexError(
       a.as.OPERATOR.mutation(api.transfers.createTransfer, {
-        cropId,
+        itemId: cropId,
         fromWarehouseId: fromId,
         toWarehouseId: smallToId,
         quantity: 50,
@@ -99,7 +99,7 @@ describe("transfers", () => {
     // Same warehouse
     await expectConvexError(
       a.as.OPERATOR.mutation(api.transfers.createTransfer, {
-        cropId,
+        itemId: cropId,
         fromWarehouseId: fromId,
         toWarehouseId: fromId,
         quantity: 10,
@@ -110,7 +110,7 @@ describe("transfers", () => {
     // Cross-org access
     await expectConvexError(
       b.as.ADMIN.mutation(api.transfers.createTransfer, {
-        cropId,
+        itemId: cropId,
         fromWarehouseId: fromId,
         toWarehouseId: smallToId,
         quantity: 10,
@@ -131,7 +131,7 @@ describe("transfers", () => {
     });
 
     await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
-      cropId,
+      itemId: cropId,
       warehouseId: fromId,
       quantity: 120,
       organizationId: a.orgId,
@@ -139,7 +139,7 @@ describe("transfers", () => {
 
     await expectConvexError(
       a.as.OPERATOR.mutation(api.transfers.createTransfer, {
-        cropId,
+        itemId: cropId,
         fromWarehouseId: fromId,
         toWarehouseId: toId,
         toBinId,
@@ -150,7 +150,7 @@ describe("transfers", () => {
     );
 
     const transferId = await a.as.OPERATOR.mutation(api.transfers.createTransfer, {
-      cropId,
+      itemId: cropId,
       fromWarehouseId: fromId,
       toWarehouseId: toId,
       toBinId,

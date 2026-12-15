@@ -8,13 +8,13 @@ async function insertAllocation(
   t: TestConvex,
   orgId: Id<"organizations">,
   userId: Id<"users">,
-  cropId: Id<"crops">,
+  itemId: Id<"items">,
   warehouseId: Id<"warehouses">,
   allocatedQuantity: number,
   createdAt: number
 ) {
   await t.run(async (ctx) =>
-    ctx.db.insert("allocations", { cropId, warehouseId, allocatedQuantity, createdBy: userId, organizationId: orgId, createdAt })
+    ctx.db.insert("allocations", { itemId, warehouseId, allocatedQuantity, createdBy: userId, organizationId: orgId, createdAt })
   );
 }
 

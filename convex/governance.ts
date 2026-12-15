@@ -213,7 +213,6 @@ export const gdprDeleteOrganization = orgMutation({
       "storageBins",
       "warehouses",
       "items",
-      "crops",
       "resources",
       "suppliers",
       "customFieldDefinitions",

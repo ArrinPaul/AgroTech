@@ -92,14 +92,14 @@ export async function insertWarehouse(
   );
 }
 
-export async function insertCrop(
+export async function insertItem(
   t: TestConvex,
   organizationId: Id<"organizations">,
   opts: { quantity?: number; name?: string } = {}
-): Promise<Id<"crops">> {
+): Promise<Id<"items">> {
   const now = Date.now();
   return await t.run(async (ctx) =>
-    ctx.db.insert("crops", {
+    ctx.db.insert("items", {
       name: opts.name ?? "Wheat",
       quantity: opts.quantity ?? 500,
       status: "PLANTED",
@@ -109,6 +109,8 @@ export async function insertCrop(
     })
   );
 }
+
+export const insertCrop = insertItem;
 
 export async function insertResource(
   t: TestConvex,
@@ -131,12 +133,12 @@ export async function insertResource(
 
 export async function linkResource(
   t: TestConvex,
-  cropId: Id<"crops">,
+  itemId: Id<"items">,
   resourceId: Id<"resources">,
   requiredQuantity: number
-): Promise<Id<"cropResources">> {
+): Promise<Id<"itemResources">> {
   return await t.run(async (ctx) =>
-    ctx.db.insert("cropResources", { cropId, resourceId, requiredQuantity, createdAt: Date.now() })
+    ctx.db.insert("itemResources", { itemId, resourceId, requiredQuantity, createdAt: Date.now() })
   );
 }
 
@@ -146,9 +148,9 @@ export async function snapshot(t: TestConvex) {
     users: await ctx.db.query("users").collect(),
     organizations: await ctx.db.query("organizations").collect(),
     warehouses: await ctx.db.query("warehouses").collect(),
-    crops: await ctx.db.query("crops").collect(),
+    items: await ctx.db.query("items").collect(),
     resources: await ctx.db.query("resources").collect(),
-    cropResources: await ctx.db.query("cropResources").collect(),
+    itemResources: await ctx.db.query("itemResources").collect(),
     allocations: await ctx.db.query("allocations").collect(),
     resourceUsageHistory: await ctx.db.query("resourceUsageHistory").collect(),
     auditLogs: await ctx.db.query("auditLogs").collect(),

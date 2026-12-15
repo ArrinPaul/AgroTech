@@ -28,7 +28,7 @@ describe("WMS upgrades: purchase orders, valuation, expiry alerts, thresholds, a
 
   it("supports barcode and unitCost on items and resources", async () => {
     const { a } = await seedWorld();
-    const itemId = await a.as.MANAGER.mutation(api.crops.createCrop, {
+    const itemId = await a.as.MANAGER.mutation(api.items.createItem, {
       name: "Smart Sensor",
       quantity: 50,
       status: "READY",
@@ -37,7 +37,7 @@ describe("WMS upgrades: purchase orders, valuation, expiry alerts, thresholds, a
       unitCost: 24.5,
       organizationId: a.orgId,
     });
-    const item = await a.as.OPERATOR.query(api.crops.getCrop, { id: itemId });
+    const item = await a.as.OPERATOR.query(api.items.getItem, { id: itemId });
     expect(item.barcode).toBe("8901234567890");
     expect(item.unitCost).toBe(24.5);
   });
@@ -54,7 +54,7 @@ describe("WMS upgrades: purchase orders, valuation, expiry alerts, thresholds, a
     const cropId = await insertCrop(t, a.orgId, { name: "Perishable Lot", quantity: 100 });
 
     await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
-      cropId,
+      itemId: cropId,
       warehouseId: whId,
       quantity: 65,
       batchNumber: "LOT-EXP-1",

@@ -10,7 +10,7 @@ describe("batch/expiry tracking and custom reorder thresholds", () => {
     const expiresAt = Date.now() + 30 * 86400000;
 
     const allocId = await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
-      cropId,
+      itemId: cropId,
       warehouseId: whId,
       quantity: 50,
       batchNumber: "LOT-2026-09",

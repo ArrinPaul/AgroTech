@@ -106,9 +106,7 @@ export const getAllocationReport = orgQuery({
       allocations.map(async (allocation) => {
         const target = allocation.itemId
           ? await ctx.db.get(allocation.itemId)
-          : allocation.cropId
-            ? await ctx.db.get(allocation.cropId)
-            : null;
+          : null;
         const warehouse = allocation.warehouseId ? await ctx.db.get(allocation.warehouseId) : null;
         const user = allocation.createdBy ? await ctx.db.get(allocation.createdBy) : null;
         
@@ -218,33 +216,31 @@ export const getResourceUsageReport = orgQuery({
       return true;
     });
     
-    const [orgItems, orgCrops] = await Promise.all([
-      ctx.db.query("items").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-      ctx.db.query("crops").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-    ]);
-    const cropNames = new Map<string, string>([
-      ...orgCrops.map((c): [string, string] => [c._id, c.name]),
-      ...orgItems.map((i): [string, string] => [i._id, i.name]),
-    ]);
+    const orgItems = await ctx.db
+      .query("items")
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .collect();
+    const cropNames = new Map<string, string>(
+      orgItems.map((i): [string, string] => [i._id, i.name])
+    );
 
     // Calculate resource consumption per resource
     const resourceUsage = await Promise.all(
       resources.map(async (resource) => {
-        const [itemResourceLinks, cropResourceLinks] = await Promise.all([
-          ctx.db.query("itemResources").withIndex("by_resource", (q) => q.eq("resourceId", resource._id)).collect(),
-          ctx.db.query("cropResources").withIndex("by_resource", (q) => q.eq("resourceId", resource._id)).collect(),
-        ]);
-        const linkByTarget = new Map<string, number>([
-          ...cropResourceLinks.map((l): [string, number] => [l.cropId, l.requiredQuantity]),
-          ...itemResourceLinks.map((l): [string, number] => [l.itemId, l.requiredQuantity]),
-        ]);
+        const itemResourceLinks = await ctx.db
+          .query("itemResources")
+          .withIndex("by_resource", (q) => q.eq("resourceId", resource._id))
+          .collect();
+        const linkByTarget = new Map<string, number>(
+          itemResourceLinks.map((l): [string, number] => [l.itemId, l.requiredQuantity])
+        );
         
         // Calculate consumption from allocations
         let totalConsumed = 0;
         const consumptionByCrop: Record<string, { cropName: string; consumed: number; allocations: number }> = {};
         
         for (const allocation of allocations) {
-          const targetId = allocation.itemId ?? allocation.cropId;
+          const targetId = allocation.itemId;
           const requiredQuantity = targetId ? linkByTarget.get(targetId) : undefined;
           if (targetId && requiredQuantity !== undefined) {
             const consumed = requiredQuantity * allocation.allocatedQuantity;
@@ -328,15 +324,10 @@ export const getCropReport = orgQuery({
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const [orgItems, orgCrops] = await Promise.all([
-      ctx.db.query("items").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-      ctx.db.query("crops").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-    ]);
-    const migratedCropIds = new Set(orgItems.map((i) => i.migratedFromCropId).filter(Boolean));
-    const crops = [
-      ...orgItems.map((i) => ({ ...i, isItem: true as const })),
-      ...orgCrops.filter((c) => !migratedCropIds.has(c._id)).map((c) => ({ ...c, isItem: false as const })),
-    ];
+    const crops = await ctx.db
+      .query("items")
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .collect();
     
     // Get allocations for date range
     let allocations = await ctx.db
@@ -352,15 +343,16 @@ export const getCropReport = orgQuery({
     
     const cropPerformance = await Promise.all(
       crops.map(async (crop) => {
-        const cropAllocations = allocations.filter((a) => (a.itemId ?? a.cropId) === crop._id);
+        const cropAllocations = allocations.filter((a) => a.itemId === crop._id);
         const totalAllocated = cropAllocations.reduce((sum, a) => sum + a.allocatedQuantity, 0);
         const allocationCount = cropAllocations.length;
         const averageAllocation = allocationCount > 0 ? Math.round(totalAllocated / allocationCount) : 0;
         
         // Get resource requirements
-        const resourceLinks = crop.isItem
-          ? await ctx.db.query("itemResources").withIndex("by_item", (q) => q.eq("itemId", crop._id)).collect()
-          : await ctx.db.query("cropResources").withIndex("by_crop", (q) => q.eq("cropId", crop._id)).collect();
+        const resourceLinks = await ctx.db
+          .query("itemResources")
+          .withIndex("by_item", (q) => q.eq("itemId", crop._id))
+          .collect();
         
         const resourceRequirements = await Promise.all(
           resourceLinks.map(async (link) => {
@@ -428,17 +420,13 @@ export const getCropReport = orgQuery({
 export const getDashboardSummary = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const [warehouses, orgItems, orgCrops, resources, allocations, auditLogs] = await Promise.all([
+    const [warehouses, crops, resources, allocations, auditLogs] = await Promise.all([
       ctx.db
         .query("warehouses")
         .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
         .collect(),
       ctx.db
         .query("items")
-        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-        .collect(),
-      ctx.db
-        .query("crops")
         .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
         .collect(),
       ctx.db
@@ -455,8 +443,6 @@ export const getDashboardSummary = orgQuery({
         .order("desc")
         .take(10),
     ]);
-    const migratedCropIds = new Set(orgItems.map((i) => i.migratedFromCropId).filter(Boolean));
-    const crops = [...orgItems, ...orgCrops.filter((c) => !migratedCropIds.has(c._id))];
     
     // Calculate warehouse utilization
     const warehouseUtilization = warehouses.map(w => ({
@@ -567,22 +553,19 @@ export const getValuationReport = orgQuery({
     method: v.optional(v.union(v.literal("FIFO"), v.literal("FEFO"), v.literal("WEIGHTED_AVG"))),
   },
   handler: async (ctx, args) => {
-    const [org, orgItems, orgCrops, resources, allocations, priceHistory] = await Promise.all([
+    const [org, allItems, resources, allocations, priceHistory] = await Promise.all([
       ctx.db.get(args.organizationId),
       ctx.db.query("items").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-      ctx.db.query("crops").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
       ctx.db.query("resources").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
       ctx.db.query("allocations").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
       ctx.db.query("supplierPriceHistory").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
     ]);
 
     const method: ValuationMethod = args.method ?? org?.valuationMethod ?? "FIFO";
-    const migratedCropIds = new Set(orgItems.map((i) => i.migratedFromCropId).filter(Boolean));
-    const allItems = [...orgItems, ...orgCrops.filter((c) => !migratedCropIds.has(c._id))];
 
     const itemRows = allItems.map((item) => {
       const unitCost = item.unitCost ?? 0;
-      const itemAllocs = allocations.filter((a) => (a.itemId ?? a.cropId) === item._id);
+      const itemAllocs = allocations.filter((a) => a.itemId === item._id);
       const layers = itemAllocs.map((a) => ({
         quantity: a.allocatedQuantity,
         unitCost,

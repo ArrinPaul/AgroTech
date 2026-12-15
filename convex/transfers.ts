@@ -8,8 +8,6 @@ import { assertBinCapacity, recordStockMovement } from "./lib/stockLedger";
 
 const getItem = async (ctx: QueryCtx, id?: Id<"items">): Promise<Doc<"items"> | null> =>
   id ? await ctx.db.get(id) : null;
-const getCrop = async (ctx: QueryCtx, id?: Id<"crops">): Promise<Doc<"crops"> | null> =>
-  id ? await ctx.db.get(id) : null;
 const getWarehouse = async (ctx: QueryCtx, id?: Id<"warehouses">): Promise<Doc<"warehouses"> | null> =>
   id ? await ctx.db.get(id) : null;
 const getUser = async (ctx: QueryCtx, id?: Id<"users">): Promise<Doc<"users"> | null> =>
@@ -18,7 +16,6 @@ const getUser = async (ctx: QueryCtx, id?: Id<"users">): Promise<Doc<"users"> | 
 export const createTransfer = orgMutation({
   args: {
     itemId: v.optional(v.id("items")),
-    cropId: v.optional(v.id("crops")),
     fromWarehouseId: v.id("warehouses"),
     toWarehouseId: v.id("warehouses"),
     toBinId: v.optional(v.id("storageBins")),
@@ -29,8 +26,8 @@ export const createTransfer = orgMutation({
   handler: async (ctx, args) => {
     await enforceRateLimit(ctx, ctx.user._id, "allocate");
 
-    if (!args.itemId && !args.cropId) {
-      throw new ConvexError("Item or crop ID is required");
+    if (!args.itemId) {
+      throw new ConvexError("Item ID is required");
     }
     if (!Number.isFinite(args.quantity) || args.quantity <= 0) {
       throw new ConvexError("Transfer quantity must be greater than 0");
@@ -39,14 +36,12 @@ export const createTransfer = orgMutation({
       throw new ConvexError("Source and destination warehouses must be different");
     }
 
-    const [itemDoc, cropDoc, fromWh, toWh] = await Promise.all([
+    const [target, fromWh, toWh] = await Promise.all([
       getItem(ctx, args.itemId),
-      getCrop(ctx, args.cropId),
       ctx.db.get(args.fromWarehouseId),
       ctx.db.get(args.toWarehouseId),
     ]);
 
-    const target = itemDoc ?? cropDoc;
     if (!target || target.organizationId !== args.organizationId) {
       throw new ConvexError("Item not found");
     }
@@ -79,7 +74,7 @@ export const createTransfer = orgMutation({
         .withIndex("by_warehouse", (q) => q.eq("warehouseId", args.fromWarehouseId))
         .collect()
     )
-      .filter((a) => (args.itemId ? a.itemId === args.itemId : a.cropId === args.cropId))
+      .filter((a) => a.itemId === args.itemId)
       .sort((a, b) => a.createdAt - b.createdAt);
 
     const availableInSource = sourceAllocations.reduce((s, a) => s + a.allocatedQuantity, 0);
@@ -113,7 +108,6 @@ export const createTransfer = orgMutation({
     const transferId = await ctx.db.insert("transfers", {
       organizationId: args.organizationId,
       itemId: args.itemId,
-      cropId: args.cropId,
       fromWarehouseId: args.fromWarehouseId,
       toWarehouseId: args.toWarehouseId,
       toBinId: args.toBinId,
@@ -126,8 +120,8 @@ export const createTransfer = orgMutation({
 
     await recordStockMovement(ctx, {
       organizationId: args.organizationId,
-      entityType: args.itemId ? "item" : "crop",
-      entityId: (args.itemId ?? args.cropId)!,
+      entityType: "item",
+      entityId: args.itemId!,
       warehouseId: args.fromWarehouseId,
       type: "TRANSFER_OUT",
       delta: -args.quantity,
@@ -147,7 +141,6 @@ export const createTransfer = orgMutation({
       organizationId: args.organizationId,
       details: {
         itemId: args.itemId,
-        cropId: args.cropId,
         fromWarehouseId: args.fromWarehouseId,
         toWarehouseId: args.toWarehouseId,
         quantity: args.quantity,
@@ -197,7 +190,6 @@ export const receiveTransfer = orgMutation({
     const now = Date.now();
     await ctx.db.insert("allocations", {
       itemId: transfer.itemId,
-      cropId: transfer.cropId,
       warehouseId: transfer.toWarehouseId,
       allocatedQuantity: transfer.quantity,
       binId: targetBinId,
@@ -218,11 +210,11 @@ export const receiveTransfer = orgMutation({
       completedAt: now,
     });
 
-    const target = (await getItem(ctx, transfer.itemId)) ?? (await getCrop(ctx, transfer.cropId));
+    const target = await getItem(ctx, transfer.itemId);
     await recordStockMovement(ctx, {
       organizationId: transfer.organizationId,
-      entityType: transfer.itemId ? "item" : "crop",
-      entityId: (transfer.itemId ?? transfer.cropId)!,
+      entityType: "item",
+      entityId: transfer.itemId!,
       warehouseId: transfer.toWarehouseId,
       binId: targetBinId,
       type: "TRANSFER_IN",
@@ -273,7 +265,6 @@ export const cancelTransfer = orgMutation({
     const now = Date.now();
     await ctx.db.insert("allocations", {
       itemId: transfer.itemId,
-      cropId: transfer.cropId,
       warehouseId: transfer.fromWarehouseId,
       allocatedQuantity: transfer.quantity,
       createdBy: ctx.user._id,
@@ -291,11 +282,11 @@ export const cancelTransfer = orgMutation({
       completedAt: now,
     });
 
-    const target = (await getItem(ctx, transfer.itemId)) ?? (await getCrop(ctx, transfer.cropId));
+    const target = await getItem(ctx, transfer.itemId);
     await recordStockMovement(ctx, {
       organizationId: transfer.organizationId,
-      entityType: transfer.itemId ? "item" : "crop",
-      entityId: (transfer.itemId ?? transfer.cropId)!,
+      entityType: "item",
+      entityId: transfer.itemId!,
       warehouseId: transfer.fromWarehouseId,
       type: "TRANSFER_IN",
       delta: transfer.quantity,
@@ -333,14 +324,13 @@ export const listTransfers = orgQuery({
 
     return await Promise.all(
       transfers.map(async (t) => {
-        const [itemDoc, cropDoc, fromWh, toWh, creator] = await Promise.all([
+        const [itemDoc, fromWh, toWh, creator] = await Promise.all([
           getItem(ctx, t.itemId),
-          getCrop(ctx, t.cropId),
           getWarehouse(ctx, t.fromWarehouseId),
           getWarehouse(ctx, t.toWarehouseId),
           getUser(ctx, t.createdBy),
         ]);
-        const name = (itemDoc ?? cropDoc)?.name ?? "Unknown Item";
+        const name = itemDoc?.name ?? "Unknown Item";
         return {
           ...t,
           itemName: name,

@@ -236,13 +236,7 @@ export const deleteResource = orgMutation({
       .query("itemResources")
       .withIndex("by_resource", (q) => q.eq("resourceId", args.id))
       .first();
-    const cropLink = itemLink
-      ? null
-      : await ctx.db
-          .query("cropResources")
-          .withIndex("by_resource", (q) => q.eq("resourceId", args.id))
-          .first();
-    if (itemLink || cropLink) {
+    if (itemLink) {
       throw new ConvexError(`Cannot delete "${resource.name}": it is linked to items. Unlink it first.`);
     }
 
@@ -253,118 +247,6 @@ export const deleteResource = orgMutation({
     });
     await invalidateAiCache(ctx, resource.organizationId);
     return args.id;
-  },
-});
-
-// Link resource to crop (Admin / Manager). Re-linking updates the quantity.
-export const linkResourceToCrop = orgMutation({
-  args: {
-    cropId: v.id("crops"),
-    resourceId: v.id("resources"),
-    requiredQuantity: v.number(),
-  },
-  roles: MANAGE_ROLES,
-  handler: async (ctx, args) => {
-    if (!Number.isFinite(args.requiredQuantity) || args.requiredQuantity <= 0) {
-      throw new ConvexError("Required quantity must be greater than 0");
-    }
-    const crop = await ctx.getOrgDoc("crops", args.cropId, "Crop");
-    const resource = await ctx.db.get(args.resourceId);
-    if (!resource || resource.organizationId !== crop.organizationId) {
-      throw new ConvexError("Resource not found");
-    }
-
-    const existing = await ctx.db
-      .query("cropResources")
-      .withIndex("by_crop", (q) => q.eq("cropId", args.cropId))
-      .collect();
-    const alreadyLinked = existing.find((link) => link.resourceId === args.resourceId);
-
-    let linkId = alreadyLinked?._id;
-    if (alreadyLinked) {
-      await ctx.db.patch(alreadyLinked._id, { requiredQuantity: args.requiredQuantity, organizationId: crop.organizationId });
-    } else {
-      linkId = await ctx.db.insert("cropResources", {
-        organizationId: crop.organizationId,
-        cropId: args.cropId,
-        resourceId: args.resourceId,
-        requiredQuantity: args.requiredQuantity,
-        createdAt: Date.now(),
-      });
-    }
-    await logAudit(ctx, {
-      action: "LINK_RESOURCE", entityType: "crop", entityId: args.cropId,
-      performedBy: ctx.user._id, organizationId: crop.organizationId,
-      details: { crop: crop.name, resource: resource.name, requiredQuantity: args.requiredQuantity },
-    });
-    await invalidateAiCache(ctx, crop.organizationId);
-    return linkId!;
-  },
-});
-
-// Unlink resource from crop (Admin / Manager)
-export const unlinkResourceFromCrop = orgMutation({
-  args: {
-    cropId: v.id("crops"),
-    resourceId: v.id("resources"),
-  },
-  roles: MANAGE_ROLES,
-  handler: async (ctx, args) => {
-    const crop = await ctx.getOrgDoc("crops", args.cropId, "Crop");
-    const links = await ctx.db
-      .query("cropResources")
-      .withIndex("by_crop", (q) => q.eq("cropId", args.cropId))
-      .collect();
-    const link = links.find((l) => l.resourceId === args.resourceId);
-    if (link) {
-      await ctx.db.delete(link._id);
-      const resource = await ctx.db.get(args.resourceId);
-      await logAudit(ctx, {
-        action: "UNLINK_RESOURCE", entityType: "crop", entityId: args.cropId,
-        performedBy: ctx.user._id, organizationId: crop.organizationId,
-        details: { crop: crop.name, resource: resource?.name },
-      });
-      await invalidateAiCache(ctx, crop.organizationId);
-    }
-    return args.cropId;
-  },
-});
-
-// Get resources for a crop
-export const getResourcesForCrop = orgQuery({
-  args: { cropId: v.id("crops") },
-  handler: async (ctx, args) => {
-    await ctx.getOrgDoc("crops", args.cropId, "Crop");
-    const links = await ctx.db
-      .query("cropResources")
-      .withIndex("by_crop", (q) => q.eq("cropId", args.cropId))
-      .collect();
-    return await Promise.all(
-      links.map(async (link) => ({
-        ...(await ctx.db.get(link.resourceId)),
-        requiredQuantity: link.requiredQuantity,
-        linkId: link._id,
-      }))
-    );
-  },
-});
-
-// Get crops using a resource
-export const getCropsForResource = orgQuery({
-  args: { resourceId: v.id("resources") },
-  handler: async (ctx, args) => {
-    await ctx.getOrgDoc("resources", args.resourceId, "Resource");
-    const links = await ctx.db
-      .query("cropResources")
-      .withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId))
-      .collect();
-    return await Promise.all(
-      links.map(async (link) => ({
-        ...(await ctx.db.get(link.cropId)),
-        requiredQuantity: link.requiredQuantity,
-        linkId: link._id,
-      }))
-    );
   },
 });
 
@@ -517,22 +399,5 @@ export const getItemsForResource = orgQuery({
         linkId: link._id,
       }))
     );
-  },
-});
-
-// List all crop-resource links for an organization (compat)
-export const listCropResources = orgQuery({
-  args: { organizationId: v.id("organizations") },
-  handler: async (ctx, args) => {
-    const crops = await ctx.db
-      .query("crops")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
-    const perCrop = await Promise.all(
-      crops.map((crop) =>
-        ctx.db.query("cropResources").withIndex("by_crop", (q) => q.eq("cropId", crop._id)).collect()
-      )
-    );
-    return perCrop.flat();
   },
 });

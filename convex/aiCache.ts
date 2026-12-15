@@ -366,25 +366,22 @@ export const getCachedResourceForecast = orgQuery({
 
     const forecasts = await Promise.all(
       resources.map(async (resource) => {
-        const [itemLinks, cropLinks] = await Promise.all([
-          ctx.db.query("itemResources").withIndex("by_resource", (q) => q.eq("resourceId", resource._id)).collect(),
-          ctx.db.query("cropResources").withIndex("by_resource", (q) => q.eq("resourceId", resource._id)).collect(),
-        ]);
+        const itemLinks = await ctx.db
+          .query("itemResources")
+          .withIndex("by_resource", (q) => q.eq("resourceId", resource._id))
+          .collect();
 
-        const linkMap = new Map<string, number>([
-          ...cropLinks.map((l): [string, number] => [l.cropId, l.requiredQuantity]),
-          ...itemLinks.map((l): [string, number] => [l.itemId, l.requiredQuantity]),
-        ]);
+        const linkMap = new Map<string, number>(
+          itemLinks.map((l): [string, number] => [l.itemId, l.requiredQuantity])
+        );
         const thirtyDaysAgo = Date.now() - 30 * 86400000;
-        const recentAllocations = allocations.filter((a) => {
-          const targetId = a.itemId ?? a.cropId;
-          return targetId !== undefined && linkMap.has(targetId) && a.createdAt >= thirtyDaysAgo;
-        });
+        const recentAllocations = allocations.filter(
+          (a) => a.itemId !== undefined && linkMap.has(a.itemId) && a.createdAt >= thirtyDaysAgo
+        );
 
         let totalUsage = 0;
         for (const alloc of recentAllocations) {
-          const targetId = alloc.itemId ?? alloc.cropId;
-          const req = targetId ? linkMap.get(targetId) : undefined;
+          const req = alloc.itemId ? linkMap.get(alloc.itemId) : undefined;
           if (req !== undefined) totalUsage += req * alloc.allocatedQuantity;
         }
 
@@ -399,8 +396,7 @@ export const getCachedResourceForecast = orgQuery({
           const weekAllocs = recentAllocations.filter(a => a.createdAt >= weekStart && a.createdAt < weekEnd);
           let weekUsage = 0;
           for (const alloc of weekAllocs) {
-            const targetId = alloc.itemId ?? alloc.cropId;
-            const req = targetId ? linkMap.get(targetId) : undefined;
+            const req = alloc.itemId ? linkMap.get(alloc.itemId) : undefined;
             if (req !== undefined) weekUsage += req * alloc.allocatedQuantity;
           }
           weeklyUsage.push(weekUsage);
@@ -481,11 +477,9 @@ export const getCachedDemandForecast = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     itemId: v.optional(v.id("items")),
-    cropId: v.optional(v.id("crops")),
   },
   handler: async (ctx, args): Promise<DemandForecastResult> => {
-    const targetId = args.itemId ?? args.cropId;
-    const cacheKey = targetId ? `demand_forecast_${targetId}` : "demand_forecast_all";
+    const cacheKey = args.itemId ? `demand_forecast_${args.itemId}` : "demand_forecast_all";
 
     const cached = await ctx.db
       .query("aiCache")
@@ -499,16 +493,11 @@ export const getCachedDemandForecast = orgQuery({
     }
 
     const crops = args.itemId
-      ? await ctx.db.get(args.itemId).then(c => (c && c.organizationId === args.organizationId ? [c] : []))
-      : args.cropId
-        ? await ctx.db.get(args.cropId).then(c => (c && c.organizationId === args.organizationId ? [c] : []))
-        : await Promise.all([
-            ctx.db.query("items").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-            ctx.db.query("crops").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-          ]).then(([orgItems, orgCrops]) => {
-            const migratedCropIds = new Set(orgItems.map((i) => i.migratedFromCropId).filter(Boolean));
-            return [...orgItems, ...orgCrops.filter((c) => !migratedCropIds.has(c._id))];
-          });
+      ? await ctx.db.get(args.itemId).then((c) => (c && c.organizationId === args.organizationId ? [c] : []))
+      : await ctx.db
+          .query("items")
+          .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+          .collect();
 
     const allocations = await ctx.db
       .query("allocations")
@@ -542,7 +531,7 @@ export const getCachedDemandForecast = orgQuery({
 
     const forecasts = crops.map(crop => {
       const cropAllocations = allocations
-        .filter(a => (a.itemId ?? a.cropId) === crop._id)
+        .filter(a => a.itemId === crop._id)
         .sort((a, b) => a.createdAt - b.createdAt);
 
       if (cropAllocations.length < 2) {
@@ -605,7 +594,7 @@ export const getCachedDemandForecast = orgQuery({
 
     const cropRows: DemandCropEntry[] = crops.map((crop) => {
       const cropAllocations = allocations
-        .filter((a) => (a.itemId ?? a.cropId) === crop._id)
+        .filter((a) => a.itemId === crop._id)
         .sort((a, b) => a.createdAt - b.createdAt);
       const fc = forecasts.find((f) => f.cropId === crop._id);
       const base: DemandCropEntry = {

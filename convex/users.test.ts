@@ -98,7 +98,7 @@ describe("users.addMemberByEmail", () => {
     const now = Date.now();
     if (kind === "warehouse") await insertWarehouse(w.t, w.newOrgId);
     if (kind === "crop") {
-      await w.t.run(async (ctx) => ctx.db.insert("crops", { name: "c", quantity: 1, status: "PLANTED", organizationId: w.newOrgId, createdAt: now, updatedAt: now }));
+      await w.t.run(async (ctx) => ctx.db.insert("items", { name: "c", quantity: 1, status: "PLANTED", organizationId: w.newOrgId, createdAt: now, updatedAt: now }));
     }
     if (kind === "resource") {
       await w.t.run(async (ctx) => ctx.db.insert("resources", { name: "r", type: "FERTILIZER", stockQuantity: 1, organizationId: w.newOrgId, createdAt: now, updatedAt: now }));

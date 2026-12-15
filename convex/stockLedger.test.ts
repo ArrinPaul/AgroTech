@@ -8,7 +8,7 @@ describe("stockMovements ledger & conservation", () => {
     const warehouseId = await insertWarehouse(t, a.orgId, { totalCapacity: 1000 });
     const wh2Id = await insertWarehouse(t, a.orgId, { name: "WH-2", totalCapacity: 1000 });
 
-    const cropId = await a.as.MANAGER.mutation(api.crops.createCrop, {
+    const cropId = await a.as.MANAGER.mutation(api.items.createItem, {
       name: "Widget A",
       quantity: 200,
       organizationId: a.orgId,
@@ -20,8 +20,8 @@ describe("stockMovements ledger & conservation", () => {
       organizationId: a.orgId,
     });
 
-    await a.as.MANAGER.mutation(api.resources.linkResourceToCrop, {
-      cropId,
+    await a.as.MANAGER.mutation(api.resources.linkResourceToItem, {
+      itemId: cropId,
       resourceId,
       requiredQuantity: 2,
     });
@@ -39,7 +39,7 @@ describe("stockMovements ledger & conservation", () => {
 
     // Allocate 30 units of crop -> consumes 60 resource
     const allocId = await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
-      cropId,
+      itemId: cropId,
       warehouseId,
       quantity: 30,
       organizationId: a.orgId,
@@ -50,13 +50,13 @@ describe("stockMovements ledger & conservation", () => {
 
     // Re-allocate 20 and transfer 10 to wh2
     await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
-      cropId,
+      itemId: cropId,
       warehouseId,
       quantity: 20,
       organizationId: a.orgId,
     });
     const transferId = await a.as.OPERATOR.mutation(api.transfers.createTransfer, {
-      cropId,
+      itemId: cropId,
       fromWarehouseId: warehouseId,
       toWarehouseId: wh2Id,
       quantity: 10,
@@ -65,7 +65,7 @@ describe("stockMovements ledger & conservation", () => {
     await a.as.OPERATOR.mutation(api.transfers.receiveTransfer, { id: transferId });
 
     // Update crop quantity (+50)
-    await a.as.MANAGER.mutation(api.crops.updateCrop, { id: cropId, quantity: 250 });
+    await a.as.MANAGER.mutation(api.items.updateItem, { id: cropId, quantity: 250 });
 
     const resourceMovements = await a.as.OPERATOR.query(api.stockMovements.listStockMovements, {
       organizationId: a.orgId,
@@ -74,12 +74,12 @@ describe("stockMovements ledger & conservation", () => {
     });
     const cropMovements = await a.as.OPERATOR.query(api.stockMovements.listStockMovements, {
       organizationId: a.orgId,
-      entityType: "crop",
+      entityType: "item",
       entityId: cropId,
     });
 
     const resource = await a.as.OPERATOR.query(api.resources.getResource, { id: resourceId });
-    const crop = await a.as.OPERATOR.query(api.crops.getCrop, { id: cropId });
+    const crop = await a.as.OPERATOR.query(api.items.getItem, { id: cropId });
 
     const resDeltaSum = resourceMovements.reduce((s, m) => s + m.delta, 0);
     const cropDeltaSum = cropMovements.reduce((s, m) => s + m.delta, 0);
@@ -101,7 +101,7 @@ describe("stockMovements ledger & conservation", () => {
     // Insert allocation directly without updating warehouse counter (simulating drift)
     await t.run(async (ctx) => {
       await ctx.db.insert("allocations", {
-        cropId,
+        itemId: cropId,
         warehouseId,
         allocatedQuantity: 75,
         createdBy: a.userIds.ADMIN,

@@ -8,7 +8,7 @@ async function world() {
   const cropId = await insertCrop(w.t, w.a.orgId, { quantity: 500 });
   const resourceId = await insertResource(w.t, w.a.orgId, { stockQuantity: 1000 });
   await linkResource(w.t, cropId, resourceId, 1);
-  await w.a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { cropId, warehouseId, quantity: 100, organizationId: w.a.orgId });
+  await w.a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { itemId: cropId, warehouseId, quantity: 100, organizationId: w.a.orgId });
   return w;
 }
 

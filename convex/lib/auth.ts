@@ -81,7 +81,7 @@ export async function requireOrganization(
  * to that organization. Throws "<label> not found" if it does not exist.
  */
 export async function requireOrgDoc<
-  T extends "warehouses" | "items" | "crops" | "resources" | "allocations" | "alerts" | "transfers" | "suppliers" | "storageBins" | "purchaseOrders" | "customFieldDefinitions" | "itemCategories" | "unitDefinitions" | "lots" | "salesOrders" | "cycleCounts" | "workOrders" | "apiKeys" | "webhooks" | "customRoles"
+  T extends "warehouses" | "items" | "resources" | "allocations" | "alerts" | "transfers" | "suppliers" | "storageBins" | "purchaseOrders" | "customFieldDefinitions" | "itemCategories" | "unitDefinitions" | "lots" | "salesOrders" | "cycleCounts" | "workOrders" | "apiKeys" | "webhooks" | "customRoles"
 >(
   ctx: Ctx,
   _table: T,
