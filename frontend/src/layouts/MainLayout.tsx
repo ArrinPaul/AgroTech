@@ -14,6 +14,7 @@ import { useOrganization } from "../contexts/OrganizationContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useToast } from "../components/Toast";
 import { OrganizationSelector } from "../components/OrganizationSelector";
+import OfflineBanner from "../components/OfflineBanner";
 import NotificationPanel from "../components/ConvexNotificationPanel";
 import { BRAND } from "../config/brand";
 import { getDomainConfig } from "../config/domain";
@@ -27,7 +28,7 @@ import {
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, section: "Overview" },
   { to: "/warehouses", label: "Warehouses", icon: Warehouse, section: "Operations" },
-  { to: "/crops", label: "Crops", icon: Sprout, section: "Operations" },
+  { to: "/items", label: "Items", icon: Sprout, section: "Operations" },
   { to: "/resources", label: "Resources", icon: FlaskConical, section: "Operations" },
   { to: "/allocations", label: "Allocations", icon: GitMerge, section: "Operations" },
   { to: "/ai-insights", label: "AI Insights", icon: BrainCircuit, section: "Intelligence" },
@@ -52,7 +53,7 @@ export default function MainLayout() {
   const { signOut } = useClerk();
   const { organizationName } = useData();
   const { selectedOrganization } = useOrganization();
-  const domain = getDomainConfig(selectedOrganization?.industry);
+  const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const { theme, toggleTheme } = useTheme();
   const { addToast } = useToast();
   const navigate = useNavigate();
@@ -63,7 +64,7 @@ export default function MainLayout() {
   useGlobalKeyboardShortcuts({
     navigate_dashboard: () => navigate("/"),
     navigate_warehouses: () => navigate("/warehouses"),
-    navigate_crops: () => navigate("/crops"),
+    navigate_crops: () => navigate("/items"),
     navigate_resources: () => navigate("/resources"),
     navigate_allocations: () => navigate("/allocations"),
     navigate_ai_insights: () => navigate("/ai-insights"),
@@ -101,7 +102,7 @@ export default function MainLayout() {
 
   const navItems = NAV.map((item) => {
     if (item.to === "/warehouses") return { ...item, label: domain.terms.warehouses };
-    if (item.to === "/crops") return { ...item, label: domain.terms.items };
+    if (item.to === "/items") return { ...item, label: domain.terms.items };
     if (item.to === "/resources") return { ...item, label: domain.terms.resources };
     if (item.to === "/allocations") return { ...item, label: domain.terms.allocations };
     return item;
@@ -400,6 +401,8 @@ export default function MainLayout() {
             </button>
           </div>
         </header>
+
+        <OfflineBanner />
 
         <main id="main-content" className="flex-1 p-4 md:p-6">
           <div className="max-w-[1400px] mx-auto page-enter">

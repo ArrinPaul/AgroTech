@@ -1,0 +1,16 @@
+{
+  "name": "StockLedger — Warehouse & Inventory Operations",
+  "short_name": "StockLedger",
+  "description": "Universal multi-tenant warehouse and inventory operations platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F7F5",
+  "theme_color": "#1E6B47",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
