@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 
 /** Pure conversion between two compatible units sharing the same baseUnitSymbol. */
@@ -22,10 +22,9 @@ export function convertBetweenUnits(
   return inBase / toUnit.conversionFactor;
 }
 
-export const listUnits = query({
+export const listUnits = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     return await ctx.db
       .query("unitDefinitions")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -33,7 +32,7 @@ export const listUnits = query({
   },
 });
 
-export const createUnit = mutation({
+export const createUnit = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     name: v.string(),
@@ -41,8 +40,8 @@ export const createUnit = mutation({
     baseUnitSymbol: v.string(),
     conversionFactor: v.number(),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
     const name = args.name.trim();
     const symbol = args.symbol.trim();
     const baseUnitSymbol = args.baseUnitSymbol.trim();
@@ -75,7 +74,7 @@ export const createUnit = mutation({
       action: "CREATE_UNIT",
       entityType: "unitDefinition",
       entityId: id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { name, symbol, baseUnitSymbol, conversionFactor: args.conversionFactor },
     });
@@ -83,22 +82,17 @@ export const createUnit = mutation({
   },
 });
 
-export const deleteUnit = mutation({
+export const deleteUnit = orgMutation({
   args: { id: v.id("unitDefinitions") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(
-      ctx,
-      "unitDefinitions",
-      args.id,
-      "Unit",
-      MANAGE_ROLES
-    );
+    const doc = await ctx.getOrgDoc("unitDefinitions", args.id, "Unit");
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_UNIT",
       entityType: "unitDefinition",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: { symbol: doc.symbol },
     });
@@ -106,15 +100,15 @@ export const deleteUnit = mutation({
   },
 });
 
-export const convertQuantity = query({
+export const convertQuantity = orgQuery({
   args: {
     quantity: v.number(),
     fromUnitId: v.id("unitDefinitions"),
     toUnitId: v.id("unitDefinitions"),
   },
   handler: async (ctx, args) => {
-    const { doc: fromUnit } = await requireOrgDoc(ctx, "unitDefinitions", args.fromUnitId, "From unit");
-    const { doc: toUnit } = await requireOrgDoc(ctx, "unitDefinitions", args.toUnitId, "To unit");
+    const fromUnit = await ctx.getOrgDoc("unitDefinitions", args.fromUnitId, "From unit");
+    const toUnit = await ctx.getOrgDoc("unitDefinitions", args.toUnitId, "To unit");
     if (fromUnit.organizationId !== toUnit.organizationId) {
       throw new ConvexError("Units must belong to the same organization");
     }

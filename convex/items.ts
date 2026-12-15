@@ -1,8 +1,8 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { ALL_ROLES, MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { invalidateAiCache, logAudit } from "./lib/activity";
 import { itemStatusValidator as statusValidator } from "./lib/domain";
@@ -66,7 +66,7 @@ async function resolveItemRefs(
 }
 
 /** Create a new inventory item (Admin / Manager). */
-export const createItem = mutation({
+export const createItem = orgMutation({
   args: {
     name: v.string(),
     quantity: v.number(),
@@ -85,9 +85,9 @@ export const createItem = mutation({
     customFields: v.optional(customFieldValuesValidator),
     organizationId: v.id("organizations"),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
-    await enforceRateLimit(ctx, user._id, "create_crop");
+    await enforceRateLimit(ctx, ctx.user._id, "create_crop");
     if (!Number.isFinite(args.quantity) || args.quantity < 0) {
       throw new ConvexError("Quantity cannot be negative");
     }
@@ -136,7 +136,7 @@ export const createItem = mutation({
         reason: "Initial item quantity",
         referenceType: "item",
         referenceId: itemId,
-        performedBy: user._id,
+        performedBy: ctx.user._id,
         createdAt: now,
       });
     }
@@ -144,7 +144,7 @@ export const createItem = mutation({
       action: "CREATE_ITEM",
       entityType: "item",
       entityId: itemId,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { name, quantity: args.quantity },
     });
@@ -154,22 +154,20 @@ export const createItem = mutation({
 });
 
 /** Get item by ID. */
-export const getItem = query({
+export const getItem = orgQuery({
   args: { id: v.id("items") },
   handler: async (ctx, args) => {
-    const { doc } = await requireOrgDoc(ctx, "items", args.id, "Item");
-    return doc;
+    return await ctx.getOrgDoc("items", args.id, "Item");
   },
 });
 
 /** List items by organization. */
-export const listItems = query({
+export const listItems = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     status: v.optional(statusValidator),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     let items = await ctx.db
       .query("items")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -183,7 +181,7 @@ export const listItems = query({
 });
 
 /** Update item. Name/quantity need Admin/Manager; status-only change is open to Operators. */
-export const updateItem = mutation({
+export const updateItem = orgMutation({
   args: {
     id: v.id("items"),
     name: v.optional(v.string()),
@@ -216,9 +214,12 @@ export const updateItem = mutation({
       args.salesUnitId === undefined &&
       args.unitCost === undefined &&
       args.customFields === undefined;
-    const { doc: item, user } = await requireOrgDoc(
-      ctx, "items", args.id, "Item", statusOnly ? ALL_ROLES : MANAGE_ROLES
-    );
+    if (!statusOnly && !MANAGE_ROLES.includes(ctx.role)) {
+      throw new ConvexError(
+        `Permission denied: this action needs one of [${MANAGE_ROLES.join(", ")}], your role is ${ctx.role}.`
+      );
+    }
+    const item = await ctx.getOrgDoc("items", args.id, "Item");
 
     const { categoryName, baseUnitSymbol } = await resolveItemRefs(ctx, item.organizationId, {
       categoryId: args.categoryId,
@@ -288,7 +289,7 @@ export const updateItem = mutation({
           delta,
           type: "ADJUST",
           reason: "Item quantity updated",
-          performedBy: user._id,
+          performedBy: ctx.user._id,
           referenceType: "item",
           referenceId: args.id,
           now: updates.updatedAt,
@@ -301,7 +302,7 @@ export const updateItem = mutation({
       action: statusOnly ? "UPDATE_ITEM_STATUS" : "UPDATE_ITEM",
       entityType: "item",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: item.organizationId,
       details: { name: updates.name, quantity: args.quantity, status: updates.status, previousStatus: item.status },
     });
@@ -311,16 +312,16 @@ export const updateItem = mutation({
 });
 
 /** Update item status (any member). */
-export const updateItemStatus = mutation({
+export const updateItemStatus = orgMutation({
   args: { id: v.id("items"), status: statusValidator },
   handler: async (ctx, args) => {
-    const { doc: item, user } = await requireOrgDoc(ctx, "items", args.id, "Item");
+    const item = await ctx.getOrgDoc("items", args.id, "Item");
     await ctx.db.patch(args.id, { status: args.status, updatedAt: Date.now() });
     await logAudit(ctx, {
       action: "UPDATE_ITEM_STATUS",
       entityType: "item",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: item.organizationId,
       details: { status: args.status, previousStatus: item.status },
     });
@@ -329,11 +330,12 @@ export const updateItemStatus = mutation({
 });
 
 /** Delete item (Admin / Manager). Blocked while allocations exist. */
-export const deleteItem = mutation({
+export const deleteItem = orgMutation({
   args: { id: v.id("items") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc: item, user } = await requireOrgDoc(ctx, "items", args.id, "Item", MANAGE_ROLES);
-    await enforceRateLimit(ctx, user._id, "delete_crop");
+    const item = await ctx.getOrgDoc("items", args.id, "Item");
+    await enforceRateLimit(ctx, ctx.user._id, "delete_crop");
     const allocation = await ctx.db
       .query("allocations")
       .withIndex("by_item", (q) => q.eq("itemId", args.id))
@@ -355,7 +357,7 @@ export const deleteItem = mutation({
       action: "DELETE_ITEM",
       entityType: "item",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: item.organizationId,
       details: { name: item.name },
     });
@@ -365,10 +367,9 @@ export const deleteItem = mutation({
 });
 
 /** Item status breakdown. */
-export const getItemStatusDistribution = query({
+export const getItemStatusDistribution = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const items = await ctx.db
       .query("items")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -389,10 +390,10 @@ export const getItemStatusDistribution = query({
 });
 
 /** List variant items belonging to a parent item. */
-export const listItemVariants = query({
+export const listItemVariants = orgQuery({
   args: { parentItemId: v.id("items") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "items", args.parentItemId, "Item");
+    await ctx.getOrgDoc("items", args.parentItemId, "Item");
     return await ctx.db
       .query("items")
       .withIndex("by_parent_item", (q) => q.eq("parentItemId", args.parentItemId))

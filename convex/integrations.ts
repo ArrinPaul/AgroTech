@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
-import { internalAction, internalQuery, mutation, query } from "./_generated/server";
+import { internalAction, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { requireOrgDoc, requireOrganization } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 
 async function sha256Hex(value: string): Promise<string> {
@@ -20,10 +20,10 @@ function randomHex(byteCount: number): string {
     .join("");
 }
 
-export const listApiKeys = query({
+export const listApiKeys = orgQuery({
   args: { organizationId: v.id("organizations") },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     const keys = await ctx.db
       .query("apiKeys")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -32,14 +32,14 @@ export const listApiKeys = query({
   },
 });
 
-export const createApiKey = mutation({
+export const createApiKey = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     name: v.string(),
     scopes: v.array(v.string()),
   },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     const name = args.name.trim();
     if (!name || name.length > 80) {
       throw new ConvexError("API key name must be 1–80 characters");
@@ -53,14 +53,14 @@ export const createApiKey = mutation({
       keyPrefix,
       keyHash,
       scopes: args.scopes,
-      createdBy: user._id,
+      createdBy: ctx.user._id,
       createdAt: Date.now(),
     });
     await logAudit(ctx, {
       action: "CREATE_API_KEY",
       entityType: "apiKey",
       entityId: id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { name, keyPrefix, scopes: args.scopes },
     });
@@ -68,16 +68,17 @@ export const createApiKey = mutation({
   },
 });
 
-export const revokeApiKey = mutation({
+export const revokeApiKey = orgMutation({
   args: { id: v.id("apiKeys") },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(ctx, "apiKeys", args.id, "API key", ["ADMIN"]);
+    const doc = await ctx.getOrgDoc("apiKeys", args.id, "API key");
     await ctx.db.patch(args.id, { revokedAt: Date.now() });
     await logAudit(ctx, {
       action: "REVOKE_API_KEY",
       entityType: "apiKey",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: { name: doc.name, keyPrefix: doc.keyPrefix },
     });
@@ -136,10 +137,10 @@ function validateWebhookUrl(url: string) {
   return parsed.toString();
 }
 
-export const listWebhooks = query({
+export const listWebhooks = orgQuery({
   args: { organizationId: v.id("organizations") },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     const hooks = await ctx.db
       .query("webhooks")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -148,14 +149,14 @@ export const listWebhooks = query({
   },
 });
 
-export const createWebhook = mutation({
+export const createWebhook = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     url: v.string(),
     events: v.array(v.string()),
   },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     const url = validateWebhookUrl(args.url);
     if (args.events.length === 0) {
       throw new ConvexError("Select at least one webhook event");
@@ -168,7 +169,7 @@ export const createWebhook = mutation({
       events: args.events,
       secret,
       enabled: true,
-      createdBy: user._id,
+      createdBy: ctx.user._id,
       createdAt: now,
       updatedAt: now,
     });
@@ -176,7 +177,7 @@ export const createWebhook = mutation({
       action: "CREATE_WEBHOOK",
       entityType: "webhook",
       entityId: id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { url, events: args.events },
     });
@@ -184,16 +185,17 @@ export const createWebhook = mutation({
   },
 });
 
-export const toggleWebhook = mutation({
+export const toggleWebhook = orgMutation({
   args: { id: v.id("webhooks"), enabled: v.boolean() },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(ctx, "webhooks", args.id, "Webhook", ["ADMIN"]);
+    const doc = await ctx.getOrgDoc("webhooks", args.id, "Webhook");
     await ctx.db.patch(args.id, { enabled: args.enabled, updatedAt: Date.now() });
     await logAudit(ctx, {
       action: "TOGGLE_WEBHOOK",
       entityType: "webhook",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: { enabled: args.enabled },
     });
@@ -201,16 +203,17 @@ export const toggleWebhook = mutation({
   },
 });
 
-export const deleteWebhook = mutation({
+export const deleteWebhook = orgMutation({
   args: { id: v.id("webhooks") },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(ctx, "webhooks", args.id, "Webhook", ["ADMIN"]);
+    const doc = await ctx.getOrgDoc("webhooks", args.id, "Webhook");
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_WEBHOOK",
       entityType: "webhook",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: { url: doc.url },
     });

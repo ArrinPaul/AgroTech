@@ -205,6 +205,9 @@ const cases: Case[] = [
   // notifications
   ["notifications.listNotificationDeliveries", (b, c) => b.query(api.notifications.listNotificationDeliveries, { organizationId: c.a.orgId })],
   ["notifications.sendTestNotification", (b, c) => b.mutation(api.notifications.sendTestNotification, { organizationId: c.a.orgId })],
+  // dashboard layouts
+  ["dashboardLayouts.getMyDashboardLayout", (b, c) => b.query(api.dashboardLayouts.getMyDashboardLayout, { organizationId: c.a.orgId })],
+  ["dashboardLayouts.saveMyDashboardLayout", (b, c) => b.mutation(api.dashboardLayouts.saveMyDashboardLayout, { organizationId: c.a.orgId, templateId: "general", widgets: [] })],
   // governance
   ["governance.softDeleteItem", (b, c) => b.mutation(api.governance.softDeleteItem, { id: c.itemId })],
   ["governance.restoreItem", (b, c) => b.mutation(api.governance.restoreItem, { id: c.itemId })],

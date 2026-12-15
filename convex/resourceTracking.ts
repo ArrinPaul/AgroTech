@@ -1,6 +1,6 @@
 import { v } from "convex/values";
-import { internalMutation, query } from "./_generated/server";
-import { requireOrgDoc, requireOrganization } from "./lib/auth";
+import { internalMutation } from "./_generated/server";
+import { orgQuery } from "./lib/orgFunctions";
 
 // Track resource usage event (internal; allocations record usage themselves)
 export const trackResourceUsage = internalMutation({
@@ -26,13 +26,13 @@ export const trackResourceUsage = internalMutation({
 });
 
 // Get resource usage history for a specific resource
-export const getResourceUsageHistory = query({
+export const getResourceUsageHistory = orgQuery({
   args: {
     resourceId: v.id("resources"),
     daysBack: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const { doc: resource } = await requireOrgDoc(ctx, "resources", args.resourceId, "Resource");
+    const resource = await ctx.getOrgDoc("resources", args.resourceId, "Resource");
     const daysBack = args.daysBack || 90;
     const startDate = Date.now() - (daysBack * 86400000);
     
@@ -81,13 +81,13 @@ export const getResourceUsageHistory = query({
 });
 
 // Calculate resource depletion prediction with historical data
-export const predictResourceDepletion = query({
+export const predictResourceDepletion = orgQuery({
   args: { 
     resourceId: v.id("resources"),
     lookbackDays: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const { doc: resource } = await requireOrgDoc(ctx, "resources", args.resourceId, "Resource");
+    const resource = await ctx.getOrgDoc("resources", args.resourceId, "Resource");
     
     const lookbackDays = args.lookbackDays || 30;
     const startDate = Date.now() - (lookbackDays * 86400000);
@@ -196,10 +196,9 @@ export const predictResourceDepletion = query({
 });
 
 // Get depletion predictions for all resources in an organization
-export const predictAllResourceDepletions = query({
+export const predictAllResourceDepletions = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const allocations = await ctx.db
       .query("allocations")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -277,13 +276,12 @@ export const predictAllResourceDepletions = query({
 });
 
 // Seasonal forecasting model (Phase 4.5)
-export const getSeasonalForecast = query({
+export const getSeasonalForecast = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     cropId: v.optional(v.id("crops")),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const crops = args.cropId 
       ? [await ctx.db.get(args.cropId)].filter(c => c !== null && c.organizationId === args.organizationId)
       : await Promise.all([

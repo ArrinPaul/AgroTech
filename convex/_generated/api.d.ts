@@ -18,6 +18,7 @@ import type * as crons from "../crons.js";
 import type * as crops from "../crops.js";
 import type * as customFields from "../customFields.js";
 import type * as cycleCounts from "../cycleCounts.js";
+import type * as dashboardLayouts from "../dashboardLayouts.js";
 import type * as governance from "../governance.js";
 import type * as http from "../http.js";
 import type * as imports from "../imports.js";
@@ -68,6 +69,7 @@ declare const fullApi: ApiFromModules<{
   crops: typeof crops;
   customFields: typeof customFields;
   cycleCounts: typeof cycleCounts;
+  dashboardLayouts: typeof dashboardLayouts;
   governance: typeof governance;
   http: typeof http;
   imports: typeof imports;

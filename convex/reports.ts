@@ -1,16 +1,14 @@
 import { v } from "convex/values";
-import { query } from "./_generated/server";
-import { requireOrganization } from "./lib/auth";
+import { orgQuery } from "./lib/orgFunctions";
 
 // Warehouse utilization report
-export const getWarehouseReport = query({
+export const getWarehouseReport = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     startDate: v.optional(v.number()),
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const warehouses = await ctx.db
       .query("warehouses")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -83,7 +81,7 @@ export const getWarehouseReport = query({
 });
 
 // Allocation activity report
-export const getAllocationReport = query({
+export const getAllocationReport = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     groupBy: v.optional(v.union(v.literal("crop"), v.literal("warehouse"), v.literal("date"))),
@@ -91,7 +89,6 @@ export const getAllocationReport = query({
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     let allocations = await ctx.db
       .query("allocations")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -196,14 +193,13 @@ export const getAllocationReport = query({
 });
 
 // Resource usage report
-export const getResourceUsageReport = query({
+export const getResourceUsageReport = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     startDate: v.optional(v.number()),
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const resources = await ctx.db
       .query("resources")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -325,14 +321,13 @@ export const getResourceUsageReport = query({
 });
 
 // Crop performance report
-export const getCropReport = query({
+export const getCropReport = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     startDate: v.optional(v.number()),
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const [orgItems, orgCrops] = await Promise.all([
       ctx.db.query("items").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
       ctx.db.query("crops").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
@@ -430,10 +425,9 @@ export const getCropReport = query({
 });
 
 // Comprehensive dashboard summary
-export const getDashboardSummary = query({
+export const getDashboardSummary = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const [warehouses, orgItems, orgCrops, resources, allocations, auditLogs] = await Promise.all([
       ctx.db
         .query("warehouses")
@@ -567,13 +561,12 @@ function valueFromLayers(
 }
 
 /** Inventory valuation report supporting FIFO, FEFO, and WEIGHTED_AVG. */
-export const getValuationReport = query({
+export const getValuationReport = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     method: v.optional(v.union(v.literal("FIFO"), v.literal("FEFO"), v.literal("WEIGHTED_AVG"))),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const [org, orgItems, orgCrops, resources, allocations, priceHistory] = await Promise.all([
       ctx.db.get(args.organizationId),
       ctx.db.query("items").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),

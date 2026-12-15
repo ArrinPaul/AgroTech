@@ -163,21 +163,25 @@ export default defineSchema({
 
   // Item-Resource linking table (BOM / required supplies)
   itemResources: defineTable({
+    organizationId: v.optional(v.id("organizations")),
     itemId: v.id("items"),
     resourceId: v.id("resources"),
     requiredQuantity: v.number(),
     createdAt: v.number(),
   })
+    .index("by_organization", ["organizationId"])
     .index("by_item", ["itemId"])
     .index("by_resource", ["resourceId"]),
 
   // Legacy Crop-Resource linking table (kept during compat window)
   cropResources: defineTable({
+    organizationId: v.optional(v.id("organizations")),
     cropId: v.id("crops"),
     resourceId: v.id("resources"),
     requiredQuantity: v.number(),
     createdAt: v.number(),
   })
+    .index("by_organization", ["organizationId"])
     .index("by_crop", ["cropId"])
     .index("by_resource", ["resourceId"]),
 
@@ -258,6 +262,7 @@ export default defineSchema({
     computedAt: v.number(),
     expiresAt: v.number(),
   })
+    .index("by_organization", ["organizationId"])
     .index("by_org_key", ["organizationId", "cacheKey"])
     .index("by_expiry", ["expiresAt"]),
 
@@ -501,6 +506,7 @@ export default defineSchema({
     variance: v.optional(v.number()),
     reason: v.optional(v.string()),
   })
+    .index("by_organization", ["organizationId"])
     .index("by_cycle_count", ["cycleCountId"]),
 
   // Historical supplier pricing captured on PO receipts
@@ -603,4 +609,21 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_organization", ["organizationId"]),
+
+  // Per-user customizable dashboard layout & use-case template
+  dashboardLayouts: defineTable({
+    organizationId: v.id("organizations"),
+    userId: v.id("users"),
+    templateId: v.string(),
+    widgets: v.array(
+      v.object({
+        id: v.string(),
+        widgetType: v.string(),
+        colSpan: v.union(v.literal(1), v.literal(2)),
+      })
+    ),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_org_user", ["organizationId", "userId"]),
 });

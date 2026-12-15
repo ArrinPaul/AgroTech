@@ -1,13 +1,12 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 
-export const listCategories = query({
+export const listCategories = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     return await ctx.db
       .query("itemCategories")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -15,15 +14,15 @@ export const listCategories = query({
   },
 });
 
-export const createCategory = mutation({
+export const createCategory = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     name: v.string(),
     parentId: v.optional(v.id("itemCategories")),
     description: v.optional(v.string()),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
     const name = args.name.trim();
     if (!name || name.length > 80) {
       throw new ConvexError("Category name must be 1–80 characters");
@@ -47,7 +46,7 @@ export const createCategory = mutation({
       action: "CREATE_CATEGORY",
       entityType: "itemCategory",
       entityId: id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { name, parentId: args.parentId },
     });
@@ -55,21 +54,16 @@ export const createCategory = mutation({
   },
 });
 
-export const updateCategory = mutation({
+export const updateCategory = orgMutation({
   args: {
     id: v.id("itemCategories"),
     name: v.optional(v.string()),
     parentId: v.optional(v.id("itemCategories")),
     description: v.optional(v.string()),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(
-      ctx,
-      "itemCategories",
-      args.id,
-      "Category",
-      MANAGE_ROLES
-    );
+    const doc = await ctx.getOrgDoc("itemCategories", args.id, "Category");
     const updates: {
       name?: string;
       parentId?: Id<"itemCategories">;
@@ -110,7 +104,7 @@ export const updateCategory = mutation({
       action: "UPDATE_CATEGORY",
       entityType: "itemCategory",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: updates,
     });
@@ -118,16 +112,11 @@ export const updateCategory = mutation({
   },
 });
 
-export const deleteCategory = mutation({
+export const deleteCategory = orgMutation({
   args: { id: v.id("itemCategories") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(
-      ctx,
-      "itemCategories",
-      args.id,
-      "Category",
-      MANAGE_ROLES
-    );
+    const doc = await ctx.getOrgDoc("itemCategories", args.id, "Category");
     const child = await ctx.db
       .query("itemCategories")
       .withIndex("by_parent", (q) => q.eq("parentId", args.id))
@@ -147,7 +136,7 @@ export const deleteCategory = mutation({
       action: "DELETE_CATEGORY",
       entityType: "itemCategory",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: { name: doc.name },
     });

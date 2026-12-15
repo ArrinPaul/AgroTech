@@ -1,8 +1,9 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query, internalMutation } from "./_generated/server";
+import { internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 
@@ -14,16 +15,16 @@ function cleanText(value: string, label: string, max: number) {
 }
 
 // Create a new warehouse (Admin / Manager)
-export const createWarehouse = mutation({
+export const createWarehouse = orgMutation({
   args: {
     name: v.string(),
     location: v.string(),
     totalCapacity: v.number(),
     organizationId: v.id("organizations"),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
-    await enforceRateLimit(ctx, user._id, "create_warehouse");
+    await enforceRateLimit(ctx, ctx.user._id, "create_warehouse");
     if (!Number.isFinite(args.totalCapacity) || args.totalCapacity <= 0) {
       throw new ConvexError("Total capacity must be greater than 0");
     }
@@ -41,7 +42,7 @@ export const createWarehouse = mutation({
     });
     await logAudit(ctx, {
       action: "CREATE_WAREHOUSE", entityType: "warehouse", entityId: warehouseId,
-      performedBy: user._id, organizationId: args.organizationId,
+      performedBy: ctx.user._id, organizationId: args.organizationId,
       details: { name, location, totalCapacity: args.totalCapacity },
     });
     await invalidateAiCache(ctx, args.organizationId);
@@ -50,37 +51,38 @@ export const createWarehouse = mutation({
 });
 
 // Get warehouse by ID
-export const getWarehouse = query({
+export const getWarehouse = orgQuery({
   args: { id: v.id("warehouses") },
   handler: async (ctx, args) => {
-    const { doc } = await requireOrgDoc(ctx, "warehouses", args.id, "Warehouse");
-    return doc;
+    ctx.requireWarehouse(args.id, "read");
+    return await ctx.getOrgDoc("warehouses", args.id, "Warehouse");
   },
 });
 
 // List warehouses by organization
-export const listWarehouses = query({
+export const listWarehouses = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const warehouses = await ctx.db
       .query("warehouses")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
-    return warehouses.filter((w) => !w.deletedAt);
+    return warehouses.filter((w) => !w.deletedAt && ctx.canAccessWarehouse(w._id, "read"));
   },
 });
 
 // Update warehouse (Admin / Manager)
-export const updateWarehouse = mutation({
+export const updateWarehouse = orgMutation({
   args: {
     id: v.id("warehouses"),
     name: v.optional(v.string()),
     location: v.optional(v.string()),
     totalCapacity: v.optional(v.number()),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc: warehouse, user } = await requireOrgDoc(ctx, "warehouses", args.id, "Warehouse", MANAGE_ROLES);
+    ctx.requireWarehouse(args.id, "write");
+    const warehouse = await ctx.getOrgDoc("warehouses", args.id, "Warehouse");
 
     const updates: { name?: string; location?: string; totalCapacity?: number; updatedAt: number } = {
       updatedAt: Date.now(),
@@ -100,7 +102,7 @@ export const updateWarehouse = mutation({
     await ctx.db.patch(args.id, updates);
     await logAudit(ctx, {
       action: "UPDATE_WAREHOUSE", entityType: "warehouse", entityId: args.id,
-      performedBy: user._id, organizationId: warehouse.organizationId,
+      performedBy: ctx.user._id, organizationId: warehouse.organizationId,
       details: { name: updates.name, location: updates.location, totalCapacity: updates.totalCapacity },
     });
     await checkWarehouseAlert(ctx, args.id);
@@ -110,11 +112,13 @@ export const updateWarehouse = mutation({
 });
 
 // Delete warehouse (Admin / Manager). Blocked while allocations exist.
-export const deleteWarehouse = mutation({
+export const deleteWarehouse = orgMutation({
   args: { id: v.id("warehouses") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc: warehouse, user } = await requireOrgDoc(ctx, "warehouses", args.id, "Warehouse", MANAGE_ROLES);
-    await enforceRateLimit(ctx, user._id, "delete_warehouse");
+    ctx.requireWarehouse(args.id, "write");
+    const warehouse = await ctx.getOrgDoc("warehouses", args.id, "Warehouse");
+    await enforceRateLimit(ctx, ctx.user._id, "delete_warehouse");
     const allocation = await ctx.db
       .query("allocations")
       .withIndex("by_warehouse", (q) => q.eq("warehouseId", args.id))
@@ -126,7 +130,7 @@ export const deleteWarehouse = mutation({
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_WAREHOUSE", entityType: "warehouse", entityId: args.id,
-      performedBy: user._id, organizationId: warehouse.organizationId, details: { name: warehouse.name },
+      performedBy: ctx.user._id, organizationId: warehouse.organizationId, details: { name: warehouse.name },
     });
     await invalidateAiCache(ctx, warehouse.organizationId);
     return args.id;
@@ -134,10 +138,11 @@ export const deleteWarehouse = mutation({
 });
 
 // Get warehouse utilization percentage
-export const getWarehouseUtilization = query({
+export const getWarehouseUtilization = orgQuery({
   args: { id: v.id("warehouses") },
   handler: async (ctx, args) => {
-    const { doc: warehouse } = await requireOrgDoc(ctx, "warehouses", args.id, "Warehouse");
+    ctx.requireWarehouse(args.id, "read");
+    const warehouse = await ctx.getOrgDoc("warehouses", args.id, "Warehouse");
     return {
       warehouseId: args.id,
       name: warehouse.name,
@@ -149,15 +154,16 @@ export const getWarehouseUtilization = query({
 });
 
 // Get all warehouses utilization by organization
-export const getOrganizationWarehouseUtilization = query({
+export const getOrganizationWarehouseUtilization = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const warehouses = await ctx.db
       .query("warehouses")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
-    return warehouses.map((warehouse) => ({
+    return warehouses
+      .filter((warehouse) => ctx.canAccessWarehouse(warehouse._id, "read"))
+      .map((warehouse) => ({
       warehouseId: warehouse._id,
       name: warehouse.name,
       usedCapacity: warehouse.usedCapacity,
@@ -204,10 +210,10 @@ async function reconcileSingleWarehouse(
 }
 
 /** Reconcile stored warehouse usedCapacity against actual allocations for an org (Admin only). */
-export const reconcileOrgCapacity = mutation({
+export const reconcileOrgCapacity = orgMutation({
   args: { organizationId: v.id("organizations") },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     const warehouses = await ctx.db
       .query("warehouses")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -215,7 +221,7 @@ export const reconcileOrgCapacity = mutation({
     const now = Date.now();
     const results = [];
     for (const wh of warehouses) {
-      results.push(await reconcileSingleWarehouse(ctx, wh, now, user._id));
+      results.push(await reconcileSingleWarehouse(ctx, wh, now, ctx.user._id));
     }
     if (results.some((r) => r.corrected)) {
       await invalidateAiCache(ctx, args.organizationId);

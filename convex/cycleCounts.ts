@@ -1,14 +1,13 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { ALL_ROLES, MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyItemQuantityChange, applyResourceStockChange } from "./lib/stockLedger";
 
-export const listCycleCounts = query({
+export const listCycleCounts = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const counts = await ctx.db
       .query("cycleCounts")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -27,7 +26,7 @@ export const listCycleCounts = query({
   },
 });
 
-export const createCycleCount = mutation({
+export const createCycleCount = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     warehouseId: v.id("warehouses"),
@@ -40,7 +39,6 @@ export const createCycleCount = mutation({
     ),
   },
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, ALL_ROLES);
     const wh = await ctx.db.get(args.warehouseId);
     if (!wh || wh.organizationId !== args.organizationId) {
       throw new ConvexError("Warehouse not found");
@@ -80,7 +78,7 @@ export const createCycleCount = mutation({
       warehouseId: args.warehouseId,
       status: "OPEN",
       notes: args.notes?.trim() || undefined,
-      createdBy: user._id,
+      createdBy: ctx.user._id,
       createdAt: now,
       updatedAt: now,
     });
@@ -99,7 +97,7 @@ export const createCycleCount = mutation({
       action: "CREATE_CYCLE_COUNT",
       entityType: "cycleCount",
       entityId: cycleCountId,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { warehouseId: args.warehouseId, lineCount: snapshots.length },
     });
@@ -107,7 +105,7 @@ export const createCycleCount = mutation({
   },
 });
 
-export const submitCycleCount = mutation({
+export const submitCycleCount = orgMutation({
   args: {
     id: v.id("cycleCounts"),
     counts: v.array(
@@ -119,7 +117,7 @@ export const submitCycleCount = mutation({
     ),
   },
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(ctx, "cycleCounts", args.id, "Cycle count", ALL_ROLES);
+    const doc = await ctx.getOrgDoc("cycleCounts", args.id, "Cycle count");
     if (doc.status !== "OPEN") {
       throw new ConvexError(`Cycle count is already ${doc.status.toLowerCase()}`);
     }
@@ -150,17 +148,18 @@ export const submitCycleCount = mutation({
       action: "SUBMIT_CYCLE_COUNT",
       entityType: "cycleCount",
       entityId: doc._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
     });
     return doc._id;
   },
 });
 
-export const approveCycleCount = mutation({
+export const approveCycleCount = orgMutation({
   args: { id: v.id("cycleCounts") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(ctx, "cycleCounts", args.id, "Cycle count", MANAGE_ROLES);
+    const doc = await ctx.getOrgDoc("cycleCounts", args.id, "Cycle count");
     if (doc.status !== "SUBMITTED") {
       throw new ConvexError(`Cannot approve cycle count in ${doc.status} status`);
     }
@@ -181,7 +180,7 @@ export const approveCycleCount = mutation({
           delta: variance,
           type: "ADJUST",
           reason: line.reason || "Cycle count adjustment",
-          performedBy: user._id,
+          performedBy: ctx.user._id,
           referenceType: "cycleCount",
           referenceId: doc._id,
           warehouseId: doc.warehouseId,
@@ -193,7 +192,7 @@ export const approveCycleCount = mutation({
           delta: variance,
           type: "ADJUST",
           reason: line.reason || "Cycle count adjustment",
-          performedBy: user._id,
+          performedBy: ctx.user._id,
           referenceType: "cycleCount",
           referenceId: doc._id,
           warehouseId: doc.warehouseId,
@@ -205,7 +204,7 @@ export const approveCycleCount = mutation({
 
     await ctx.db.patch(doc._id, {
       status: "APPROVED",
-      reviewedBy: user._id,
+      reviewedBy: ctx.user._id,
       reviewedAt: now,
       updatedAt: now,
     });
@@ -214,24 +213,25 @@ export const approveCycleCount = mutation({
       action: "APPROVE_CYCLE_COUNT",
       entityType: "cycleCount",
       entityId: doc._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
     });
     return doc._id;
   },
 });
 
-export const rejectCycleCount = mutation({
+export const rejectCycleCount = orgMutation({
   args: { id: v.id("cycleCounts") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(ctx, "cycleCounts", args.id, "Cycle count", MANAGE_ROLES);
+    const doc = await ctx.getOrgDoc("cycleCounts", args.id, "Cycle count");
     if (doc.status !== "SUBMITTED" && doc.status !== "OPEN") {
       throw new ConvexError(`Cannot reject cycle count in ${doc.status} status`);
     }
     const now = Date.now();
     await ctx.db.patch(doc._id, {
       status: "REJECTED",
-      reviewedBy: user._id,
+      reviewedBy: ctx.user._id,
       reviewedAt: now,
       updatedAt: now,
     });
@@ -239,7 +239,7 @@ export const rejectCycleCount = mutation({
       action: "REJECT_CYCLE_COUNT",
       entityType: "cycleCount",
       entityId: doc._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
     });
     return doc._id;

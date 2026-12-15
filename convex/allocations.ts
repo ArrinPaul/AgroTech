@@ -1,8 +1,7 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { ALL_ROLES, requireOrgDoc, requireOrganization, requireWarehouseAccess } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { checkResourceAlert, checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyResourceStockChange, assertBinCapacity } from "./lib/stockLedger";
@@ -33,7 +32,7 @@ async function resolveItemOrCrop(
 // Allocate item/crop quantity to a warehouse (any member).
 // Runs as one transaction: validate -> deduct resources -> fill warehouse ->
 // record allocation + usage history -> audit -> alerts.
-export const allocateCropToWarehouse = mutation({
+export const allocateCropToWarehouse = orgMutation({
   args: {
     itemId: v.optional(v.id("items")),
     cropId: v.optional(v.id("crops")),
@@ -46,8 +45,7 @@ export const allocateCropToWarehouse = mutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const currentUser = await requireOrganization(ctx, args.organizationId, ALL_ROLES);
-    await enforceRateLimit(ctx, currentUser._id, "allocate");
+    await enforceRateLimit(ctx, ctx.user._id, "allocate");
 
     if (!args.itemId && !args.cropId) {
       throw new ConvexError("Item or crop ID is required");
@@ -63,7 +61,7 @@ export const allocateCropToWarehouse = mutation({
     if (!warehouse || warehouse.organizationId !== args.organizationId) {
       throw new ConvexError("Warehouse not found");
     }
-    await requireWarehouseAccess(ctx, args.organizationId, args.warehouseId, "write");
+    ctx.requireWarehouse(args.warehouseId, "write");
     if (args.binId) {
       await assertBinCapacity(ctx, {
         binId: args.binId,
@@ -158,7 +156,7 @@ export const allocateCropToWarehouse = mutation({
       batchNumber: lotBatchNumber,
       expiresAt: lotExpiresAt,
       binId: args.binId,
-      createdBy: currentUser._id,
+      createdBy: ctx.user._id,
       organizationId: args.organizationId,
       createdAt: now,
     });
@@ -170,7 +168,7 @@ export const allocateCropToWarehouse = mutation({
         delta: -requiredTotal,
         type: "OUT",
         reason: `Allocated ${args.quantity} of ${targetName} to ${warehouse.name}`,
-        performedBy: currentUser._id,
+        performedBy: ctx.user._id,
         referenceType: "allocation",
         referenceId: allocationId,
         warehouseId: args.warehouseId,
@@ -203,7 +201,7 @@ export const allocateCropToWarehouse = mutation({
       action: "ALLOCATION_CREATED",
       entityType: "allocation",
       entityId: allocationId,
-      performedBy: currentUser._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: {
         itemId: args.itemId,
@@ -225,13 +223,12 @@ export const allocateCropToWarehouse = mutation({
 });
 
 // Deallocate (reverse an allocation) — any member
-export const deallocate = mutation({
+export const deallocate = orgMutation({
   args: { id: v.id("allocations") },
   handler: async (ctx, args) => {
-    const { doc: allocation, user: currentUser } = await requireOrgDoc(
-      ctx, "allocations", args.id, "Allocation", ALL_ROLES
-    );
-    await enforceRateLimit(ctx, currentUser._id, "deallocate");
+    const allocation = await ctx.getOrgDoc("allocations", args.id, "Allocation");
+    ctx.requireWarehouse(allocation.warehouseId, "write");
+    await enforceRateLimit(ctx, ctx.user._id, "deallocate");
     const now = Date.now();
 
     // Restore warehouse capacity
@@ -260,7 +257,7 @@ export const deallocate = mutation({
             delta: u.quantityUsed,
             type: "IN",
             reason: "Deallocation stock restore",
-            performedBy: currentUser._id,
+            performedBy: ctx.user._id,
             referenceType: "allocation",
             referenceId: args.id,
             warehouseId: allocation.warehouseId,
@@ -291,7 +288,7 @@ export const deallocate = mutation({
           delta: amount,
           type: "IN",
           reason: "Deallocation stock restore",
-          performedBy: currentUser._id,
+          performedBy: ctx.user._id,
           referenceType: "allocation",
           referenceId: args.id,
           warehouseId: allocation.warehouseId,
@@ -308,7 +305,7 @@ export const deallocate = mutation({
       action: "ALLOCATION_DELETED",
       entityType: "allocation",
       entityId: args.id,
-      performedBy: currentUser._id,
+      performedBy: ctx.user._id,
       organizationId: allocation.organizationId,
       details: {
         itemId: allocation.itemId,
@@ -327,14 +324,15 @@ export const deallocate = mutation({
 });
 
 // List all allocations (enriched with names)
-export const listAllocations = query({
+export const listAllocations = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
-    const allocations = await ctx.db
-      .query("allocations")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+    const allocations = (
+      await ctx.db
+        .query("allocations")
+        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+        .collect()
+    ).filter((a) => ctx.canAccessWarehouse(a.warehouseId, "read"));
 
     return await Promise.all(
       allocations.map(async (allocation) => {
@@ -357,10 +355,11 @@ export const listAllocations = query({
 });
 
 // Allocations for a specific warehouse
-export const getAllocationsForWarehouse = query({
+export const getAllocationsForWarehouse = orgQuery({
   args: { warehouseId: v.id("warehouses") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "warehouses", args.warehouseId, "Warehouse");
+    ctx.requireWarehouse(args.warehouseId, "read");
+    await ctx.getOrgDoc("warehouses", args.warehouseId, "Warehouse");
     const allocations = await ctx.db
       .query("allocations")
       .withIndex("by_warehouse", (q) => q.eq("warehouseId", args.warehouseId))
@@ -377,10 +376,10 @@ export const getAllocationsForWarehouse = query({
 });
 
 // Allocations for a specific item
-export const getAllocationsForItem = query({
+export const getAllocationsForItem = orgQuery({
   args: { itemId: v.id("items") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "items", args.itemId, "Item");
+    await ctx.getOrgDoc("items", args.itemId, "Item");
     const allocations = await ctx.db
       .query("allocations")
       .withIndex("by_item", (q) => q.eq("itemId", args.itemId))
@@ -396,10 +395,10 @@ export const getAllocationsForItem = query({
 });
 
 // Allocations for a specific crop (compat)
-export const getAllocationsForCrop = query({
+export const getAllocationsForCrop = orgQuery({
   args: { cropId: v.id("crops") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "crops", args.cropId, "Crop");
+    await ctx.getOrgDoc("crops", args.cropId, "Crop");
     const allocations = await ctx.db
       .query("allocations")
       .withIndex("by_crop", (q) => q.eq("cropId", args.cropId))
@@ -415,12 +414,15 @@ export const getAllocationsForCrop = query({
 });
 
 // Single allocation with related documents
-export const getAllocation = query({
+export const getAllocation = orgQuery({
   args: { id: v.id("allocations") },
   handler: async (ctx, args) => {
     const allocation = await ctx.db.get(args.id);
     if (!allocation) return null;
-    await requireOrganization(ctx, allocation.organizationId);
+    if (allocation.organizationId !== ctx.orgId) {
+      throw new ConvexError("Access denied: you do not belong to this organization.");
+    }
+    ctx.requireWarehouse(allocation.warehouseId, "read");
     const [target, warehouse, user] = await Promise.all([
       resolveItemOrCrop(ctx, allocation.itemId, allocation.cropId),
       getWarehouse(ctx, allocation.warehouseId),
@@ -431,10 +433,9 @@ export const getAllocation = query({
 });
 
 // Allocation totals
-export const getAllocationSummary = query({
+export const getAllocationSummary = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const allocations = await ctx.db
       .query("allocations")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))

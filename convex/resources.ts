@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { ALL_ROLES, MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { LOW_STOCK_THRESHOLD, checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyResourceStockChange, recordStockMovement } from "./lib/stockLedger";
@@ -18,7 +18,7 @@ function checkStock(n: number) {
 }
 
 // Create a new resource (Admin / Manager)
-export const createResource = mutation({
+export const createResource = orgMutation({
   args: {
     name: v.string(),
     type: typeValidator,
@@ -31,9 +31,9 @@ export const createResource = mutation({
     supplierId: v.optional(v.id("suppliers")),
     organizationId: v.id("organizations"),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
-    await enforceRateLimit(ctx, user._id, "create_resource");
+    await enforceRateLimit(ctx, ctx.user._id, "create_resource");
     checkStock(args.stockQuantity);
     if (args.unitCost !== undefined && (!Number.isFinite(args.unitCost) || args.unitCost < 0)) {
       throw new ConvexError("Unit cost cannot be negative");
@@ -77,13 +77,13 @@ export const createResource = mutation({
         reason: "Initial resource stock",
         referenceType: "resource",
         referenceId: resourceId,
-        performedBy: user._id,
+        performedBy: ctx.user._id,
         createdAt: now,
       });
     }
     await logAudit(ctx, {
       action: "CREATE_RESOURCE", entityType: "resource", entityId: resourceId,
-      performedBy: user._id, organizationId: args.organizationId,
+      performedBy: ctx.user._id, organizationId: args.organizationId,
       details: { name, type: args.type, stockQuantity: args.stockQuantity },
     });
     await checkResourceAlert(ctx, resourceId);
@@ -93,22 +93,20 @@ export const createResource = mutation({
 });
 
 // Get resource by ID
-export const getResource = query({
+export const getResource = orgQuery({
   args: { id: v.id("resources") },
   handler: async (ctx, args) => {
-    const { doc } = await requireOrgDoc(ctx, "resources", args.id, "Resource");
-    return doc;
+    return await ctx.getOrgDoc("resources", args.id, "Resource");
   },
 });
 
 // List resources by organization
-export const listResources = query({
+export const listResources = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     type: v.optional(typeValidator),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     let resources = await ctx.db
       .query("resources")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -121,7 +119,7 @@ export const listResources = query({
 });
 
 // Update resource (Admin / Manager)
-export const updateResource = mutation({
+export const updateResource = orgMutation({
   args: {
     id: v.id("resources"),
     name: v.optional(v.string()),
@@ -134,8 +132,9 @@ export const updateResource = mutation({
     reorderQuantity: v.optional(v.number()),
     supplierId: v.optional(v.id("suppliers")),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc: resource, user } = await requireOrgDoc(ctx, "resources", args.id, "Resource", MANAGE_ROLES);
+    const resource = await ctx.getOrgDoc("resources", args.id, "Resource");
     const updates: {
       name?: string;
       type?: typeof resource.type;
@@ -186,7 +185,7 @@ export const updateResource = mutation({
     await ctx.db.patch(args.id, updates);
     await logAudit(ctx, {
       action: "UPDATE_RESOURCE", entityType: "resource", entityId: args.id,
-      performedBy: user._id, organizationId: resource.organizationId,
+      performedBy: ctx.user._id, organizationId: resource.organizationId,
       details: { ...updates, updatedAt: undefined, previousStock: resource.stockQuantity },
     });
     await checkResourceAlert(ctx, args.id);
@@ -196,13 +195,13 @@ export const updateResource = mutation({
 });
 
 // Adjust stock by a delta (any member — restocking / manual usage)
-export const adjustStock = mutation({
+export const adjustStock = orgMutation({
   args: {
     id: v.id("resources"),
     delta: v.number(),
   },
   handler: async (ctx, args) => {
-    const { doc: resource, user } = await requireOrgDoc(ctx, "resources", args.id, "Resource", ALL_ROLES);
+    const resource = await ctx.getOrgDoc("resources", args.id, "Resource");
     if (!Number.isFinite(args.delta) || args.delta === 0) {
       throw new ConvexError("Adjustment must be a non-zero number");
     }
@@ -211,13 +210,13 @@ export const adjustStock = mutation({
       delta: args.delta,
       type: "ADJUST",
       reason: args.delta > 0 ? "Manual restock" : "Manual stock deduction",
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       referenceType: "resource",
       referenceId: args.id,
     });
     await logAudit(ctx, {
       action: args.delta > 0 ? "RESTOCK_RESOURCE" : "DEDUCT_RESOURCE", entityType: "resource", entityId: args.id,
-      performedBy: user._id, organizationId: resource.organizationId,
+      performedBy: ctx.user._id, organizationId: resource.organizationId,
       details: { delta: args.delta, from: resource.stockQuantity, to: newStock },
     });
     await checkResourceAlert(ctx, args.id);
@@ -227,11 +226,12 @@ export const adjustStock = mutation({
 });
 
 // Delete resource (Admin / Manager). Blocked while linked to crops.
-export const deleteResource = mutation({
+export const deleteResource = orgMutation({
   args: { id: v.id("resources") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc: resource, user } = await requireOrgDoc(ctx, "resources", args.id, "Resource", MANAGE_ROLES);
-    await enforceRateLimit(ctx, user._id, "delete_resource");
+    const resource = await ctx.getOrgDoc("resources", args.id, "Resource");
+    await enforceRateLimit(ctx, ctx.user._id, "delete_resource");
     const itemLink = await ctx.db
       .query("itemResources")
       .withIndex("by_resource", (q) => q.eq("resourceId", args.id))
@@ -249,7 +249,7 @@ export const deleteResource = mutation({
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_RESOURCE", entityType: "resource", entityId: args.id,
-      performedBy: user._id, organizationId: resource.organizationId, details: { name: resource.name },
+      performedBy: ctx.user._id, organizationId: resource.organizationId, details: { name: resource.name },
     });
     await invalidateAiCache(ctx, resource.organizationId);
     return args.id;
@@ -257,17 +257,18 @@ export const deleteResource = mutation({
 });
 
 // Link resource to crop (Admin / Manager). Re-linking updates the quantity.
-export const linkResourceToCrop = mutation({
+export const linkResourceToCrop = orgMutation({
   args: {
     cropId: v.id("crops"),
     resourceId: v.id("resources"),
     requiredQuantity: v.number(),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     if (!Number.isFinite(args.requiredQuantity) || args.requiredQuantity <= 0) {
       throw new ConvexError("Required quantity must be greater than 0");
     }
-    const { doc: crop, user } = await requireOrgDoc(ctx, "crops", args.cropId, "Crop", MANAGE_ROLES);
+    const crop = await ctx.getOrgDoc("crops", args.cropId, "Crop");
     const resource = await ctx.db.get(args.resourceId);
     if (!resource || resource.organizationId !== crop.organizationId) {
       throw new ConvexError("Resource not found");
@@ -281,9 +282,10 @@ export const linkResourceToCrop = mutation({
 
     let linkId = alreadyLinked?._id;
     if (alreadyLinked) {
-      await ctx.db.patch(alreadyLinked._id, { requiredQuantity: args.requiredQuantity });
+      await ctx.db.patch(alreadyLinked._id, { requiredQuantity: args.requiredQuantity, organizationId: crop.organizationId });
     } else {
       linkId = await ctx.db.insert("cropResources", {
+        organizationId: crop.organizationId,
         cropId: args.cropId,
         resourceId: args.resourceId,
         requiredQuantity: args.requiredQuantity,
@@ -292,7 +294,7 @@ export const linkResourceToCrop = mutation({
     }
     await logAudit(ctx, {
       action: "LINK_RESOURCE", entityType: "crop", entityId: args.cropId,
-      performedBy: user._id, organizationId: crop.organizationId,
+      performedBy: ctx.user._id, organizationId: crop.organizationId,
       details: { crop: crop.name, resource: resource.name, requiredQuantity: args.requiredQuantity },
     });
     await invalidateAiCache(ctx, crop.organizationId);
@@ -301,13 +303,14 @@ export const linkResourceToCrop = mutation({
 });
 
 // Unlink resource from crop (Admin / Manager)
-export const unlinkResourceFromCrop = mutation({
+export const unlinkResourceFromCrop = orgMutation({
   args: {
     cropId: v.id("crops"),
     resourceId: v.id("resources"),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc: crop, user } = await requireOrgDoc(ctx, "crops", args.cropId, "Crop", MANAGE_ROLES);
+    const crop = await ctx.getOrgDoc("crops", args.cropId, "Crop");
     const links = await ctx.db
       .query("cropResources")
       .withIndex("by_crop", (q) => q.eq("cropId", args.cropId))
@@ -318,7 +321,7 @@ export const unlinkResourceFromCrop = mutation({
       const resource = await ctx.db.get(args.resourceId);
       await logAudit(ctx, {
         action: "UNLINK_RESOURCE", entityType: "crop", entityId: args.cropId,
-        performedBy: user._id, organizationId: crop.organizationId,
+        performedBy: ctx.user._id, organizationId: crop.organizationId,
         details: { crop: crop.name, resource: resource?.name },
       });
       await invalidateAiCache(ctx, crop.organizationId);
@@ -328,10 +331,10 @@ export const unlinkResourceFromCrop = mutation({
 });
 
 // Get resources for a crop
-export const getResourcesForCrop = query({
+export const getResourcesForCrop = orgQuery({
   args: { cropId: v.id("crops") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "crops", args.cropId, "Crop");
+    await ctx.getOrgDoc("crops", args.cropId, "Crop");
     const links = await ctx.db
       .query("cropResources")
       .withIndex("by_crop", (q) => q.eq("cropId", args.cropId))
@@ -347,10 +350,10 @@ export const getResourcesForCrop = query({
 });
 
 // Get crops using a resource
-export const getCropsForResource = query({
+export const getCropsForResource = orgQuery({
   args: { resourceId: v.id("resources") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "resources", args.resourceId, "Resource");
+    await ctx.getOrgDoc("resources", args.resourceId, "Resource");
     const links = await ctx.db
       .query("cropResources")
       .withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId))
@@ -366,10 +369,9 @@ export const getCropsForResource = query({
 });
 
 // Get resource stock summary
-export const getResourceStockSummary = query({
+export const getResourceStockSummary = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const resources = await ctx.db
       .query("resources")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -384,10 +386,9 @@ export const getResourceStockSummary = query({
 });
 
 // List all item-resource links for an organization
-export const listItemResources = query({
+export const listItemResources = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const items = await ctx.db
       .query("items")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -402,17 +403,18 @@ export const listItemResources = query({
 });
 
 // Link resource to item (Admin / Manager). Re-linking updates the quantity.
-export const linkResourceToItem = mutation({
+export const linkResourceToItem = orgMutation({
   args: {
     itemId: v.id("items"),
     resourceId: v.id("resources"),
     requiredQuantity: v.number(),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     if (!Number.isFinite(args.requiredQuantity) || args.requiredQuantity <= 0) {
       throw new ConvexError("Required quantity must be greater than 0");
     }
-    const { doc: item, user } = await requireOrgDoc(ctx, "items", args.itemId, "Item", MANAGE_ROLES);
+    const item = await ctx.getOrgDoc("items", args.itemId, "Item");
     const resource = await ctx.db.get(args.resourceId);
     if (!resource || resource.organizationId !== item.organizationId) {
       throw new ConvexError("Resource not found");
@@ -426,9 +428,10 @@ export const linkResourceToItem = mutation({
 
     let linkId = alreadyLinked?._id;
     if (alreadyLinked) {
-      await ctx.db.patch(alreadyLinked._id, { requiredQuantity: args.requiredQuantity });
+      await ctx.db.patch(alreadyLinked._id, { requiredQuantity: args.requiredQuantity, organizationId: item.organizationId });
     } else {
       linkId = await ctx.db.insert("itemResources", {
+        organizationId: item.organizationId,
         itemId: args.itemId,
         resourceId: args.resourceId,
         requiredQuantity: args.requiredQuantity,
@@ -439,7 +442,7 @@ export const linkResourceToItem = mutation({
       action: "LINK_RESOURCE",
       entityType: "item",
       entityId: args.itemId,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: item.organizationId,
       details: { item: item.name, resource: resource.name, requiredQuantity: args.requiredQuantity },
     });
@@ -449,13 +452,14 @@ export const linkResourceToItem = mutation({
 });
 
 // Unlink resource from item (Admin / Manager)
-export const unlinkResourceFromItem = mutation({
+export const unlinkResourceFromItem = orgMutation({
   args: {
     itemId: v.id("items"),
     resourceId: v.id("resources"),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc: item, user } = await requireOrgDoc(ctx, "items", args.itemId, "Item", MANAGE_ROLES);
+    const item = await ctx.getOrgDoc("items", args.itemId, "Item");
     const links = await ctx.db
       .query("itemResources")
       .withIndex("by_item", (q) => q.eq("itemId", args.itemId))
@@ -468,7 +472,7 @@ export const unlinkResourceFromItem = mutation({
         action: "UNLINK_RESOURCE",
         entityType: "item",
         entityId: args.itemId,
-        performedBy: user._id,
+        performedBy: ctx.user._id,
         organizationId: item.organizationId,
         details: { item: item.name, resource: resource?.name },
       });
@@ -479,10 +483,10 @@ export const unlinkResourceFromItem = mutation({
 });
 
 // Get resources for an item
-export const getResourcesForItem = query({
+export const getResourcesForItem = orgQuery({
   args: { itemId: v.id("items") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "items", args.itemId, "Item");
+    await ctx.getOrgDoc("items", args.itemId, "Item");
     const links = await ctx.db
       .query("itemResources")
       .withIndex("by_item", (q) => q.eq("itemId", args.itemId))
@@ -498,10 +502,10 @@ export const getResourcesForItem = query({
 });
 
 // Get items using a resource
-export const getItemsForResource = query({
+export const getItemsForResource = orgQuery({
   args: { resourceId: v.id("resources") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "resources", args.resourceId, "Resource");
+    await ctx.getOrgDoc("resources", args.resourceId, "Resource");
     const links = await ctx.db
       .query("itemResources")
       .withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId))
@@ -517,10 +521,9 @@ export const getItemsForResource = query({
 });
 
 // List all crop-resource links for an organization (compat)
-export const listCropResources = query({
+export const listCropResources = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const crops = await ctx.db
       .query("crops")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))

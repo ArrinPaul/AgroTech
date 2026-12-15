@@ -1,12 +1,13 @@
 import { ConvexError, v } from "convex/values";
-import { internalAction, internalMutation, mutation, query } from "./_generated/server";
+import { internalAction, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { MANAGE_ROLES, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 
-export const listNotificationDeliveries = query({
+export const listNotificationDeliveries = orgQuery({
   args: { organizationId: v.id("organizations") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
     return await ctx.db
       .query("notificationDeliveries")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -107,10 +108,10 @@ export const sendAlertEmail = internalAction({
   },
 });
 
-export const sendTestNotification = mutation({
+export const sendTestNotification = orgMutation({
   args: { organizationId: v.id("organizations") },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     const org = await ctx.db.get(args.organizationId);
     if (!org?.emailNotificationsEnabled || !org.notificationEmail) {
       throw new ConvexError("Enable email notifications and set a notificationEmail first");

@@ -1,17 +1,18 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 
-export const createBin = mutation({
+export const createBin = orgMutation({
   args: {
     warehouseId: v.id("warehouses"),
     code: v.string(),
     zone: v.optional(v.string()),
     capacity: v.optional(v.number()),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc: wh, user } = await requireOrgDoc(ctx, "warehouses", args.warehouseId, "Warehouse", MANAGE_ROLES);
+    const wh = await ctx.getOrgDoc("warehouses", args.warehouseId, "Warehouse");
     const code = args.code.trim();
     if (!code || code.length > 50) {
       throw new ConvexError("Bin code must be 1–50 characters");
@@ -33,7 +34,7 @@ export const createBin = mutation({
       action: "CREATE_BIN",
       entityType: "storageBin",
       entityId: id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: wh.organizationId,
       details: { warehouseId: args.warehouseId, code, zone: args.zone },
     });
@@ -41,10 +42,10 @@ export const createBin = mutation({
   },
 });
 
-export const listBinsByWarehouse = query({
+export const listBinsByWarehouse = orgQuery({
   args: { warehouseId: v.id("warehouses") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "warehouses", args.warehouseId, "Warehouse");
+    await ctx.getOrgDoc("warehouses", args.warehouseId, "Warehouse");
     return await ctx.db
       .query("storageBins")
       .withIndex("by_warehouse", (q) => q.eq("warehouseId", args.warehouseId))
@@ -52,10 +53,9 @@ export const listBinsByWarehouse = query({
   },
 });
 
-export const listBins = query({
+export const listBins = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     return await ctx.db
       .query("storageBins")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -63,16 +63,17 @@ export const listBins = query({
   },
 });
 
-export const deleteBin = mutation({
+export const deleteBin = orgMutation({
   args: { id: v.id("storageBins") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(ctx, "storageBins", args.id, "Storage bin", MANAGE_ROLES);
+    const doc = await ctx.getOrgDoc("storageBins", args.id, "Storage bin");
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_BIN",
       entityType: "storageBin",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: { code: doc.code },
     });

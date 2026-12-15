@@ -1,8 +1,7 @@
 import { v } from "convex/values";
-import { query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { requireOrganization, requireUser } from "./lib/auth";
+import { orgQuery } from "./lib/orgFunctions";
 
 async function withUserNames(ctx: QueryCtx, logs: Doc<"auditLogs">[]) {
   const cache = new Map<string, Doc<"users"> | null>();
@@ -20,7 +19,7 @@ async function withUserNames(ctx: QueryCtx, logs: Doc<"auditLogs">[]) {
 }
 
 // List audit logs (newest first)
-export const listAuditLogs = query({
+export const listAuditLogs = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     entityType: v.optional(v.string()),
@@ -29,7 +28,6 @@ export const listAuditLogs = query({
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     let logs = await ctx.db
       .query("auditLogs")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -48,16 +46,15 @@ export const listAuditLogs = query({
 });
 
 // Logs for a specific entity
-export const getLogsForEntity = query({
+export const getLogsForEntity = orgQuery({
   args: { entityType: v.string(), entityId: v.string() },
   handler: async (ctx, args) => {
-    const me = await requireUser(ctx);
     const logs = (
       await ctx.db
         .query("auditLogs")
         .withIndex("by_entity", (q) => q.eq("entityType", args.entityType).eq("entityId", args.entityId))
         .collect()
-    ).filter((l) => l.organizationId === me.organizationId);
+    ).filter((l) => l.organizationId === ctx.orgId);
     const enriched = await withUserNames(ctx, logs);
     enriched.sort((a, b) => b.timestamp - a.timestamp);
     return enriched;
@@ -65,26 +62,24 @@ export const getLogsForEntity = query({
 });
 
 // Logs by user (same organization only)
-export const getLogsByUser = query({
+export const getLogsByUser = orgQuery({
   args: { userId: v.id("users") },
   handler: async (ctx, args) => {
-    const me = await requireUser(ctx);
     const logs = (
       await ctx.db
         .query("auditLogs")
         .withIndex("by_user", (q) => q.eq("performedBy", args.userId))
         .collect()
-    ).filter((l) => l.organizationId === me.organizationId);
+    ).filter((l) => l.organizationId === ctx.orgId);
     logs.sort((a, b) => b.timestamp - a.timestamp);
     return logs;
   },
 });
 
 // Recent activity
-export const getRecentActivity = query({
+export const getRecentActivity = orgQuery({
   args: { organizationId: v.id("organizations"), limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const logs = await ctx.db
       .query("auditLogs")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))

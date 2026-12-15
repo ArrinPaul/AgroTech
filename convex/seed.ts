@@ -10,11 +10,11 @@
  * stay consistent and deallocating sample data restores the right amounts.
  */
 
-import { mutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { ConvexError, v } from "convex/values";
-import { MANAGE_ROLES, requireOrganization, requireUser } from "./lib/auth";
+import { v } from "convex/values";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 
 const DAY = 86400000;
@@ -222,24 +222,22 @@ async function seedOrganization(ctx: MutationCtx, organizationId: Id<"organizati
 }
 
 // Seed a specific organization (must be your own; Admin / Manager)
-export const seedData = mutation({
+export const seedData = orgMutation({
   args: { organizationId: v.id("organizations") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
-    return await seedOrganization(ctx, args.organizationId, user);
+    return await seedOrganization(ctx, args.organizationId, ctx.user);
   },
 });
 
 // Seed the signed-in user's organization (used by the dashboard button)
-export const setupTestEnvironment = mutation({
+export const setupTestEnvironment = orgMutation({
   args: { organizationName: v.optional(v.string()) },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const me = await requireUser(ctx);
-    if (!me.organizationId) throw new ConvexError("Your account has no organization yet. Refresh and try again.");
-    const user = await requireOrganization(ctx, me.organizationId, MANAGE_ROLES);
     if (args.organizationName?.trim()) {
-      await ctx.db.patch(me.organizationId, { name: args.organizationName.trim(), updatedAt: Date.now() });
+      await ctx.db.patch(ctx.orgId, { name: args.organizationName.trim(), updatedAt: Date.now() });
     }
-    return await seedOrganization(ctx, me.organizationId, user);
+    return await seedOrganization(ctx, ctx.orgId, ctx.user);
   },
 });

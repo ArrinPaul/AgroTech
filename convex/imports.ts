@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
-import { mutation } from "./_generated/server";
-import { MANAGE_ROLES, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { recordStockMovement } from "./lib/stockLedger";
@@ -9,7 +9,7 @@ import { customFieldValuesValidator, validateItemCustomFields } from "./customFi
 
 const MAX_IMPORT_ROWS = 200;
 
-export const bulkImportWarehouses = mutation({
+export const bulkImportWarehouses = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     rows: v.array(
@@ -20,9 +20,9 @@ export const bulkImportWarehouses = mutation({
       })
     ),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
-    await enforceRateLimit(ctx, user._id, "create_warehouse");
+    await enforceRateLimit(ctx, ctx.user._id, "create_warehouse");
 
     if (args.rows.length === 0) throw new ConvexError("No rows provided");
     if (args.rows.length > MAX_IMPORT_ROWS) {
@@ -66,7 +66,7 @@ export const bulkImportWarehouses = mutation({
         action: "BULK_IMPORT_WAREHOUSES",
         entityType: "warehouse",
         entityId: args.organizationId,
-        performedBy: user._id,
+        performedBy: ctx.user._id,
         organizationId: args.organizationId,
         details: { imported, skipped: errors.length },
       });
@@ -77,7 +77,7 @@ export const bulkImportWarehouses = mutation({
   },
 });
 
-export const bulkImportItems = mutation({
+export const bulkImportItems = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     rows: v.array(
@@ -92,9 +92,9 @@ export const bulkImportItems = mutation({
       })
     ),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
-    await enforceRateLimit(ctx, user._id, "create_crop");
+    await enforceRateLimit(ctx, ctx.user._id, "create_crop");
 
     if (args.rows.length === 0) throw new ConvexError("No rows provided");
     if (args.rows.length > MAX_IMPORT_ROWS) {
@@ -155,7 +155,7 @@ export const bulkImportItems = mutation({
           reason: "Bulk CSV import",
           referenceType: "item",
           referenceId: itemId,
-          performedBy: user._id,
+          performedBy: ctx.user._id,
           createdAt: now,
         });
       }
@@ -167,7 +167,7 @@ export const bulkImportItems = mutation({
         action: "BULK_IMPORT_ITEMS",
         entityType: "item",
         entityId: args.organizationId,
-        performedBy: user._id,
+        performedBy: ctx.user._id,
         organizationId: args.organizationId,
         details: { imported, skipped: errors.length },
       });
@@ -178,7 +178,7 @@ export const bulkImportItems = mutation({
   },
 });
 
-export const bulkImportResources = mutation({
+export const bulkImportResources = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     rows: v.array(
@@ -190,9 +190,9 @@ export const bulkImportResources = mutation({
       })
     ),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
-    await enforceRateLimit(ctx, user._id, "create_resource");
+    await enforceRateLimit(ctx, ctx.user._id, "create_resource");
 
     if (args.rows.length === 0) throw new ConvexError("No rows provided");
     if (args.rows.length > MAX_IMPORT_ROWS) {
@@ -234,7 +234,7 @@ export const bulkImportResources = mutation({
           reason: "Bulk CSV import",
           referenceType: "resource",
           referenceId: resourceId,
-          performedBy: user._id,
+          performedBy: ctx.user._id,
           createdAt: now,
         });
       }
@@ -247,7 +247,7 @@ export const bulkImportResources = mutation({
         action: "BULK_IMPORT_RESOURCES",
         entityType: "resource",
         entityId: args.organizationId,
-        performedBy: user._id,
+        performedBy: ctx.user._id,
         organizationId: args.organizationId,
         details: { imported, skipped: errors.length },
       });

@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { ALL_ROLES, MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 
 export const lotStatusValidator = v.union(
@@ -10,14 +10,13 @@ export const lotStatusValidator = v.union(
   v.literal("EXPIRED")
 );
 
-export const listLots = query({
+export const listLots = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     itemId: v.optional(v.id("items")),
     status: v.optional(lotStatusValidator),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     let lots = args.itemId
       ? await ctx.db
           .query("lots")
@@ -36,7 +35,7 @@ export const listLots = query({
   },
 });
 
-export const createLot = mutation({
+export const createLot = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     itemId: v.id("items"),
@@ -50,7 +49,6 @@ export const createLot = mutation({
     notes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, ALL_ROLES);
     const lotNumber = args.lotNumber.trim();
     if (!lotNumber || lotNumber.length > 80) {
       throw new ConvexError("Lot number must be 1–80 characters");
@@ -108,7 +106,7 @@ export const createLot = mutation({
       action: "CREATE_LOT",
       entityType: "lot",
       entityId: lotId,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { itemId: args.itemId, lotNumber, quantity: args.quantity, status: args.status ?? "ACTIVE" },
     });
@@ -116,14 +114,15 @@ export const createLot = mutation({
   },
 });
 
-export const updateLotStatus = mutation({
+export const updateLotStatus = orgMutation({
   args: {
     id: v.id("lots"),
     status: lotStatusValidator,
     notes: v.optional(v.string()),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(ctx, "lots", args.id, "Lot", MANAGE_ROLES);
+    const doc = await ctx.getOrgDoc("lots", args.id, "Lot");
     await ctx.db.patch(args.id, {
       status: args.status,
       notes: args.notes !== undefined ? args.notes.trim() || undefined : doc.notes,
@@ -133,7 +132,7 @@ export const updateLotStatus = mutation({
       action: "UPDATE_LOT_STATUS",
       entityType: "lot",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: { lotNumber: doc.lotNumber, from: doc.status, to: args.status },
     });
@@ -142,14 +141,13 @@ export const updateLotStatus = mutation({
 });
 
 /** Trace a lot number or serial number across warehouses, bins, and allocations. */
-export const recallLookup = query({
+export const recallLookup = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     lotNumber: v.optional(v.string()),
     serialNumber: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const lotQuery = args.lotNumber?.trim();
     const serialQuery = args.serialNumber?.trim();
     if (!lotQuery && !serialQuery) {

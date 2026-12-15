@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query, internalMutation } from "./_generated/server";
-import { MANAGE_ROLES, requireOrganization } from "./lib/auth";
+import { internalMutation } from "./_generated/server";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 
 // Cache TTL: 10 minutes (in ms)
 const DEFAULT_CACHE_TTL = 10 * 60 * 1000;
@@ -73,13 +74,12 @@ export interface DemandForecastResult {
 }
 
 // Get cached AI result
-export const getCachedResult = query({
+export const getCachedResult = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     cacheKey: v.string(),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const cached = await ctx.db
       .query("aiCache")
       .withIndex("by_org_key", (q) =>
@@ -99,15 +99,15 @@ export const getCachedResult = query({
 });
 
 // Store AI calculation result in cache
-export const setCachedResult = mutation({
+export const setCachedResult = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     cacheKey: v.string(),
     result: v.any(),
     ttlMs: v.optional(v.number()),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
     if (args.cacheKey.length === 0 || args.cacheKey.length > MAX_CACHE_KEY_LENGTH) {
       throw new ConvexError("Invalid cache key");
     }
@@ -140,10 +140,10 @@ export const setCachedResult = mutation({
 });
 
 // Clear cache for organization
-export const clearOrgCache = mutation({
+export const clearOrgCache = orgMutation({
   args: { organizationId: v.id("organizations") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
     const entries = await ctx.db
       .query("aiCache")
       .withIndex("by_org_key", (q) => q.eq("organizationId", args.organizationId))
@@ -179,10 +179,9 @@ export const cleanupExpiredCache = internalMutation({
 });
 
 // Cached AI predictions - warehouse optimization
-export const getCachedWarehouseOptimization = query({
+export const getCachedWarehouseOptimization = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args): Promise<WarehouseOptimizationResult> => {
-    await requireOrganization(ctx, args.organizationId);
     // Check cache first
     const cached = await ctx.db
       .query("aiCache")
@@ -339,10 +338,9 @@ export const getCachedWarehouseOptimization = query({
 });
 
 // Cached AI predictions - resource depletion forecast
-export const getCachedResourceForecast = query({
+export const getCachedResourceForecast = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args): Promise<ResourceForecastResult> => {
-    await requireOrganization(ctx, args.organizationId);
     // Check cache
     const cached = await ctx.db
       .query("aiCache")
@@ -479,14 +477,13 @@ export const getCachedResourceForecast = query({
 });
 
 // Cached demand forecast with ML-like seasonal analysis
-export const getCachedDemandForecast = query({
+export const getCachedDemandForecast = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     itemId: v.optional(v.id("items")),
     cropId: v.optional(v.id("crops")),
   },
   handler: async (ctx, args): Promise<DemandForecastResult> => {
-    await requireOrganization(ctx, args.organizationId);
     const targetId = args.itemId ?? args.cropId;
     const cacheKey = targetId ? `demand_forecast_${targetId}` : "demand_forecast_all";
 

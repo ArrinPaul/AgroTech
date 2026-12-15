@@ -1,8 +1,8 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { ALL_ROLES, MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyItemQuantityChange } from "./lib/stockLedger";
 
@@ -39,10 +39,9 @@ async function getReservedQuantity(
     .reduce((sum, l) => sum + l.quantity, 0);
 }
 
-export const listSalesOrders = query({
+export const listSalesOrders = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const orders = await ctx.db
       .query("salesOrders")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -76,7 +75,7 @@ export const listSalesOrders = query({
   },
 });
 
-export const createSalesOrder = mutation({
+export const createSalesOrder = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     orderNumber: v.string(),
@@ -94,7 +93,6 @@ export const createSalesOrder = mutation({
     ),
   },
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, ALL_ROLES);
     const orderNumber = args.orderNumber.trim();
     const customerName = args.customerName.trim();
     if (!orderNumber || !customerName) {
@@ -140,7 +138,7 @@ export const createSalesOrder = mutation({
       customerEmail: args.customerEmail?.trim() || undefined,
       status: "DRAFT",
       notes: args.notes?.trim() || undefined,
-      createdBy: user._id,
+      createdBy: ctx.user._id,
       createdAt: now,
       updatedAt: now,
     });
@@ -162,7 +160,7 @@ export const createSalesOrder = mutation({
       action: "CREATE_SALES_ORDER",
       entityType: "salesOrder",
       entityId: salesOrderId,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { orderNumber, customerName, lineCount: args.lines.length },
     });
@@ -170,10 +168,10 @@ export const createSalesOrder = mutation({
   },
 });
 
-export const reserveSalesOrder = mutation({
+export const reserveSalesOrder = orgMutation({
   args: { id: v.id("salesOrders") },
   handler: async (ctx, args) => {
-    const { doc: order, user } = await requireOrgDoc(ctx, "salesOrders", args.id, "Sales order", ALL_ROLES);
+    const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
     if (order.status !== "DRAFT") {
       throw new ConvexError(`Cannot reserve order in ${order.status} status`);
     }
@@ -211,7 +209,7 @@ export const reserveSalesOrder = mutation({
       action: "RESERVE_SALES_ORDER",
       entityType: "salesOrder",
       entityId: order._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: order.organizationId,
       details: { orderNumber: order.orderNumber },
     });
@@ -219,10 +217,10 @@ export const reserveSalesOrder = mutation({
   },
 });
 
-export const getPickList = query({
+export const getPickList = orgQuery({
   args: { id: v.id("salesOrders") },
   handler: async (ctx, args) => {
-    const { doc: order } = await requireOrgDoc(ctx, "salesOrders", args.id, "Sales order");
+    const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
     const lines = await ctx.db
       .query("salesOrderLines")
       .withIndex("by_order", (q) => q.eq("salesOrderId", order._id))
@@ -257,10 +255,10 @@ export const getPickList = query({
   },
 });
 
-export const pickSalesOrder = mutation({
+export const pickSalesOrder = orgMutation({
   args: { id: v.id("salesOrders") },
   handler: async (ctx, args) => {
-    const { doc: order, user } = await requireOrgDoc(ctx, "salesOrders", args.id, "Sales order", ALL_ROLES);
+    const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
     if (order.status !== "RESERVED") {
       throw new ConvexError(`Cannot pick order in ${order.status} status`);
     }
@@ -276,7 +274,7 @@ export const pickSalesOrder = mutation({
       action: "PICK_SALES_ORDER",
       entityType: "salesOrder",
       entityId: order._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: order.organizationId,
       details: { orderNumber: order.orderNumber },
     });
@@ -284,10 +282,10 @@ export const pickSalesOrder = mutation({
   },
 });
 
-export const shipSalesOrder = mutation({
+export const shipSalesOrder = orgMutation({
   args: { id: v.id("salesOrders") },
   handler: async (ctx, args) => {
-    const { doc: order, user } = await requireOrgDoc(ctx, "salesOrders", args.id, "Sales order", ALL_ROLES);
+    const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
     if (order.status !== "RESERVED" && order.status !== "PICKED") {
       throw new ConvexError(`Cannot ship order in ${order.status} status`);
     }
@@ -341,7 +339,7 @@ export const shipSalesOrder = mutation({
         delta: -line.quantity,
         type: "OUT",
         reason: `Shipped sales order ${order.orderNumber}`,
-        performedBy: user._id,
+        performedBy: ctx.user._id,
         referenceType: "salesOrder",
         referenceId: order._id,
         warehouseId: line.warehouseId,
@@ -352,7 +350,7 @@ export const shipSalesOrder = mutation({
 
     await ctx.db.patch(order._id, {
       status: "SHIPPED",
-      shippedBy: user._id,
+      shippedBy: ctx.user._id,
       shippedAt: now,
       updatedAt: now,
     });
@@ -365,7 +363,7 @@ export const shipSalesOrder = mutation({
       action: "SHIP_SALES_ORDER",
       entityType: "salesOrder",
       entityId: order._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: order.organizationId,
       details: { orderNumber: order.orderNumber },
     });
@@ -373,10 +371,11 @@ export const shipSalesOrder = mutation({
   },
 });
 
-export const cancelSalesOrder = mutation({
+export const cancelSalesOrder = orgMutation({
   args: { id: v.id("salesOrders") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc: order, user } = await requireOrgDoc(ctx, "salesOrders", args.id, "Sales order", MANAGE_ROLES);
+    const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
     if (order.status === "SHIPPED" || order.status === "CANCELLED") {
       throw new ConvexError(`Cannot cancel order in ${order.status} status`);
     }
@@ -385,7 +384,7 @@ export const cancelSalesOrder = mutation({
       action: "CANCEL_SALES_ORDER",
       entityType: "salesOrder",
       entityId: order._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: order.organizationId,
       details: { orderNumber: order.orderNumber },
     });

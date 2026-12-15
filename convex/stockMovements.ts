@@ -1,9 +1,8 @@
 import { v } from "convex/values";
-import { query } from "./_generated/server";
-import { requireOrganization } from "./lib/auth";
+import { orgQuery } from "./lib/orgFunctions";
 
 /** List stock ledger movements for an organization, newest first. */
-export const listStockMovements = query({
+export const listStockMovements = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     entityType: v.optional(v.union(v.literal("crop"), v.literal("item"), v.literal("resource"))),
@@ -12,8 +11,6 @@ export const listStockMovements = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
-
     const limit = Math.min(Math.max(args.limit ?? 100, 1), 500);
     let rows = args.warehouseId
       ? await ctx.db

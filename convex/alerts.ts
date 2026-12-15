@@ -1,22 +1,22 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query, internalMutation } from "./_generated/server";
+import { internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { checkResourceAlert, checkWarehouseAlert, logAudit } from "./lib/activity";
 
 // Alerts are created automatically by allocations, deallocations and stock
 // changes (see lib/activity.ts). There is deliberately no public createAlert.
 
 // List alerts for organization (newest first)
-export const listAlerts = query({
+export const listAlerts = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     unreadOnly: v.optional(v.boolean()),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     let alerts = await ctx.db
       .query("alerts")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -29,10 +29,9 @@ export const listAlerts = query({
 });
 
 // Unread, undismissed count
-export const getUnreadCount = query({
+export const getUnreadCount = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const alerts = await ctx.db
       .query("alerts")
       .withIndex("by_read", (q) => q.eq("organizationId", args.organizationId).eq("read", false))
@@ -41,18 +40,17 @@ export const getUnreadCount = query({
   },
 });
 
-export const markAsRead = mutation({
+export const markAsRead = orgMutation({
   args: { id: v.id("alerts") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "alerts", args.id, "Alert");
+    await ctx.getOrgDoc("alerts", args.id, "Alert");
     await ctx.db.patch(args.id, { read: true });
   },
 });
 
-export const markAllAsRead = mutation({
+export const markAllAsRead = orgMutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const unread = await ctx.db
       .query("alerts")
       .withIndex("by_read", (q) => q.eq("organizationId", args.organizationId).eq("read", false))
@@ -62,26 +60,25 @@ export const markAllAsRead = mutation({
   },
 });
 
-export const dismissAlert = mutation({
+export const dismissAlert = orgMutation({
   args: { id: v.id("alerts") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "alerts", args.id, "Alert");
+    await ctx.getOrgDoc("alerts", args.id, "Alert");
     await ctx.db.patch(args.id, { dismissed: true, read: true });
   },
 });
 
-export const deleteAlert = mutation({
+export const deleteAlert = orgMutation({
   args: { id: v.id("alerts") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "alerts", args.id, "Alert");
+    await ctx.getOrgDoc("alerts", args.id, "Alert");
     await ctx.db.delete(args.id);
   },
 });
 
-export const clearDismissed = mutation({
+export const clearDismissed = orgMutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const alerts = await ctx.db
       .query("alerts")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -227,10 +224,9 @@ async function checkOverduePurchaseOrders(ctx: MutationCtx, organizationId: Id<"
   }
 }
 
-export const listAlertRules = query({
+export const listAlertRules = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     return await ctx.db
       .query("alertRules")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -238,7 +234,7 @@ export const listAlertRules = query({
   },
 });
 
-export const upsertAlertRule = mutation({
+export const upsertAlertRule = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     ruleType: v.union(
@@ -250,8 +246,8 @@ export const upsertAlertRule = mutation({
     enabled: v.boolean(),
     thresholdValue: v.number(),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
     if (!Number.isFinite(args.thresholdValue) || args.thresholdValue <= 0) {
       throw new ConvexError("Threshold value must be greater than 0");
     }
@@ -279,7 +275,7 @@ export const upsertAlertRule = mutation({
       action: "UPSERT_ALERT_RULE",
       entityType: "alertRule",
       entityId: id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { ruleType: args.ruleType, enabled: args.enabled, thresholdValue: args.thresholdValue },
     });
@@ -288,10 +284,9 @@ export const upsertAlertRule = mutation({
 });
 
 // Re-check every warehouse and resource now (button in the notification panel)
-export const scanAlerts = mutation({
+export const scanAlerts = orgMutation({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     return await scan(ctx, args.organizationId);
   },
 });

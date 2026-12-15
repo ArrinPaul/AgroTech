@@ -1,18 +1,16 @@
 import { ConvexError, v } from "convex/values";
-import { query } from "./_generated/server";
-import { requireOrganization } from "./lib/auth";
+import { orgQuery } from "./lib/orgFunctions";
 
 /**
  * Look up an item, resource, or lot by scanned barcode / QR / SKU / lotNumber
  * within the caller's organization.
  */
-export const lookupByBarcode = query({
+export const lookupByBarcode = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     code: v.string(),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const code = args.code.trim();
     if (!code) {
       throw new ConvexError("Barcode or QR code is required");

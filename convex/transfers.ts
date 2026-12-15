@@ -1,8 +1,7 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { ALL_ROLES, requireOrgDoc, requireOrganization, requireWarehouseAccess } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { assertBinCapacity, recordStockMovement } from "./lib/stockLedger";
@@ -16,7 +15,7 @@ const getWarehouse = async (ctx: QueryCtx, id?: Id<"warehouses">): Promise<Doc<"
 const getUser = async (ctx: QueryCtx, id?: Id<"users">): Promise<Doc<"users"> | null> =>
   id ? await ctx.db.get(id) : null;
 
-export const createTransfer = mutation({
+export const createTransfer = orgMutation({
   args: {
     itemId: v.optional(v.id("items")),
     cropId: v.optional(v.id("crops")),
@@ -28,8 +27,7 @@ export const createTransfer = mutation({
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, ALL_ROLES);
-    await enforceRateLimit(ctx, user._id, "allocate");
+    await enforceRateLimit(ctx, ctx.user._id, "allocate");
 
     if (!args.itemId && !args.cropId) {
       throw new ConvexError("Item or crop ID is required");
@@ -58,7 +56,7 @@ export const createTransfer = mutation({
     if (!toWh || toWh.organizationId !== args.organizationId) {
       throw new ConvexError("Destination warehouse not found");
     }
-    await requireWarehouseAccess(ctx, args.organizationId, args.fromWarehouseId, "write");
+    ctx.requireWarehouse(args.fromWarehouseId, "write");
 
     const toRemaining = toWh.totalCapacity - toWh.usedCapacity;
     if (toRemaining < args.quantity) {
@@ -122,7 +120,7 @@ export const createTransfer = mutation({
       quantity: args.quantity,
       status: "IN_TRANSIT",
       notes: args.notes?.trim() || undefined,
-      createdBy: user._id,
+      createdBy: ctx.user._id,
       createdAt: now,
     });
 
@@ -137,7 +135,7 @@ export const createTransfer = mutation({
       reason: `Transfer out from ${fromWh.name} to ${toWh.name}`,
       referenceType: "transfer",
       referenceId: transferId,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       createdAt: now,
     });
 
@@ -145,7 +143,7 @@ export const createTransfer = mutation({
       action: "CREATE_TRANSFER",
       entityType: "transfer",
       entityId: transferId,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: {
         itemId: args.itemId,
@@ -162,13 +160,13 @@ export const createTransfer = mutation({
   },
 });
 
-export const receiveTransfer = mutation({
+export const receiveTransfer = orgMutation({
   args: {
     id: v.id("transfers"),
     toBinId: v.optional(v.id("storageBins")),
   },
   handler: async (ctx, args) => {
-    const { doc: transfer, user } = await requireOrgDoc(ctx, "transfers", args.id, "Transfer", ALL_ROLES);
+    const transfer = await ctx.getOrgDoc("transfers", args.id, "Transfer");
     if (transfer.status !== "IN_TRANSIT") {
       throw new ConvexError(`Transfer is already ${transfer.status.toLowerCase()}`);
     }
@@ -177,7 +175,7 @@ export const receiveTransfer = mutation({
     if (!toWh || toWh.organizationId !== transfer.organizationId) {
       throw new ConvexError("Destination warehouse not found");
     }
-    await requireWarehouseAccess(ctx, transfer.organizationId, transfer.toWarehouseId, "write");
+    ctx.requireWarehouse(transfer.toWarehouseId, "write");
 
     const remaining = toWh.totalCapacity - toWh.usedCapacity;
     if (remaining < transfer.quantity) {
@@ -203,7 +201,7 @@ export const receiveTransfer = mutation({
       warehouseId: transfer.toWarehouseId,
       allocatedQuantity: transfer.quantity,
       binId: targetBinId,
-      createdBy: user._id,
+      createdBy: ctx.user._id,
       organizationId: transfer.organizationId,
       createdAt: now,
     });
@@ -216,7 +214,7 @@ export const receiveTransfer = mutation({
     await ctx.db.patch(transfer._id, {
       status: "RECEIVED",
       toBinId: targetBinId,
-      receivedBy: user._id,
+      receivedBy: ctx.user._id,
       completedAt: now,
     });
 
@@ -233,7 +231,7 @@ export const receiveTransfer = mutation({
       reason: `Transfer received into ${toWh.name}`,
       referenceType: "transfer",
       referenceId: transfer._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       createdAt: now,
     });
 
@@ -241,7 +239,7 @@ export const receiveTransfer = mutation({
       action: "RECEIVE_TRANSFER",
       entityType: "transfer",
       entityId: transfer._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: transfer.organizationId,
       details: { toWarehouseId: transfer.toWarehouseId, quantity: transfer.quantity },
     });
@@ -252,10 +250,10 @@ export const receiveTransfer = mutation({
   },
 });
 
-export const cancelTransfer = mutation({
+export const cancelTransfer = orgMutation({
   args: { id: v.id("transfers") },
   handler: async (ctx, args) => {
-    const { doc: transfer, user } = await requireOrgDoc(ctx, "transfers", args.id, "Transfer", ALL_ROLES);
+    const transfer = await ctx.getOrgDoc("transfers", args.id, "Transfer");
     if (transfer.status !== "IN_TRANSIT") {
       throw new ConvexError(`Transfer is already ${transfer.status.toLowerCase()}`);
     }
@@ -278,7 +276,7 @@ export const cancelTransfer = mutation({
       cropId: transfer.cropId,
       warehouseId: transfer.fromWarehouseId,
       allocatedQuantity: transfer.quantity,
-      createdBy: user._id,
+      createdBy: ctx.user._id,
       organizationId: transfer.organizationId,
       createdAt: now,
     });
@@ -305,7 +303,7 @@ export const cancelTransfer = mutation({
       reason: `Transfer cancelled, returned to ${fromWh.name}`,
       referenceType: "transfer",
       referenceId: transfer._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       createdAt: now,
     });
 
@@ -313,7 +311,7 @@ export const cancelTransfer = mutation({
       action: "CANCEL_TRANSFER",
       entityType: "transfer",
       entityId: transfer._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: transfer.organizationId,
       details: { fromWarehouseId: transfer.fromWarehouseId, quantity: transfer.quantity },
     });
@@ -324,10 +322,9 @@ export const cancelTransfer = mutation({
   },
 });
 
-export const listTransfers = query({
+export const listTransfers = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const transfers = await ctx.db
       .query("transfers")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))

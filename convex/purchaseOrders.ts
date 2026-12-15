@@ -1,8 +1,8 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { ALL_ROLES, MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { LOW_STOCK_THRESHOLD, checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyResourceStockChange } from "./lib/stockLedger";
 
@@ -11,7 +11,7 @@ const getResource = async (ctx: QueryCtx, id?: Id<"resources">): Promise<Doc<"re
 const getSupplier = async (ctx: QueryCtx, id?: Id<"suppliers">): Promise<Doc<"suppliers"> | null> =>
   id ? await ctx.db.get(id) : null;
 
-export const createPurchaseOrder = mutation({
+export const createPurchaseOrder = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     resourceId: v.id("resources"),
@@ -20,8 +20,8 @@ export const createPurchaseOrder = mutation({
     unitCost: v.optional(v.number()),
     notes: v.optional(v.string()),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
     if (!Number.isFinite(args.quantity) || args.quantity <= 0) {
       throw new ConvexError("Order quantity must be greater than 0");
     }
@@ -50,7 +50,7 @@ export const createPurchaseOrder = mutation({
       unitCost: args.unitCost ?? resource.unitCost,
       status: "DRAFT",
       notes: args.notes?.trim() || undefined,
-      createdBy: user._id,
+      createdBy: ctx.user._id,
       createdAt: Date.now(),
     });
 
@@ -58,7 +58,7 @@ export const createPurchaseOrder = mutation({
       action: "CREATE_PURCHASE_ORDER",
       entityType: "purchaseOrder",
       entityId: poId,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { resourceId: args.resourceId, quantity: args.quantity },
     });
@@ -67,10 +67,11 @@ export const createPurchaseOrder = mutation({
   },
 });
 
-export const markOrdered = mutation({
+export const markOrdered = orgMutation({
   args: { id: v.id("purchaseOrders") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc: po, user } = await requireOrgDoc(ctx, "purchaseOrders", args.id, "Purchase order", MANAGE_ROLES);
+    const po = await ctx.getOrgDoc("purchaseOrders", args.id, "Purchase order");
     if (po.status !== "DRAFT") {
       throw new ConvexError(`Purchase order is already ${po.status.toLowerCase()}`);
     }
@@ -79,7 +80,7 @@ export const markOrdered = mutation({
       action: "MARK_PO_ORDERED",
       entityType: "purchaseOrder",
       entityId: po._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: po.organizationId,
       details: { quantity: po.quantity },
     });
@@ -87,13 +88,13 @@ export const markOrdered = mutation({
   },
 });
 
-export const receivePurchaseOrder = mutation({
+export const receivePurchaseOrder = orgMutation({
   args: {
     id: v.id("purchaseOrders"),
     quantity: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const { doc: po, user } = await requireOrgDoc(ctx, "purchaseOrders", args.id, "Purchase order", ALL_ROLES);
+    const po = await ctx.getOrgDoc("purchaseOrders", args.id, "Purchase order");
     if (po.status !== "DRAFT" && po.status !== "ORDERED" && po.status !== "PARTIALLY_RECEIVED") {
       throw new ConvexError(`Purchase order is already ${po.status.toLowerCase()}`);
     }
@@ -118,7 +119,7 @@ export const receivePurchaseOrder = mutation({
       delta: receiveQty,
       type: "IN",
       reason: receiveQty < remaining ? "Partial purchase order receipt" : "Purchase order received",
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       referenceType: "purchaseOrder",
       referenceId: po._id,
       now,
@@ -129,7 +130,7 @@ export const receivePurchaseOrder = mutation({
     await ctx.db.patch(po._id, {
       receivedQuantity: newReceived,
       status: fullyReceived ? "RECEIVED" : "PARTIALLY_RECEIVED",
-      receivedBy: user._id,
+      receivedBy: ctx.user._id,
       completedAt: fullyReceived ? now : undefined,
     });
 
@@ -149,7 +150,7 @@ export const receivePurchaseOrder = mutation({
       action: fullyReceived ? "RECEIVE_PURCHASE_ORDER" : "PARTIAL_RECEIVE_PURCHASE_ORDER",
       entityType: "purchaseOrder",
       entityId: po._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: po.organizationId,
       details: { resourceId: resource._id, quantity: receiveQty, totalReceived: newReceived, newStock },
     });
@@ -159,10 +160,11 @@ export const receivePurchaseOrder = mutation({
   },
 });
 
-export const cancelPurchaseOrder = mutation({
+export const cancelPurchaseOrder = orgMutation({
   args: { id: v.id("purchaseOrders") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc: po, user } = await requireOrgDoc(ctx, "purchaseOrders", args.id, "Purchase order", MANAGE_ROLES);
+    const po = await ctx.getOrgDoc("purchaseOrders", args.id, "Purchase order");
     if (po.status === "RECEIVED" || po.status === "CANCELLED") {
       throw new ConvexError(`Cannot cancel a ${po.status.toLowerCase()} purchase order`);
     }
@@ -171,17 +173,16 @@ export const cancelPurchaseOrder = mutation({
       action: "CANCEL_PURCHASE_ORDER",
       entityType: "purchaseOrder",
       entityId: po._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: po.organizationId,
     });
     return po._id;
   },
 });
 
-export const listPurchaseOrders = query({
+export const listPurchaseOrders = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const pos = await ctx.db
       .query("purchaseOrders")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -205,14 +206,13 @@ export const listPurchaseOrders = query({
   },
 });
 
-export const getSupplierPriceHistory = query({
+export const getSupplierPriceHistory = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     resourceId: v.optional(v.id("resources")),
     supplierId: v.optional(v.id("suppliers")),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     let rows = args.supplierId && args.resourceId
       ? await ctx.db
           .query("supplierPriceHistory")
@@ -253,10 +253,9 @@ export const getSupplierPriceHistory = query({
   },
 });
 
-export const getReorderSuggestions = query({
+export const getReorderSuggestions = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const [resources, pos] = await Promise.all([
       ctx.db
         .query("resources")

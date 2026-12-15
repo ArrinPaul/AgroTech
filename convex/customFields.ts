@@ -1,8 +1,8 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 
 export const fieldTypeValidator = v.union(
@@ -75,13 +75,12 @@ export async function validateItemCustomFields(
   return Object.keys(sanitized).length > 0 ? sanitized : undefined;
 }
 
-export const listCustomFields = query({
+export const listCustomFields = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     category: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const defs = await ctx.db
       .query("customFieldDefinitions")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -92,7 +91,7 @@ export const listCustomFields = query({
   },
 });
 
-export const createCustomField = mutation({
+export const createCustomField = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     name: v.string(),
@@ -102,8 +101,8 @@ export const createCustomField = mutation({
     required: v.boolean(),
     category: v.optional(v.string()),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
     const name = args.name.trim();
     if (!name || name.length > 80) {
       throw new ConvexError("Field name must be 1–80 characters");
@@ -143,7 +142,7 @@ export const createCustomField = mutation({
       action: "CREATE_CUSTOM_FIELD",
       entityType: "customField",
       entityId: id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { name, key, fieldType: args.fieldType, category: args.category },
     });
@@ -151,7 +150,7 @@ export const createCustomField = mutation({
   },
 });
 
-export const updateCustomField = mutation({
+export const updateCustomField = orgMutation({
   args: {
     id: v.id("customFieldDefinitions"),
     name: v.optional(v.string()),
@@ -159,14 +158,9 @@ export const updateCustomField = mutation({
     required: v.optional(v.boolean()),
     category: v.optional(v.string()),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(
-      ctx,
-      "customFieldDefinitions",
-      args.id,
-      "Custom field",
-      MANAGE_ROLES
-    );
+    const doc = await ctx.getOrgDoc("customFieldDefinitions", args.id, "Custom field");
     const updates: {
       name?: string;
       options?: string[];
@@ -192,7 +186,7 @@ export const updateCustomField = mutation({
       action: "UPDATE_CUSTOM_FIELD",
       entityType: "customField",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: updates,
     });
@@ -200,22 +194,17 @@ export const updateCustomField = mutation({
   },
 });
 
-export const deleteCustomField = mutation({
+export const deleteCustomField = orgMutation({
   args: { id: v.id("customFieldDefinitions") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(
-      ctx,
-      "customFieldDefinitions",
-      args.id,
-      "Custom field",
-      MANAGE_ROLES
-    );
+    const doc = await ctx.getOrgDoc("customFieldDefinitions", args.id, "Custom field");
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_CUSTOM_FIELD",
       entityType: "customField",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: { name: doc.name, key: doc.key },
     });

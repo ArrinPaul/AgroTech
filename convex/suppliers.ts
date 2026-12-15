@@ -1,9 +1,9 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 
-export const createSupplier = mutation({
+export const createSupplier = orgMutation({
   args: {
     name: v.string(),
     contactEmail: v.optional(v.string()),
@@ -12,8 +12,8 @@ export const createSupplier = mutation({
     notes: v.optional(v.string()),
     organizationId: v.id("organizations"),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
     const name = args.name.trim();
     if (!name || name.length > 100) {
       throw new ConvexError("Supplier name must be 1–100 characters");
@@ -36,18 +36,17 @@ export const createSupplier = mutation({
       action: "CREATE_SUPPLIER",
       entityType: "supplier",
       entityId: id,
-      performedBy: user._id,
-      organizationId: args.organizationId,
+      performedBy: ctx.user._id,
+      organizationId: ctx.orgId,
       details: { name },
     });
     return id;
   },
 });
 
-export const listSuppliers = query({
+export const listSuppliers = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     return await ctx.db
       .query("suppliers")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -55,16 +54,17 @@ export const listSuppliers = query({
   },
 });
 
-export const deleteSupplier = mutation({
+export const deleteSupplier = orgMutation({
   args: { id: v.id("suppliers") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(ctx, "suppliers", args.id, "Supplier", MANAGE_ROLES);
+    const doc = await ctx.getOrgDoc("suppliers", args.id, "Supplier");
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_SUPPLIER",
       entityType: "supplier",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: { name: doc.name },
     });

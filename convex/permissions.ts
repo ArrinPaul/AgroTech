@@ -1,12 +1,10 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { requireOrgDoc, requireOrganization } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 
-export const listCustomRoles = query({
+export const listCustomRoles = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     return await ctx.db
       .query("customRoles")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -14,14 +12,14 @@ export const listCustomRoles = query({
   },
 });
 
-export const createCustomRole = mutation({
+export const createCustomRole = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     name: v.string(),
     permissions: v.array(v.string()),
   },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     const name = args.name.trim();
     if (!name || name.length > 60) {
       throw new ConvexError("Role name must be 1–60 characters");
@@ -38,7 +36,7 @@ export const createCustomRole = mutation({
       action: "CREATE_CUSTOM_ROLE",
       entityType: "customRole",
       entityId: id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { name, permissions: args.permissions },
     });
@@ -46,16 +44,17 @@ export const createCustomRole = mutation({
   },
 });
 
-export const deleteCustomRole = mutation({
+export const deleteCustomRole = orgMutation({
   args: { id: v.id("customRoles") },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(ctx, "customRoles", args.id, "Custom role", ["ADMIN"]);
+    const doc = await ctx.getOrgDoc("customRoles", args.id, "Custom role");
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_CUSTOM_ROLE",
       entityType: "customRole",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: { name: doc.name },
     });
@@ -63,20 +62,20 @@ export const deleteCustomRole = mutation({
   },
 });
 
-export const assignCustomRoleToUser = mutation({
+export const assignCustomRoleToUser = orgMutation({
   args: {
     userId: v.id("users"),
     customRoleId: v.optional(v.id("customRoles")),
   },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
     const target = await ctx.db.get(args.userId);
-    if (!target || !target.organizationId) {
+    if (!target || target.organizationId !== ctx.orgId) {
       throw new ConvexError("User not found");
     }
-    const admin = await requireOrganization(ctx, target.organizationId, ["ADMIN"]);
     if (args.customRoleId) {
       const role = await ctx.db.get(args.customRoleId);
-      if (!role || role.organizationId !== target.organizationId) {
+      if (!role || role.organizationId !== ctx.orgId) {
         throw new ConvexError("Custom role not found");
       }
     }
@@ -85,18 +84,18 @@ export const assignCustomRoleToUser = mutation({
       action: "ASSIGN_CUSTOM_ROLE",
       entityType: "user",
       entityId: args.userId,
-      performedBy: admin._id,
-      organizationId: target.organizationId,
+      performedBy: ctx.user._id,
+      organizationId: ctx.orgId,
       details: { customRoleId: args.customRoleId },
     });
     return args.userId;
   },
 });
 
-export const listWarehousePermissions = query({
+export const listWarehousePermissions = orgQuery({
   args: { organizationId: v.id("organizations") },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     return await ctx.db
       .query("warehousePermissions")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -104,7 +103,7 @@ export const listWarehousePermissions = query({
   },
 });
 
-export const setWarehousePermission = mutation({
+export const setWarehousePermission = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     userId: v.id("users"),
@@ -112,8 +111,8 @@ export const setWarehousePermission = mutation({
     canRead: v.boolean(),
     canWrite: v.boolean(),
   },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    const admin = await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     const [targetUser, wh] = await Promise.all([
       ctx.db.get(args.userId),
       ctx.db.get(args.warehouseId),
@@ -155,7 +154,7 @@ export const setWarehousePermission = mutation({
       action: "SET_WAREHOUSE_PERMISSION",
       entityType: "warehousePermission",
       entityId: id,
-      performedBy: admin._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { userId: args.userId, warehouseId: args.warehouseId, canRead: args.canRead, canWrite: args.canWrite },
     });
@@ -163,14 +162,14 @@ export const setWarehousePermission = mutation({
   },
 });
 
-export const removeWarehousePermission = mutation({
+export const removeWarehousePermission = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     userId: v.id("users"),
     warehouseId: v.id("warehouses"),
   },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     const existing = await ctx.db
       .query("warehousePermissions")
       .withIndex("by_user_warehouse", (q) =>

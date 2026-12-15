@@ -1,8 +1,8 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { ALL_ROLES, MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { checkResourceAlert, checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyItemQuantityChange, applyResourceStockChange } from "./lib/stockLedger";
 
@@ -52,10 +52,10 @@ async function consumeBomComponents(
   }
 }
 
-export const getBomForItem = query({
+export const getBomForItem = orgQuery({
   args: { itemId: v.id("items") },
   handler: async (ctx, args) => {
-    await requireOrgDoc(ctx, "items", args.itemId, "Item");
+    await ctx.getOrgDoc("items", args.itemId, "Item");
     const links = await ctx.db
       .query("itemResources")
       .withIndex("by_item", (q) => q.eq("itemId", args.itemId))
@@ -83,10 +83,9 @@ export const getBomForItem = query({
   },
 });
 
-export const listWorkOrders = query({
+export const listWorkOrders = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId);
     const orders = await ctx.db
       .query("workOrders")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -109,7 +108,7 @@ export const listWorkOrders = query({
   },
 });
 
-export const createWorkOrder = mutation({
+export const createWorkOrder = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     orderNumber: v.string(),
@@ -118,8 +117,8 @@ export const createWorkOrder = mutation({
     warehouseId: v.optional(v.id("warehouses")),
     notes: v.optional(v.string()),
   },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const user = await requireOrganization(ctx, args.organizationId, MANAGE_ROLES);
     const orderNumber = args.orderNumber.trim();
     if (!orderNumber) throw new ConvexError("Work order number is required");
     if (!Number.isFinite(args.targetQuantity) || args.targetQuantity <= 0) {
@@ -145,7 +144,7 @@ export const createWorkOrder = mutation({
       warehouseId: args.warehouseId,
       status: "PLANNED",
       notes: args.notes?.trim() || undefined,
-      createdBy: user._id,
+      createdBy: ctx.user._id,
       createdAt: now,
       updatedAt: now,
     });
@@ -153,7 +152,7 @@ export const createWorkOrder = mutation({
       action: "CREATE_WORK_ORDER",
       entityType: "workOrder",
       entityId: id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: args.organizationId,
       details: { orderNumber, outputItemId: args.outputItemId, targetQuantity: args.targetQuantity },
     });
@@ -161,10 +160,10 @@ export const createWorkOrder = mutation({
   },
 });
 
-export const startWorkOrder = mutation({
+export const startWorkOrder = orgMutation({
   args: { id: v.id("workOrders") },
   handler: async (ctx, args) => {
-    const { doc: wo, user } = await requireOrgDoc(ctx, "workOrders", args.id, "Work order", ALL_ROLES);
+    const wo = await ctx.getOrgDoc("workOrders", args.id, "Work order");
     if (wo.status !== "PLANNED") {
       throw new ConvexError(`Cannot start work order in ${wo.status} status`);
     }
@@ -174,7 +173,7 @@ export const startWorkOrder = mutation({
       quantity: wo.targetQuantity,
       workOrderId: wo._id,
       orderNumber: wo.orderNumber,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       now,
     });
     await ctx.db.patch(wo._id, { status: "IN_PROGRESS", updatedAt: now });
@@ -183,7 +182,7 @@ export const startWorkOrder = mutation({
       action: "START_WORK_ORDER",
       entityType: "workOrder",
       entityId: wo._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: wo.organizationId,
       details: { orderNumber: wo.orderNumber },
     });
@@ -191,13 +190,13 @@ export const startWorkOrder = mutation({
   },
 });
 
-export const completeWorkOrder = mutation({
+export const completeWorkOrder = orgMutation({
   args: {
     id: v.id("workOrders"),
     producedQuantity: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const { doc: wo, user } = await requireOrgDoc(ctx, "workOrders", args.id, "Work order", ALL_ROLES);
+    const wo = await ctx.getOrgDoc("workOrders", args.id, "Work order");
     if (wo.status !== "PLANNED" && wo.status !== "IN_PROGRESS") {
       throw new ConvexError(`Cannot complete work order in ${wo.status} status`);
     }
@@ -213,7 +212,7 @@ export const completeWorkOrder = mutation({
         quantity: wo.targetQuantity,
         workOrderId: wo._id,
         orderNumber: wo.orderNumber,
-        performedBy: user._id,
+        performedBy: ctx.user._id,
         now,
       });
     }
@@ -223,7 +222,7 @@ export const completeWorkOrder = mutation({
       delta: producedQty,
       type: "IN",
       reason: `Produced by work order ${wo.orderNumber}`,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       referenceType: "workOrder",
       referenceId: wo._id,
       warehouseId: wo.warehouseId,
@@ -245,7 +244,7 @@ export const completeWorkOrder = mutation({
         itemId: wo.outputItemId,
         warehouseId: wo.warehouseId,
         allocatedQuantity: producedQty,
-        createdBy: user._id,
+        createdBy: ctx.user._id,
         organizationId: wo.organizationId,
         createdAt: now,
       });
@@ -259,7 +258,7 @@ export const completeWorkOrder = mutation({
     await ctx.db.patch(wo._id, {
       status: "COMPLETED",
       producedQuantity: producedQty,
-      completedBy: user._id,
+      completedBy: ctx.user._id,
       completedAt: now,
       updatedAt: now,
     });
@@ -268,7 +267,7 @@ export const completeWorkOrder = mutation({
       action: "COMPLETE_WORK_ORDER",
       entityType: "workOrder",
       entityId: wo._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: wo.organizationId,
       details: { orderNumber: wo.orderNumber, producedQuantity: producedQty },
     });
@@ -276,10 +275,11 @@ export const completeWorkOrder = mutation({
   },
 });
 
-export const cancelWorkOrder = mutation({
+export const cancelWorkOrder = orgMutation({
   args: { id: v.id("workOrders") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc: wo, user } = await requireOrgDoc(ctx, "workOrders", args.id, "Work order", MANAGE_ROLES);
+    const wo = await ctx.getOrgDoc("workOrders", args.id, "Work order");
     if (wo.status === "COMPLETED" || wo.status === "CANCELLED") {
       throw new ConvexError(`Cannot cancel work order in ${wo.status} status`);
     }
@@ -295,7 +295,7 @@ export const cancelWorkOrder = mutation({
           delta: link.requiredQuantity * wo.targetQuantity,
           type: "IN",
           reason: `Returned from cancelled work order ${wo.orderNumber}`,
-          performedBy: user._id,
+          performedBy: ctx.user._id,
           referenceType: "workOrder",
           referenceId: wo._id,
           now,
@@ -308,7 +308,7 @@ export const cancelWorkOrder = mutation({
       action: "CANCEL_WORK_ORDER",
       entityType: "workOrder",
       entityId: wo._id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: wo.organizationId,
       details: { orderNumber: wo.orderNumber },
     });

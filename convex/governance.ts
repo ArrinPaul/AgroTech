@@ -1,12 +1,13 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { MANAGE_ROLES, requireOrgDoc, requireOrganization } from "./lib/auth";
+import { MANAGE_ROLES } from "./lib/auth";
+import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 
-export const softDeleteItem = mutation({
+export const softDeleteItem = orgMutation({
   args: { id: v.id("items") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(ctx, "items", args.id, "Item", MANAGE_ROLES);
+    const doc = await ctx.getOrgDoc("items", args.id, "Item");
     const alloc = await ctx.db
       .query("allocations")
       .withIndex("by_item", (q) => q.eq("itemId", args.id))
@@ -20,7 +21,7 @@ export const softDeleteItem = mutation({
       action: "SOFT_DELETE_ITEM",
       entityType: "item",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: { name: doc.name },
     });
@@ -28,16 +29,17 @@ export const softDeleteItem = mutation({
   },
 });
 
-export const restoreItem = mutation({
+export const restoreItem = orgMutation({
   args: { id: v.id("items") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const { doc, user } = await requireOrgDoc(ctx, "items", args.id, "Item", MANAGE_ROLES);
+    const doc = await ctx.getOrgDoc("items", args.id, "Item");
     await ctx.db.patch(args.id, { deletedAt: undefined, updatedAt: Date.now() });
     await logAudit(ctx, {
       action: "RESTORE_ITEM",
       entityType: "item",
       entityId: args.id,
-      performedBy: user._id,
+      performedBy: ctx.user._id,
       organizationId: doc.organizationId,
       details: { name: doc.name },
     });
@@ -46,10 +48,10 @@ export const restoreItem = mutation({
 });
 
 /** GDPR-style full organization data export (Admin only). */
-export const exportOrganizationData = query({
+export const exportOrganizationData = orgQuery({
   args: { organizationId: v.id("organizations") },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     const org = await ctx.db.get(args.organizationId);
     const byOrg = <
       T extends
@@ -137,13 +139,13 @@ export const exportOrganizationData = query({
 });
 
 /** Purge expired alerts & notification deliveries older than `retentionDays`. */
-export const purgeOrgExpiredRecords = mutation({
+export const purgeOrgExpiredRecords = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     retentionDays: v.number(),
   },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     if (!Number.isFinite(args.retentionDays) || args.retentionDays < 1) {
       throw new ConvexError("Retention days must be at least 1");
     }
@@ -171,13 +173,13 @@ export const purgeOrgExpiredRecords = mutation({
 });
 
 /** GDPR-style complete organization deletion (Admin only, requires exact org name confirmation). */
-export const gdprDeleteOrganization = mutation({
+export const gdprDeleteOrganization = orgMutation({
   args: {
     organizationId: v.id("organizations"),
     confirmName: v.string(),
   },
+  roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.organizationId, ["ADMIN"]);
     const org = await ctx.db.get(args.organizationId);
     if (!org) throw new ConvexError("Organization not found");
     if (args.confirmName.trim() !== org.name) {
