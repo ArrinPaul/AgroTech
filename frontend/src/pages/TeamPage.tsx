@@ -19,8 +19,8 @@ import type { IndustryProfile, Role } from "../types";
 const ROLES: Role[] = ["ADMIN", "MANAGER", "OPERATOR"];
 const ROLE_HELP: Record<Role, string> = {
   ADMIN: "Everything, including team and roles",
-  MANAGER: "Create, edit and delete warehouses, crops and resources",
-  OPERATOR: "View data, allocate, adjust stock and update crop status",
+  MANAGER: "Create, edit and delete warehouses, items and resources",
+  OPERATOR: "View data, allocate, adjust stock and update item status",
 };
 
 export default function TeamPage() {

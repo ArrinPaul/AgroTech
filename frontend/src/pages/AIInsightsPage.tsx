@@ -411,11 +411,11 @@ export default function AIInsightsPage() {
           ) : (
             <>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <StatCard label="Crops Tracked" value={demandForecast.crops.length} color="text-green-600" />
+                <StatCard label="Items Tracked" value={demandForecast.items.length} color="text-green-600" />
                 <StatCard label="Total Current Qty" value={demandForecast.summary.totalCurrentQuantity.toLocaleString()} color="text-blue-600" />
                 <StatCard label="Avg Growth Rate" value={`${demandForecast.summary.avgGrowthRate.toFixed(1)}%`}
                   color={demandForecast.summary.avgGrowthRate > 0 ? "text-green-600" : "text-red-600"} />
-                <StatCard label="High Demand" value={demandForecast.summary.highDemandCrops} color="text-[var(--accent-text)]" />
+                <StatCard label="High Demand" value={demandForecast.summary.highDemandItems} color="text-[var(--accent-text)]" />
               </div>
 
               {/* 6-Month Projection Chart */}
@@ -425,12 +425,12 @@ export default function AIInsightsPage() {
                 </h3>
                 <ResponsiveContainer width="100%" height={300}>
                   <LineChart data={(() => {
-                    // Aggregate monthly projections from all crops
-                    const months = demandForecast.crops[0]?.projections?.map((_, i: number) => {
+                    // Aggregate monthly projections from all items
+                    const months = demandForecast.items[0]?.projections?.map((_, i: number) => {
                       const monthData: Record<string, string | number> = { month: `Month ${i + 1}` };
-                      demandForecast.crops.slice(0, 5).forEach((crop) => {
-                        if (crop.projections?.[i]) {
-                          monthData[crop.name] = crop.projections[i].projected;
+                      demandForecast.items.slice(0, 5).forEach((item) => {
+                        if (item.projections?.[i]) {
+                          monthData[item.name] = item.projections[i].projected;
                         }
                       });
                       return monthData;
@@ -442,8 +442,8 @@ export default function AIInsightsPage() {
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip />
                     <Legend />
-                    {demandForecast.crops.slice(0, 5).map((crop, i) => (
-                      <Line key={crop.name} type="monotone" dataKey={crop.name}
+                    {demandForecast.items.slice(0, 5).map((item, i) => (
+                      <Line key={item.name} type="monotone" dataKey={item.name}
                         stroke={["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"][i % 5]}
                         strokeWidth={2} dot={{ r: 3 }} />
                     ))}
@@ -451,31 +451,31 @@ export default function AIInsightsPage() {
                 </ResponsiveContainer>
               </div>
 
-              {/* Crop Demand Cards */}
+              {/* Item Demand Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {demandForecast.crops.map((crop, i) => (
+                {demandForecast.items.map((item, i) => (
                   <div key={i} className="card p-4">
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-medium text-[var(--text-primary)] flex items-center gap-2">
-                        <Sprout size={14} className="text-green-600" /> {crop.name}
+                        <Sprout size={14} className="text-green-600" /> {item.name}
                       </h4>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                        crop.trend === "growing" ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                          : crop.trend === "declining" ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
+                        item.trend === "growing" ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
+                          : item.trend === "declining" ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
                           : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
                       }`}>
-                        {crop.trend}
+                        {item.trend}
                       </span>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-xs mb-2">
-                      <div><span className="text-[var(--text-muted)]">Current:</span> <span className="font-medium text-[var(--text-primary)]">{crop.currentQuantity.toLocaleString()}</span></div>
-                      <div><span className="text-[var(--text-muted)]">Growth:</span> <span className={`font-medium ${crop.growthRate > 0 ? "text-green-600" : "text-red-600"}`}>{crop.growthRate.toFixed(1)}%</span></div>
-                      <div><span className="text-[var(--text-muted)]">Season:</span> <span className="font-medium text-[var(--text-primary)]">{crop.seasonalFactor.toFixed(2)}x</span></div>
+                      <div><span className="text-[var(--text-muted)]">Current:</span> <span className="font-medium text-[var(--text-primary)]">{item.currentQuantity.toLocaleString()}</span></div>
+                      <div><span className="text-[var(--text-muted)]">Growth:</span> <span className={`font-medium ${item.growthRate > 0 ? "text-green-600" : "text-red-600"}`}>{item.growthRate.toFixed(1)}%</span></div>
+                      <div><span className="text-[var(--text-muted)]">Season:</span> <span className="font-medium text-[var(--text-primary)]">{item.seasonalFactor.toFixed(2)}x</span></div>
                     </div>
-                    {crop.projections && crop.projections.length > 0 && (
+                    {item.projections && item.projections.length > 0 && (
                       <div className="text-xs" style={{ color: "var(--text-muted)" }}>
                         6-month projection: <strong className="text-[var(--text-primary)]">
-                          {crop.projections[crop.projections.length - 1]?.projected?.toLocaleString() || "N/A"}
+                          {item.projections[item.projections.length - 1]?.projected?.toLocaleString() || "N/A"}
                         </strong> expected
                       </div>
                     )}

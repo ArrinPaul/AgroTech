@@ -16,8 +16,8 @@ import {
 } from "recharts";
 import { useToast } from "../components/Toast";
 
-type Tab = "dashboard" | "warehouse" | "allocation" | "resource" | "crop" | "valuation";
-type GroupBy = "crop" | "warehouse" | "date";
+type Tab = "dashboard" | "warehouse" | "allocation" | "resource" | "item" | "valuation";
+type GroupBy = "item" | "warehouse" | "date";
 type ValuationMethod = "FIFO" | "FEFO" | "WEIGHTED_AVG";
 
 const COLORS = [
@@ -46,15 +46,15 @@ function downloadCSV(filename: string, csv: string) {
 
 export default function ReportsPage() {
     const { selectedOrganization } = useOrganization();
-    const { crops, resources } = useData();
+    const { items, resources } = useData();
     const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
     const totalValuation =
-        crops.reduce((s, c) => s + (c.quantity ?? 0) * (c.unitCost ?? 0), 0) +
+        items.reduce((s, c) => s + (c.quantity ?? 0) * (c.unitCost ?? 0), 0) +
         resources.reduce((s, r) => s + (r.stockQuantity ?? 0) * (r.unitCost ?? 0), 0);
     const { addToast } = useToast();
     const [tab, setTab] = useState<Tab>("dashboard");
     const [valMethod, setValMethod] = useState<ValuationMethod | "DEFAULT">("DEFAULT");
-    const [groupBy, setGroupBy] = useState<GroupBy>("crop");
+    const [groupBy, setGroupBy] = useState<GroupBy>("item");
 
     // Date range — default last 90 days
     const [startDate, setStartDate] = useState(() => {
@@ -88,9 +88,9 @@ export default function ReportsPage() {
             : "skip"
     );
 
-    const cropReport = useQuery(
-        api.reports.getCropReport,
-        tab === "crop" && selectedOrganization
+    const itemReport = useQuery(
+        api.reports.getItemReport,
+        tab === "item" && selectedOrganization
             ? { organizationId: selectedOrganization._id, startDate: startTs, endDate: endTs }
             : "skip"
     );
@@ -140,21 +140,21 @@ export default function ReportsPage() {
                 ])
             );
             downloadCSV("resource_usage_report.csv", csv);
-        } else if (tab === "crop" && cropReport) {
+        } else if (tab === "item" && itemReport) {
             const csv = toCSV(
                 ["Name", "Status", "Quantity", "Allocations", "Allocation Rate %", "Resources"],
-                cropReport.crops.map((c) => [
+                itemReport.items.map((c) => [
                     c.name, c.status, String(c.totalQuantity), String(c.allocationCount),
                     String(c.allocationRate), String(c.resourceCount)
                 ])
             );
-            downloadCSV("crop_report.csv", csv);
+            downloadCSV("item_report.csv", csv);
         } else if (tab === "dashboard" && dashboardSummary) {
             const csv = toCSV(
                 ["Metric", "Value"],
                 [
                     ["Total Warehouses", String(dashboardSummary.summary.totalWarehouses)],
-                    ["Total Crops", String(dashboardSummary.summary.totalCrops)],
+                    ["Total Items", String(dashboardSummary.summary.totalItems)],
                     ["Total Allocations", String(dashboardSummary.summary.totalAllocations)],
                     ["Avg Utilization %", String(dashboardSummary.summary.avgUtilization)],
                 ]
@@ -178,8 +178,8 @@ export default function ReportsPage() {
             } else if (tab === "resource" && resourceReport) {
                 pdf.exportResourceReportPDF(resourceReport, orgName, range);
                 exported = true;
-            } else if (tab === "crop" && cropReport) {
-                pdf.exportCropReportPDF(cropReport, orgName, range);
+            } else if (tab === "item" && itemReport) {
+                pdf.exportItemReportPDF(itemReport, orgName, range);
                 exported = true;
             } else if (tab === "dashboard" && dashboardSummary) {
                 pdf.exportDashboardSummaryPDF(dashboardSummary, orgName);
@@ -200,7 +200,7 @@ export default function ReportsPage() {
         { key: "warehouse", label: "Warehouses", icon: Warehouse },
         { key: "allocation", label: "Allocations", icon: GitMerge },
         { key: "resource", label: "Resources", icon: FlaskConical },
-        { key: "crop", label: "Crops", icon: TrendingUp },
+        { key: "item", label: "Items", icon: TrendingUp },
         { key: "valuation", label: "Valuation", icon: FileText },
     ];
 
@@ -212,7 +212,7 @@ export default function ReportsPage() {
         (tab === "warehouse" && !warehouseReport) ||
         (tab === "allocation" && !allocationReport) ||
         (tab === "resource" && !resourceReport) ||
-        (tab === "crop" && !cropReport) ||
+        (tab === "item" && !itemReport) ||
         (tab === "valuation" && !valuationReport);
 
     if (!selectedOrganization) {
@@ -303,7 +303,7 @@ export default function ReportsPage() {
                     {tab === "allocation" && (
                         <div className="flex items-center gap-2">
                             <span className="text-[13px] font-medium" style={{ color: "var(--text-secondary)" }}>Group by:</span>
-                            {(["crop", "warehouse", "date"] as GroupBy[]).map((g) => (
+                            {(["item", "warehouse", "date"] as GroupBy[]).map((g) => (
                                 <button
                                     key={g}
                                     type="button"
@@ -328,7 +328,7 @@ export default function ReportsPage() {
                     {/* Summary Cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <KPI label={`Total ${domain.terms.warehouses}`} value={dashboardSummary.summary.totalWarehouses} icon={<Warehouse size={17} />} />
-                        <KPI label={`Total ${domain.terms.items}`} value={dashboardSummary.summary.totalCrops} icon={<TrendingUp size={17} />} />
+                        <KPI label={`Total ${domain.terms.items}`} value={dashboardSummary.summary.totalItems} icon={<TrendingUp size={17} />} />
                         <KPI label={`Total ${domain.terms.allocations}`} value={dashboardSummary.summary.totalAllocations} icon={<GitMerge size={17} />} />
                         <KPI label="Avg Utilization" value={`${dashboardSummary.summary.avgUtilization.toFixed(1)}%`} icon={<FileBarChart2 size={17} />} />
                         <KPI label="Inventory Valuation" value={`$${totalValuation.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={<TrendingUp size={17} />} />
@@ -597,16 +597,16 @@ export default function ReportsPage() {
             )}
 
             {/* CROP TAB */}
-            {tab === "crop" && cropReport && (
+            {tab === "item" && itemReport && (
                 <>
                     {/* Distribution Pie Chart */}
-                    {cropReport.crops && cropReport.crops.length > 0 && (
+                    {itemReport.items && itemReport.items.length > 0 && (
                         <div className="card p-6">
-                            <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">Crop Distribution</h2>
+                            <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">Item Distribution</h2>
                             <ResponsiveContainer width="100%" height={300}>
                                 <PieChart>
                                     <Pie
-                                        data={cropReport.crops}
+                                        data={itemReport.items}
                                         dataKey="totalQuantity"
                                         nameKey="name"
                                         cx="50%"
@@ -614,7 +614,7 @@ export default function ReportsPage() {
                                         outerRadius={100}
                                         label={({ name, value }: { name?: string; value?: number }) => `${name ?? ''}: ${value ?? 0}`}
                                     >
-                                        {cropReport.crops.map((_, index) => (
+                                        {itemReport.items.map((_, index) => (
                                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                         ))}
                                     </Pie>
@@ -625,7 +625,7 @@ export default function ReportsPage() {
                         </div>
                     )}
 
-                    {/* Crop Table with Performance Metrics */}
+                    {/* Item Table with Performance Metrics */}
                     <div className="card overflow-hidden">
                         <table className="w-full text-sm">
                             <thead>
@@ -639,10 +639,10 @@ export default function ReportsPage() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {!cropReport.crops || cropReport.crops.length === 0 ? (
-                                    <tr><td colSpan={6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No crops found</td></tr>
-                                ) : cropReport.crops.map((c) => (
-                                    <tr key={c.cropId} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
+                                {!itemReport.items || itemReport.items.length === 0 ? (
+                                    <tr><td colSpan={6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No items found</td></tr>
+                                ) : itemReport.items.map((c) => (
+                                    <tr key={c.itemId} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                                         <td className="px-5 py-3 font-medium text-[var(--text-primary)]">{c.name}</td>
                                         <td className="px-5 py-3">
                                             <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${c.status === "PLANTED" ? "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400" :
@@ -738,11 +738,11 @@ export default function ReportsPage() {
             <div className="card p-4">
                 <div className="flex items-center justify-between text-sm flex-wrap gap-2" style={{ color: "var(--text-muted)" }}>
                     <span>
-                        {tab === "dashboard" && dashboardSummary && `Dashboard Summary - ${dashboardSummary.summary.totalWarehouses} warehouses, ${dashboardSummary.summary.totalCrops} crops`}
+                        {tab === "dashboard" && dashboardSummary && `Dashboard Summary - ${dashboardSummary.summary.totalWarehouses} warehouses, ${dashboardSummary.summary.totalItems} items`}
                         {tab === "warehouse" && warehouseReport && `${warehouseReport.warehouses?.length || 0} warehouses`}
                         {tab === "allocation" && allocationReport && `${allocationReport.groups?.length || 0} allocation groups`}
                         {tab === "resource" && resourceReport && `${resourceReport.resources?.length || 0} resources`}
-                        {tab === "crop" && cropReport && `${cropReport.crops?.length || 0} crops`}
+                        {tab === "item" && itemReport && `${itemReport.items?.length || 0} items`}
                         {tab === "valuation" && valuationReport && `${valuationReport.items.length} ${domain.terms.items.toLowerCase()}, ${valuationReport.resources.length} ${domain.terms.resources.toLowerCase()} (${valuationReport.method})`}
                     </span>
                     <span className="text-xs" style={{ color: "var(--text-muted)" }}>

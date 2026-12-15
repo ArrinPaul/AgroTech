@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { expectConvexError, insertCrop, insertResource, insertWarehouse, linkResource, seedWorld } from "./test.setup";
+import { expectConvexError, insertItem, insertResource, insertWarehouse, linkResource, seedWorld } from "./test.setup";
 import type { TestConvex } from "./test.setup";
 
 async function insertAllocation(
@@ -24,14 +24,14 @@ async function populated() {
   const full = await insertWarehouse(t, a.orgId, { name: "Full", totalCapacity: 1000, usedCapacity: 950 });
   await insertWarehouse(t, a.orgId, { name: "Empty", totalCapacity: 1000, usedCapacity: 100 });
   await insertWarehouse(t, a.orgId, { name: "Mid", totalCapacity: 1000, usedCapacity: 500 });
-  const cropId = await insertCrop(t, a.orgId, { quantity: 700, name: "Wheat" });
-  await insertCrop(t, a.orgId, { quantity: 300, name: "Lonely" });
+  const itemId = await insertItem(t, a.orgId, { quantity: 700, name: "Wheat" });
+  await insertItem(t, a.orgId, { quantity: 300, name: "Lonely" });
   const res = await insertResource(t, a.orgId, { stockQuantity: 100, name: "Urea" });
-  await linkResource(t, cropId, res, 1);
+  await linkResource(t, itemId, res, 1);
   const now = Date.now();
   const day = 86400000;
-  await insertAllocation(t, a.orgId, a.userIds.ADMIN, cropId, full, 10, now - 20 * day);
-  await insertAllocation(t, a.orgId, a.userIds.ADMIN, cropId, full, 50, now - 2 * day);
+  await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, full, 10, now - 20 * day);
+  await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, full, 50, now - 2 * day);
   return w;
 }
 
@@ -114,20 +114,20 @@ describe("aiCache.getCachedResourceForecast", () => {
 });
 
 describe("aiCache.getCachedDemandForecast", () => {
-  it("adds summary and crops[]", async () => {
+  it("adds summary and items[]", async () => {
     const { a } = await populated();
     const r = await a.as.ADMIN.query(api.aiCache.getCachedDemandForecast, { organizationId: a.orgId });
-    expect(r.crops).toHaveLength(2);
-    const wheat = r.crops.find((c) => c.name === "Wheat");
+    expect(r.items).toHaveLength(2);
+    const wheat = r.items.find((c) => c.name === "Wheat");
     expect(wheat?.currentQuantity).toBe(700);
     expect(wheat?.growthRate).toBe(400);
     expect(wheat?.trend).toBe("increasing");
     expect(wheat?.projections).toHaveLength(6);
     expect(typeof wheat?.projections[0].projected).toBe("number");
     expect(typeof wheat?.seasonalFactor).toBe("number");
-    const lonely = r.crops.find((c) => c.name === "Lonely");
+    const lonely = r.items.find((c) => c.name === "Lonely");
     expect(lonely).toMatchObject({ trend: "stable", growthRate: 0, seasonalFactor: 1, projections: [], currentQuantity: 300 });
-    expect(r.summary).toEqual({ totalCurrentQuantity: 1000, avgGrowthRate: 200, highDemandCrops: 1 });
+    expect(r.summary).toEqual({ totalCurrentQuantity: 1000, avgGrowthRate: 200, highDemandItems: 1 });
     expect(r.forecasts).toHaveLength(2);
     noBadNumbers(r);
   });
@@ -135,8 +135,8 @@ describe("aiCache.getCachedDemandForecast", () => {
   it("empty org", async () => {
     const { a } = await seedWorld();
     const r = await a.as.ADMIN.query(api.aiCache.getCachedDemandForecast, { organizationId: a.orgId });
-    expect(r.crops).toEqual([]);
-    expect(r.summary).toEqual({ totalCurrentQuantity: 0, avgGrowthRate: 0, highDemandCrops: 0 });
+    expect(r.items).toEqual([]);
+    expect(r.summary).toEqual({ totalCurrentQuantity: 0, avgGrowthRate: 0, highDemandItems: 0 });
     noBadNumbers(r);
   });
 

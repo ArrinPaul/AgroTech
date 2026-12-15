@@ -106,7 +106,7 @@ export const addMemberByEmail = orgMutation({
         .query("warehouses")
         .withIndex("by_organization", (q) => q.eq("organizationId", oldOrgId))
         .first();
-      const hasCrop = await ctx.db
+      const hasItem = await ctx.db
         .query("items")
         .withIndex("by_organization", (q) => q.eq("organizationId", oldOrgId))
         .first();
@@ -114,7 +114,7 @@ export const addMemberByEmail = orgMutation({
         .query("resources")
         .withIndex("by_organization", (q) => q.eq("organizationId", oldOrgId))
         .first();
-      if (members.length > 1 || hasWarehouse || hasCrop || hasResource) {
+      if (members.length > 1 || hasWarehouse || hasItem || hasResource) {
         throw new ConvexError(
           "That person already belongs to an active organization, so they can't be added. Ask them to leave it or use a different account."
         );

@@ -36,7 +36,7 @@ export default function NotFoundPage() {
                 Workspace page not found
               </h1>
               <p className="text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
-                This URL does not match an active warehouse, crop, or reporting view. Jump to one of your primary operations modules below.
+                This URL does not match an active warehouse, item, or reporting view. Jump to one of your primary operations modules below.
               </p>
             </div>
           </div>

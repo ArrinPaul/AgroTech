@@ -34,7 +34,7 @@ interface OrderLineDraft {
 }
 
 export default function SalesOrdersPage() {
-  const { crops, warehouses, isLoading } = useData();
+  const { items, warehouses, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const { canManage } = usePermissions();
@@ -498,7 +498,7 @@ export default function SalesOrdersPage() {
                       className="input text-xs"
                     >
                       <option value="">Select {domain.terms.item.toLowerCase()}...</option>
-                      {crops.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                      {items.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
                     </select>
                     <select
                       aria-label={`Line ${idx + 1} warehouse`}

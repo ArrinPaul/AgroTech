@@ -48,7 +48,7 @@ export interface ResourceForecastEntry {
   daysUntilDepletion: number | null;
 }
 
-export interface DemandCropEntry {
+export interface DemandItemEntry {
   name: string;
   trend: string;
   currentQuantity: number;
@@ -66,8 +66,8 @@ export interface ResourceForecastResult {
 }
 
 export interface DemandForecastResult {
-  summary: { totalCurrentQuantity: number; avgGrowthRate: number; highDemandCrops: number };
-  crops: DemandCropEntry[];
+  summary: { totalCurrentQuantity: number; avgGrowthRate: number; highDemandItems: number };
+  items: DemandItemEntry[];
   forecasts: Record<string, unknown>[];
   generatedAt: number;
   fromCache: boolean;
@@ -492,7 +492,7 @@ export const getCachedDemandForecast = orgQuery({
       return { ...cached.result, fromCache: true };
     }
 
-    const crops = args.itemId
+    const items = args.itemId
       ? await ctx.db.get(args.itemId).then((c) => (c && c.organizationId === args.organizationId ? [c] : []))
       : await ctx.db
           .query("items")
@@ -504,7 +504,7 @@ export const getCachedDemandForecast = orgQuery({
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
 
-    // Known seasonal profiles for staple crops; universal items derive monthly
+    // Known seasonal profiles for staple items; universal items derive monthly
     // seasonality from their own allocation history or use a neutral 1.0 baseline.
     const SEASONAL_MULTIPLIERS: Record<string, Record<number, number>> = {
       Wheat: { 0: 0.3, 1: 0.2, 2: 0.5, 3: 1.2, 4: 1.5, 5: 0.8, 6: 0.4, 7: 0.3, 8: 0.4, 9: 0.8, 10: 1.2, 11: 0.6 },
@@ -529,29 +529,29 @@ export const getCachedDemandForecast = orgQuery({
       return pattern;
     }
 
-    const forecasts = crops.map(crop => {
-      const cropAllocations = allocations
-        .filter(a => a.itemId === crop._id)
+    const forecasts = items.map(item => {
+      const itemAllocations = allocations
+        .filter(a => a.itemId === item._id)
         .sort((a, b) => a.createdAt - b.createdAt);
 
-      if (cropAllocations.length < 2) {
+      if (itemAllocations.length < 2) {
         return {
-          cropId: crop._id,
-          cropName: crop.name,
-          status: crop.status,
-          historicalDataPoints: cropAllocations.length,
+          itemId: item._id,
+          itemName: item.name,
+          status: item.status,
+          historicalDataPoints: itemAllocations.length,
           forecast: null,
           confidence: "insufficient_data",
         };
       }
 
       // Calculate daily rate
-      const totalAllocated = cropAllocations.reduce((sum, a) => sum + a.allocatedQuantity, 0);
-      const daySpan = Math.max(1, (cropAllocations[cropAllocations.length - 1].createdAt - cropAllocations[0].createdAt) / 86400000);
+      const totalAllocated = itemAllocations.reduce((sum, a) => sum + a.allocatedQuantity, 0);
+      const daySpan = Math.max(1, (itemAllocations[itemAllocations.length - 1].createdAt - itemAllocations[0].createdAt) / 86400000);
       const baseDailyRate = totalAllocated / daySpan;
 
       // Apply seasonal multipliers (preset if matched, otherwise data-driven or neutral 1.0)
-      const seasonalPattern = SEASONAL_MULTIPLIERS[crop.name] ?? deriveHistoricalSeasonality(cropAllocations);
+      const seasonalPattern = SEASONAL_MULTIPLIERS[item.name] ?? deriveHistoricalSeasonality(itemAllocations);
       const currentMonth = new Date().getMonth();
 
       const monthlyForecasts = [];
@@ -572,43 +572,43 @@ export const getCachedDemandForecast = orgQuery({
       }
 
       // Trend analysis
-      const midpoint = cropAllocations.length >> 1;
-      const firstHalf = cropAllocations.slice(0, midpoint);
-      const secondHalf = cropAllocations.slice(midpoint);
+      const midpoint = itemAllocations.length >> 1;
+      const firstHalf = itemAllocations.slice(0, midpoint);
+      const secondHalf = itemAllocations.slice(midpoint);
       const firstTotal = firstHalf.reduce((s, a) => s + a.allocatedQuantity, 0);
       const secondTotal = secondHalf.reduce((s, a) => s + a.allocatedQuantity, 0);
       const trend = secondTotal > firstTotal * 1.1 ? "increasing" : secondTotal < firstTotal * 0.9 ? "decreasing" : "stable";
 
       return {
-        cropId: crop._id,
-        cropName: crop.name,
-        status: crop.status,
-        historicalDataPoints: cropAllocations.length,
+        itemId: item._id,
+        itemName: item.name,
+        status: item.status,
+        historicalDataPoints: itemAllocations.length,
         baseDailyRate: Math.round(baseDailyRate * 100) / 100,
         trend,
         forecast: monthlyForecasts,
         totalForecast6M: monthlyForecasts.reduce((s, f) => s + f.projectedDemand, 0),
-        confidence: cropAllocations.length >= 10 ? "high" : cropAllocations.length >= 5 ? "medium" : "low",
+        confidence: itemAllocations.length >= 10 ? "high" : itemAllocations.length >= 5 ? "medium" : "low",
       };
     });
 
-    const cropRows: DemandCropEntry[] = crops.map((crop) => {
-      const cropAllocations = allocations
-        .filter((a) => a.itemId === crop._id)
+    const itemRows: DemandItemEntry[] = items.map((item) => {
+      const itemAllocations = allocations
+        .filter((a) => a.itemId === item._id)
         .sort((a, b) => a.createdAt - b.createdAt);
-      const fc = forecasts.find((f) => f.cropId === crop._id);
-      const base: DemandCropEntry = {
-        name: crop.name,
+      const fc = forecasts.find((f) => f.itemId === item._id);
+      const base: DemandItemEntry = {
+        name: item.name,
         trend: "stable",
-        currentQuantity: crop.quantity,
+        currentQuantity: item.quantity,
         growthRate: 0,
         seasonalFactor: 1,
         projections: [],
       };
-      if (cropAllocations.length < 2 || !fc || !fc.forecast) return base;
-      const mid = cropAllocations.length >> 1;
-      const first = cropAllocations.slice(0, mid).reduce((s, a) => s + a.allocatedQuantity, 0);
-      const second = cropAllocations.slice(mid).reduce((s, a) => s + a.allocatedQuantity, 0);
+      if (itemAllocations.length < 2 || !fc || !fc.forecast) return base;
+      const mid = itemAllocations.length >> 1;
+      const first = itemAllocations.slice(0, mid).reduce((s, a) => s + a.allocatedQuantity, 0);
+      const second = itemAllocations.slice(mid).reduce((s, a) => s + a.allocatedQuantity, 0);
       const growthRate = first > 0 ? Math.round(((second - first) / first) * 1000) / 10 : 0;
       return {
         ...base,
@@ -621,13 +621,13 @@ export const getCachedDemandForecast = orgQuery({
 
     return {
       summary: {
-        totalCurrentQuantity: crops.reduce((s, c) => s + c.quantity, 0),
-        avgGrowthRate: cropRows.length > 0
-          ? Math.round((cropRows.reduce((s, c) => s + c.growthRate, 0) / cropRows.length) * 10) / 10
+        totalCurrentQuantity: items.reduce((s, c) => s + c.quantity, 0),
+        avgGrowthRate: itemRows.length > 0
+          ? Math.round((itemRows.reduce((s, c) => s + c.growthRate, 0) / itemRows.length) * 10) / 10
           : 0,
-        highDemandCrops: cropRows.filter((c) => c.trend === "increasing").length,
+        highDemandItems: itemRows.filter((c) => c.trend === "increasing").length,
       },
-      crops: cropRows,
+      items: itemRows,
       forecasts,
       generatedAt: Date.now(),
       fromCache: false,

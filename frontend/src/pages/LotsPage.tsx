@@ -29,7 +29,7 @@ const LOT_STATUS_META: Record<LotStatus, { label: string; badgeClass: string }> 
 };
 
 export default function LotsPage() {
-  const { crops, warehouses, isLoading } = useData();
+  const { items, warehouses, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const { canManage } = usePermissions();
@@ -89,7 +89,7 @@ export default function LotsPage() {
     return list.filter((lot) => {
       if (statusFilter !== "ALL" && lot.status !== statusFilter) return false;
       if (!q) return true;
-      const itemName = crops.find((c) => c._id === lot.itemId)?.name.toLowerCase() ?? "";
+      const itemName = items.find((c) => c._id === lot.itemId)?.name.toLowerCase() ?? "";
       const serialMatch = lot.serialNumbers?.some((s) => s.toLowerCase().includes(q));
       return (
         lot.lotNumber.toLowerCase().includes(q) ||
@@ -97,7 +97,7 @@ export default function LotsPage() {
         Boolean(serialMatch)
       );
     });
-  }, [lots, crops, searchQuery, statusFilter]);
+  }, [lots, items, searchQuery, statusFilter]);
 
   const counts = useMemo(() => {
     const list = lots ?? [];
@@ -369,7 +369,7 @@ export default function LotsPage() {
             </thead>
             <tbody className="divide-y divide-[var(--border)] text-sm">
               {filteredLots.map((lot) => {
-                const item = crops.find((c) => c._id === lot.itemId);
+                const item = items.find((c) => c._id === lot.itemId);
                 const wh = lot.warehouseId ? warehouses.find((w) => w._id === lot.warehouseId) : undefined;
                 const bin = lot.binId ? bins?.find((b) => b._id === lot.binId) : undefined;
                 const meta = LOT_STATUS_META[lot.status];
@@ -453,7 +453,7 @@ export default function LotsPage() {
               className="input"
             >
               <option value="">Select {domain.terms.item.toLowerCase()}...</option>
-              {crops.map((c) => (
+              {items.map((c) => (
                 <option key={c._id} value={c._id}>{c.name}</option>
               ))}
             </select>

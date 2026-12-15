@@ -334,7 +334,6 @@ export const listTransfers = orgQuery({
         return {
           ...t,
           itemName: name,
-          cropName: name,
           fromWarehouseName: fromWh?.name ?? "Unknown Warehouse",
           toWarehouseName: toWh?.name ?? "Unknown Warehouse",
           createdByName: creator?.name ?? creator?.email ?? "Unknown",

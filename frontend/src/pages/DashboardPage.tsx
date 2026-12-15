@@ -66,7 +66,7 @@ function parseScopeKey(key: EditScopeKey): { scope: "org" | "role" | "user"; sco
 }
 
 export default function DashboardPage() {
-  const { warehouses, crops, resources, allocations, suggestions, isLoading } = useData();
+  const { warehouses, items, resources, allocations, suggestions, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const navigate = useNavigate();
@@ -148,7 +148,7 @@ export default function DashboardPage() {
     currentOrgId && hasReportWidget ? { organizationId: currentOrgId } : "skip"
   );
 
-  const isEmpty = !isLoading && warehouses.length === 0 && crops.length === 0 && resources.length === 0;
+  const isEmpty = !isLoading && warehouses.length === 0 && items.length === 0 && resources.length === 0;
 
   async function handleLoadSample() {
     setSeeding(true);
@@ -260,8 +260,8 @@ export default function DashboardPage() {
     pct: w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0,
   }));
 
-  const cropStatusData = Object.entries(
-    crops.reduce<Record<string, number>>((acc, c) => {
+  const itemStatusData = Object.entries(
+    items.reduce<Record<string, number>>((acc, c) => {
       acc[c.status] = (acc[c.status] ?? 0) + 1;
       return acc;
     }, {})
@@ -314,8 +314,8 @@ export default function DashboardPage() {
             />
             <KPI
               label={`Total ${domain.terms.items}`}
-              value={crops.length}
-              meta={`${crops.filter((c) => c.status === "STORED").length} stored`}
+              value={items.length}
+              meta={`${items.filter((c) => c.status === "STORED").length} stored`}
               icon={<Sprout size={18} />}
             />
             <KPI
@@ -374,7 +374,7 @@ export default function DashboardPage() {
             <CardHeader title={`${domain.terms.item} Status Distribution`} description="Count of batches by lifecycle stage" />
             <CardBody>
               <Suspense fallback={<ChartFallback />}>
-                <LazyItemPieChart data={cropStatusData} />
+                <LazyItemPieChart data={itemStatusData} />
               </Suspense>
             </CardBody>
           </Card>
@@ -596,7 +596,7 @@ export default function DashboardPage() {
                     <EmptyState
                       icon={<GitMerge size={20} />}
                       title="No allocations yet"
-                      description="Allocate a crop batch to a warehouse to track storage usage."
+                      description="Allocate a item batch to a warehouse to track storage usage."
                       action={
                         <Button variant="secondary" size="sm" onClick={() => navigate("/allocations")}>
                           Create allocation
@@ -615,7 +615,7 @@ export default function DashboardPage() {
                         >
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-[var(--text-primary)] truncate">
-                              {al.cropName ?? "Unknown crop"} → {al.warehouseName ?? "Unknown warehouse"}
+                              {al.itemName ?? "Unknown item"} → {al.warehouseName ?? "Unknown warehouse"}
                             </p>
                             <p className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
                               {formatDate(al.createdAt)}
@@ -787,7 +787,7 @@ export default function DashboardPage() {
             <p className="text-xs text-[var(--text-secondary)] mt-1">
               {canManage
                 ? "Create your first warehouse or load sample data to explore allocations, reports, and alerts."
-                : "Ask an Admin or Manager to add warehouses, crops, and resources."}
+                : "Ask an Admin or Manager to add warehouses, items, and resources."}
             </p>
           </div>
           {canManage && (

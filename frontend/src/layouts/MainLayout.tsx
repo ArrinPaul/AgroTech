@@ -71,7 +71,7 @@ export default function MainLayout() {
   useGlobalKeyboardShortcuts({
     navigate_dashboard: () => navigate("/"),
     navigate_warehouses: () => navigate("/warehouses"),
-    navigate_crops: () => navigate("/items"),
+    navigate_items: () => navigate("/items"),
     navigate_resources: () => navigate("/resources"),
     navigate_allocations: () => navigate("/allocations"),
     navigate_ai_insights: () => navigate("/ai-insights"),
@@ -128,7 +128,7 @@ export default function MainLayout() {
   const PAGE_TITLES: Record<string, string> = {
     "": "Dashboard",
     warehouses: domain.terms.warehouses,
-    crops: domain.terms.items,
+    items: domain.terms.items,
     resources: domain.terms.resources,
     allocations: domain.terms.allocations,
     lots: "Lots & Serials",

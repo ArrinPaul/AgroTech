@@ -8,7 +8,7 @@ import { PageHeader } from "../components/ui";
 export default function AllocationDetailPage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { allocations, warehouses, crops, cropResources, resources, isLoading } = useData();
+    const { allocations, warehouses, items, itemResources, resources, isLoading } = useData();
     const { selectedOrganization } = useOrganization();
     const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
 
@@ -33,9 +33,9 @@ export default function AllocationDetailPage() {
     }
 
     const warehouse = warehouses.find((w) => w._id === allocation.warehouseId);
-    const crop = crops.find((c) => c._id === allocation.cropId);
-    const linkedResources = cropResources
-        .filter((cr) => cr.cropId === allocation.cropId)
+    const item = items.find((c) => c._id === allocation.itemId);
+    const linkedResources = itemResources
+        .filter((cr) => cr.itemId === allocation.itemId)
         .map((cr) => {
             const res = resources.find((r) => r._id === cr.resourceId);
             return { ...cr, resource: res, consumed: cr.requiredQuantity * allocation.allocatedQuantity };
@@ -49,7 +49,7 @@ export default function AllocationDetailPage() {
         <div className="space-y-5 animate-fade-in">
             <PageHeader
                 title={`${domain.terms.allocation} Detail`}
-                description={`${allocation.cropName ?? `Unknown ${domain.terms.item.toLowerCase()}`} → ${allocation.warehouseName ?? `Unknown ${domain.terms.warehouse.toLowerCase()}`}`}
+                description={`${allocation.itemName ?? `Unknown ${domain.terms.item.toLowerCase()}`} → ${allocation.warehouseName ?? `Unknown ${domain.terms.warehouse.toLowerCase()}`}`}
                 backTo={{ label: `Back to ${domain.terms.allocations.toLowerCase()}`, to: "/allocations" }}
             />
 
@@ -62,13 +62,13 @@ export default function AllocationDetailPage() {
                     </h2>
                     <dl className="grid grid-cols-[140px_1fr] gap-y-3 text-sm">
                         <dt style={{ color: "var(--text-muted)" }}>Name</dt>
-                        <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{allocation.cropName ?? "Unknown crop"}</dd>
-                        {crop && (
+                        <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{allocation.itemName ?? "Unknown item"}</dd>
+                        {item && (
                             <>
                                 <dt style={{ color: "var(--text-muted)" }}>Status</dt>
-                                <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{crop.status}</dd>
+                                <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{item.status}</dd>
                                 <dt style={{ color: "var(--text-muted)" }}>Total Quantity</dt>
-                                <dd className="font-mono font-medium tabular-nums" style={{ color: "var(--text-primary)" }}>{(crop.quantity ?? 0).toLocaleString()} units</dd>
+                                <dd className="font-mono font-medium tabular-nums" style={{ color: "var(--text-primary)" }}>{(item.quantity ?? 0).toLocaleString()} units</dd>
                             </>
                         )}
                     </dl>

@@ -64,7 +64,7 @@ export const getResourceUsageHistory = orgQuery({
           timestamp: allocation.createdAt,
           quantityUsed: req !== undefined ? req * allocation.allocatedQuantity : 0,
           allocationId: allocation._id,
-          cropName: target?.name || "Unknown",
+          itemName: target?.name || "Unknown",
         };
       })
     );
@@ -268,11 +268,11 @@ export const predictAllResourceDepletions = orgQuery({
 export const getSeasonalForecast = orgQuery({
   args: {
     organizationId: v.id("organizations"),
-    cropId: v.optional(v.id("items")),
+    itemId: v.optional(v.id("items")),
   },
   handler: async (ctx, args) => {
-    const crops = args.cropId 
-      ? [await ctx.db.get(args.cropId)].filter(c => c !== null && c.organizationId === args.organizationId)
+    const items = args.itemId 
+      ? [await ctx.db.get(args.itemId)].filter(c => c !== null && c.organizationId === args.organizationId)
       : await ctx.db
           .query("items")
           .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -280,7 +280,7 @@ export const getSeasonalForecast = orgQuery({
     
     const currentMonth = new Date().getMonth(); // 0-11
     
-    // Define seasonal patterns (example for different crops)
+    // Define seasonal patterns (example for different items)
     const seasonalPatterns: Record<string, number[]> = {
       // Multipliers for each month (Jan-Dec)
       "Wheat": [0.5, 0.7, 1.2, 1.5, 1.3, 0.8, 0.4, 0.3, 0.5, 0.9, 1.1, 0.8],
@@ -291,13 +291,13 @@ export const getSeasonalForecast = orgQuery({
     };
     
     const forecasts = await Promise.all(
-      crops.map(async (crop) => {
-        if (!crop) return null;
+      items.map(async (item) => {
+        if (!item) return null;
         
         // Get historical allocations
         const allocations = await ctx.db
           .query("allocations")
-          .withIndex("by_item", (q) => q.eq("itemId", crop._id as never))
+          .withIndex("by_item", (q) => q.eq("itemId", item._id as never))
           .collect();
         
         // Calculate baseline (last 90 days average)
@@ -307,7 +307,7 @@ export const getSeasonalForecast = orgQuery({
         const avgDailyBaseline = totalRecent / 90;
         
         // Apply seasonal pattern
-        const pattern = seasonalPatterns[crop.name] || seasonalPatterns["default"];
+        const pattern = seasonalPatterns[item.name] || seasonalPatterns["default"];
         const currentSeasonalMultiplier = pattern[currentMonth];
         
         // Forecast for next 3 months
@@ -327,9 +327,9 @@ export const getSeasonalForecast = orgQuery({
         }
         
         return {
-          cropId: crop._id,
-          cropName: crop.name,
-          currentStock: crop.quantity,
+          itemId: item._id,
+          itemName: item.name,
+          currentStock: item.quantity,
           avgDailyDemand: Math.round(avgDailyBaseline * 100) / 100,
           currentSeasonalMultiplier,
           forecasts,

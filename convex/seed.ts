@@ -211,12 +211,12 @@ async function seedOrganization(ctx: MutationCtx, organizationId: Id<"organizati
   await logAudit(ctx, {
     action: "SEED_DATA", entityType: "system", entityId: organizationId,
     performedBy: user._id, organizationId,
-    details: { warehouses: 4, crops: 6, resources: 5, allocations: plan.length },
+    details: { warehouses: 4, items: 6, resources: 5, allocations: plan.length },
   });
 
   return {
     success: true,
-    message: `Added 4 warehouses, 6 crops, 5 resources and ${plan.length} allocations.`,
+    message: `Added 4 warehouses, 6 items, 5 resources and ${plan.length} allocations.`,
     organizationId,
   };
 }

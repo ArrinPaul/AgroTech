@@ -1,7 +1,7 @@
-import type { CropStatus, CustomDomainConfig, IndustryProfile, ResourceType } from "../types";
+import type { ItemStatus, CustomDomainConfig, IndustryProfile, ResourceType } from "../types";
 
 export interface StatusOption {
-  value: CropStatus;
+  value: ItemStatus;
   label: string;
   tone: "accent" | "info" | "warning" | "success" | "danger";
 }
@@ -202,7 +202,7 @@ export function getDomainConfig(industry?: IndustryProfile, custom?: CustomDomai
   };
 }
 
-const ALL_STATUS_LABELS: Record<CropStatus, StatusOption> = {
+const ALL_STATUS_LABELS: Record<ItemStatus, StatusOption> = {
   PLANTED: { value: "PLANTED", label: "Planted", tone: "accent" },
   GROWING: { value: "GROWING", label: "Growing", tone: "info" },
   HARVESTED: { value: "HARVESTED", label: "Harvested", tone: "warning" },
@@ -214,7 +214,7 @@ const ALL_STATUS_LABELS: Record<CropStatus, StatusOption> = {
   QA_HOLD: { value: "QA_HOLD", label: "QA Hold", tone: "danger" },
 };
 
-export function getStatusMeta(status: CropStatus, industry?: IndustryProfile): StatusOption {
+export function getStatusMeta(status: ItemStatus, industry?: IndustryProfile): StatusOption {
   const cfg = getDomainConfig(industry);
   return cfg.statuses.find((s) => s.value === status) ?? ALL_STATUS_LABELS[status] ?? { value: status, label: status, tone: "info" };
 }

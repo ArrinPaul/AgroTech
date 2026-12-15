@@ -25,7 +25,7 @@ const WO_STATUS_META: Record<WorkOrderStatus, { label: string; badgeClass: strin
 };
 
 export default function WorkOrdersPage() {
-  const { crops, warehouses, isLoading } = useData();
+  const { items, warehouses, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const { canManage } = usePermissions();
@@ -193,7 +193,7 @@ export default function WorkOrdersPage() {
             className="input text-xs w-64"
           >
             <option value="">Select {domain.terms.item.toLowerCase()} to inspect BOM...</option>
-            {crops.map((c) => (
+            {items.map((c) => (
               <option key={c._id} value={c._id}>{c.name}</option>
             ))}
           </select>
@@ -418,7 +418,7 @@ export default function WorkOrdersPage() {
               className="input"
             >
               <option value="">Select {domain.terms.item.toLowerCase()}...</option>
-              {crops.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+              {items.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
             </select>
           </div>
 

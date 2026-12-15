@@ -225,7 +225,7 @@ export const adjustStock = orgMutation({
   },
 });
 
-// Delete resource (Admin / Manager). Blocked while linked to crops.
+// Delete resource (Admin / Manager). Blocked while linked to items.
 export const deleteResource = orgMutation({
   args: { id: v.id("resources") },
   roles: MANAGE_ROLES,

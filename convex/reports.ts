@@ -84,7 +84,8 @@ export const getWarehouseReport = orgQuery({
 export const getAllocationReport = orgQuery({
   args: {
     organizationId: v.id("organizations"),
-    groupBy: v.optional(v.union(v.literal("crop"), v.literal("warehouse"), v.literal("date"))),
+    // "crop" is the pre-rename name of "item"; still accepted so old clients keep working.
+    groupBy: v.optional(v.union(v.literal("item"), v.literal("crop"), v.literal("warehouse"), v.literal("date"))),
     startDate: v.optional(v.number()),
     endDate: v.optional(v.number()),
   },
@@ -112,7 +113,7 @@ export const getAllocationReport = orgQuery({
         
         return {
           allocationId: allocation._id,
-          cropName: target?.name || "Unknown",
+          itemName: target?.name || "Unknown",
           warehouseName: warehouse?.name || "Unknown",
           quantity: allocation.allocatedQuantity,
           createdBy: user?.name || "Unknown",
@@ -121,14 +122,14 @@ export const getAllocationReport = orgQuery({
       })
     );
     
-    // Group by crop
-    const byCrop: Record<string, { cropName: string; totalQuantity: number; allocationCount: number }> = {};
+    // Group by item
+    const byItem: Record<string, { itemName: string; totalQuantity: number; allocationCount: number }> = {};
     for (const allocation of enrichedAllocations) {
-      if (!byCrop[allocation.cropName]) {
-        byCrop[allocation.cropName] = { cropName: allocation.cropName, totalQuantity: 0, allocationCount: 0 };
+      if (!byItem[allocation.itemName]) {
+        byItem[allocation.itemName] = { itemName: allocation.itemName, totalQuantity: 0, allocationCount: 0 };
       }
-      byCrop[allocation.cropName].totalQuantity += allocation.quantity;
-      byCrop[allocation.cropName].allocationCount += 1;
+      byItem[allocation.itemName].totalQuantity += allocation.quantity;
+      byItem[allocation.itemName].allocationCount += 1;
     }
     
     // Group by warehouse
@@ -158,12 +159,12 @@ export const getAllocationReport = orgQuery({
       averageQuantity: allocations.length > 0 
         ? Math.round(allocations.reduce((sum, a) => sum + a.allocatedQuantity, 0) / allocations.length) 
         : 0,
-      uniqueCrops: Object.keys(byCrop).length,
+      uniqueItems: Object.keys(byItem).length,
       uniqueWarehouses: Object.keys(byWarehouse).length,
     };
     
     // Rows for the selected grouping (what the Reports page charts and exports)
-    const groupBy = args.groupBy ?? "crop";
+    const groupBy = args.groupBy === "crop" ? "item" : (args.groupBy ?? "item");
     const groups =
       groupBy === "warehouse"
         ? Object.values(byWarehouse).map((g) => ({ groupKey: g.warehouseName, count: g.allocationCount, totalQuantity: g.totalQuantity }))
@@ -171,14 +172,14 @@ export const getAllocationReport = orgQuery({
           ? Object.values(byDate)
               .sort((a, b) => a.date.localeCompare(b.date))
               .map((g) => ({ groupKey: g.date, count: g.count, totalQuantity: g.totalQuantity }))
-          : Object.values(byCrop).map((g) => ({ groupKey: g.cropName, count: g.allocationCount, totalQuantity: g.totalQuantity }));
+          : Object.values(byItem).map((g) => ({ groupKey: g.itemName, count: g.allocationCount, totalQuantity: g.totalQuantity }));
 
     return {
       summary,
       groupBy,
       groups: groups.map((g) => ({ ...g, avgQuantity: g.count > 0 ? g.totalQuantity / g.count : 0 })),
       allocations: enrichedAllocations,
-      byCrop: Object.values(byCrop),
+      byItem: Object.values(byItem),
       byWarehouse: Object.values(byWarehouse),
       byDate: Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date)),
       dateRange: {
@@ -220,7 +221,7 @@ export const getResourceUsageReport = orgQuery({
       .query("items")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
-    const cropNames = new Map<string, string>(
+    const itemNames = new Map<string, string>(
       orgItems.map((i): [string, string] => [i._id, i.name])
     );
 
@@ -237,7 +238,7 @@ export const getResourceUsageReport = orgQuery({
         
         // Calculate consumption from allocations
         let totalConsumed = 0;
-        const consumptionByCrop: Record<string, { cropName: string; consumed: number; allocations: number }> = {};
+        const consumptionByItem: Record<string, { itemName: string; consumed: number; allocations: number }> = {};
         
         for (const allocation of allocations) {
           const targetId = allocation.itemId;
@@ -246,12 +247,12 @@ export const getResourceUsageReport = orgQuery({
             const consumed = requiredQuantity * allocation.allocatedQuantity;
             totalConsumed += consumed;
             
-            const cropName = cropNames.get(targetId) ?? "Unknown";
-            if (!consumptionByCrop[cropName]) {
-              consumptionByCrop[cropName] = { cropName, consumed: 0, allocations: 0 };
+            const itemName = itemNames.get(targetId) ?? "Unknown";
+            if (!consumptionByItem[itemName]) {
+              consumptionByItem[itemName] = { itemName, consumed: 0, allocations: 0 };
             }
-            consumptionByCrop[cropName].consumed += consumed;
-            consumptionByCrop[cropName].allocations += 1;
+            consumptionByItem[itemName].consumed += consumed;
+            consumptionByItem[itemName].allocations += 1;
           }
         }
         
@@ -285,7 +286,7 @@ export const getResourceUsageReport = orgQuery({
               : resource.stockQuantity === 0 
                 ? "depleted" 
                 : "healthy",
-          consumptionByCrop: Object.values(consumptionByCrop),
+          consumptionByItem: Object.values(consumptionByItem),
         };
       })
     );
@@ -316,15 +317,15 @@ export const getResourceUsageReport = orgQuery({
   },
 });
 
-// Crop performance report
-export const getCropReport = orgQuery({
+// Item performance report
+export const getItemReport = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     startDate: v.optional(v.number()),
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const crops = await ctx.db
+    const items = await ctx.db
       .query("items")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
@@ -341,17 +342,17 @@ export const getCropReport = orgQuery({
       return true;
     });
     
-    const cropPerformance = await Promise.all(
-      crops.map(async (crop) => {
-        const cropAllocations = allocations.filter((a) => a.itemId === crop._id);
-        const totalAllocated = cropAllocations.reduce((sum, a) => sum + a.allocatedQuantity, 0);
-        const allocationCount = cropAllocations.length;
+    const itemPerformance = await Promise.all(
+      items.map(async (item) => {
+        const itemAllocations = allocations.filter((a) => a.itemId === item._id);
+        const totalAllocated = itemAllocations.reduce((sum, a) => sum + a.allocatedQuantity, 0);
+        const allocationCount = itemAllocations.length;
         const averageAllocation = allocationCount > 0 ? Math.round(totalAllocated / allocationCount) : 0;
         
         // Get resource requirements
         const resourceLinks = await ctx.db
           .query("itemResources")
-          .withIndex("by_item", (q) => q.eq("itemId", crop._id))
+          .withIndex("by_item", (q) => q.eq("itemId", item._id))
           .collect();
         
         const resourceRequirements = await Promise.all(
@@ -366,16 +367,16 @@ export const getCropReport = orgQuery({
         );
         
         return {
-          cropId: crop._id,
-          cropName: crop.name,
-          name: crop.name,
-          status: crop.status,
-          totalQuantity: crop.quantity,
+          itemId: item._id,
+          itemName: item.name,
+          name: item.name,
+          status: item.status,
+          totalQuantity: item.quantity,
           totalAllocated,
-          remainingQuantity: crop.quantity - totalAllocated,
+          remainingQuantity: item.quantity - totalAllocated,
           allocationCount,
           averageAllocation,
-          allocationRate: crop.quantity > 0 ? Math.round((totalAllocated / crop.quantity) * 100) : 0,
+          allocationRate: item.quantity > 0 ? Math.round((totalAllocated / item.quantity) * 100) : 0,
           resourceRequirements,
           resourceCount: resourceRequirements.length,
         };
@@ -389,24 +390,24 @@ export const getCropReport = orgQuery({
       HARVESTED: 0,
       STORED: 0,
     };
-    crops.forEach(crop => {
-      byStatus[crop.status] = (byStatus[crop.status] || 0) + 1;
+    items.forEach(item => {
+      byStatus[item.status] = (byStatus[item.status] || 0) + 1;
     });
     
     const summary = {
-      totalCrops: crops.length,
-      totalQuantity: crops.reduce((sum, c) => sum + c.quantity, 0),
-      totalAllocated: cropPerformance.reduce((sum, c) => sum + c.totalAllocated, 0),
-      allocatedCrops: cropPerformance.filter((c) => c.allocationCount > 0).length,
-      avgAllocationRate: cropPerformance.length > 0
-        ? Math.round(cropPerformance.reduce((sum, c) => sum + c.allocationRate, 0) / cropPerformance.length)
+      totalItems: items.length,
+      totalQuantity: items.reduce((sum, c) => sum + c.quantity, 0),
+      totalAllocated: itemPerformance.reduce((sum, c) => sum + c.totalAllocated, 0),
+      allocatedItems: itemPerformance.filter((c) => c.allocationCount > 0).length,
+      avgAllocationRate: itemPerformance.length > 0
+        ? Math.round(itemPerformance.reduce((sum, c) => sum + c.allocationRate, 0) / itemPerformance.length)
         : 0,
       byStatus,
     };
     
     return {
       summary,
-      crops: cropPerformance,
+      items: itemPerformance,
       dateRange: {
         startDate: args.startDate,
         endDate: args.endDate,
@@ -420,7 +421,7 @@ export const getCropReport = orgQuery({
 export const getDashboardSummary = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const [warehouses, crops, resources, allocations, auditLogs] = await Promise.all([
+    const [warehouses, items, resources, allocations, auditLogs] = await Promise.all([
       ctx.db
         .query("warehouses")
         .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -462,12 +463,12 @@ export const getDashboardSummary = orgQuery({
       allocationTrend[date] = (allocationTrend[date] || 0) + 1;
     });
     
-    // Crop status distribution
-    const cropStatusDistribution = {
-      PLANTED: crops.filter(c => c.status === "PLANTED").length,
-      GROWING: crops.filter(c => c.status === "GROWING").length,
-      HARVESTED: crops.filter(c => c.status === "HARVESTED").length,
-      STORED: crops.filter(c => c.status === "STORED").length,
+    // Item status distribution
+    const itemStatusDistribution = {
+      PLANTED: items.filter(c => c.status === "PLANTED").length,
+      GROWING: items.filter(c => c.status === "GROWING").length,
+      HARVESTED: items.filter(c => c.status === "HARVESTED").length,
+      STORED: items.filter(c => c.status === "STORED").length,
     };
 
     const avgUtilization = warehouses.length > 0
@@ -483,7 +484,7 @@ export const getDashboardSummary = orgQuery({
     return {
       summary: {
         totalWarehouses: warehouses.length,
-        totalCrops: crops.length,
+        totalItems: items.length,
         totalAllocations: allocations.length,
         totalResources: resources.length,
         avgUtilization: Math.round(avgUtilization * 10) / 10,
@@ -493,7 +494,7 @@ export const getDashboardSummary = orgQuery({
       allocationTrend: Object.entries(allocationTrend)
         .map(([date, count]) => ({ date, count }))
         .sort((a, b) => a.date.localeCompare(b.date)),
-      cropStatusDistribution,
+      itemStatusDistribution,
       recentActivity: auditLogs,
       generatedAt: Date.now(),
     };

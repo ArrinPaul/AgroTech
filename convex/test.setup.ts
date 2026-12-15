@@ -107,7 +107,6 @@ export async function insertItem(
   );
 }
 
-export const insertCrop = insertItem;
 
 export async function insertResource(
   t: TestConvex,

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { insertCrop, insertResource, insertWarehouse, linkResource, seedWorld } from "./test.setup";
+import { insertItem, insertResource, insertWarehouse, linkResource, seedWorld } from "./test.setup";
 
 async function world() {
   const w = await seedWorld();
   const warehouseId = await insertWarehouse(w.t, w.a.orgId, { totalCapacity: 1000 });
-  const cropId = await insertCrop(w.t, w.a.orgId, { quantity: 500 });
+  const itemId = await insertItem(w.t, w.a.orgId, { quantity: 500 });
   const resourceId = await insertResource(w.t, w.a.orgId, { stockQuantity: 1000 });
-  await linkResource(w.t, cropId, resourceId, 1);
-  await w.a.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, { itemId: cropId, warehouseId, quantity: 100, organizationId: w.a.orgId });
+  await linkResource(w.t, itemId, resourceId, 1);
+  await w.a.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, { itemId, warehouseId, quantity: 100, organizationId: w.a.orgId });
   return w;
 }
 
@@ -44,18 +44,18 @@ describe("report shapes used by the frontend", () => {
     expectKeys(r.resources[0], ["resourceId", "name", "type", "currentStock", "totalUsed", "avgDailyUsage", "daysUntilDepletion"]);
   });
 
-  it("getCropReport", async () => {
+  it("getItemReport", async () => {
     const w = await world();
-    const r = await w.a.as.OPERATOR.query(api.reports.getCropReport, { organizationId: w.a.orgId });
-    expectKeys(r.summary, ["totalCrops", "totalQuantity", "allocatedCrops", "avgAllocationRate"]);
-    expect(r.crops).toHaveLength(1);
-    expectKeys(r.crops[0], ["cropId", "name", "status", "totalQuantity", "allocationCount", "allocationRate", "resourceCount"]);
+    const r = await w.a.as.OPERATOR.query(api.reports.getItemReport, { organizationId: w.a.orgId });
+    expectKeys(r.summary, ["totalItems", "totalQuantity", "allocatedItems", "avgAllocationRate"]);
+    expect(r.items).toHaveLength(1);
+    expectKeys(r.items[0], ["itemId", "name", "status", "totalQuantity", "allocationCount", "allocationRate", "resourceCount"]);
   });
 
   it("getDashboardSummary", async () => {
     const w = await world();
     const r = await w.a.as.OPERATOR.query(api.reports.getDashboardSummary, { organizationId: w.a.orgId });
-    expectKeys(r.summary, ["totalWarehouses", "totalCrops", "totalAllocations", "totalResources", "avgUtilization"]);
+    expectKeys(r.summary, ["totalWarehouses", "totalItems", "totalAllocations", "totalResources", "avgUtilization"]);
     expect(typeof r.summary.avgUtilization).toBe("number");
   });
 

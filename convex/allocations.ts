@@ -181,7 +181,6 @@ export const allocateItemToWarehouse = orgMutation({
       details: {
         itemId: args.itemId,
         item: targetName,
-        crop: targetName,
         warehouseId: args.warehouseId,
         warehouse: warehouse.name,
         quantity: args.quantity,
@@ -215,7 +214,7 @@ export const deallocate = orgMutation({
     }
 
     // Restore exactly what this allocation consumed. Allocations created before
-    // usage history existed fall back to the crop's current requirements.
+    // usage history existed fall back to the item's current requirements.
     const usage = await ctx.db
       .query("resourceUsageHistory")
       .withIndex("by_allocation", (q) => q.eq("allocationId", args.id))
@@ -279,7 +278,6 @@ export const deallocate = orgMutation({
       details: {
         itemId: allocation.itemId,
         item: target?.name,
-        crop: target?.name,
         warehouseId: allocation.warehouseId,
         warehouse: warehouse?.name,
         quantity: allocation.allocatedQuantity,
@@ -313,7 +311,6 @@ export const listAllocations = orgQuery({
         return {
           ...allocation,
           itemName: name,
-          cropName: name,
           warehouseName: warehouse?.name || "Unknown",
           createdByName: user?.name || "Unknown",
         };
@@ -337,7 +334,7 @@ export const getAllocationsForWarehouse = orgQuery({
         const target = await resolveItem(ctx, allocation.itemId);
         const user = await getUser(ctx, allocation.createdBy);
         const name = target?.name || "Unknown";
-        return { ...allocation, itemName: name, cropName: name, createdByName: user?.name || "Unknown" };
+        return { ...allocation, itemName: name, createdByName: user?.name || "Unknown" };
       })
     );
   },
@@ -377,7 +374,7 @@ export const getAllocation = orgQuery({
       getWarehouse(ctx, allocation.warehouseId),
       getUser(ctx, allocation.createdBy),
     ]);
-    return { ...allocation, item: target, crop: target, warehouse, createdByUser: user };
+    return { ...allocation, item: target, warehouse, createdByUser: user };
   },
 });
 

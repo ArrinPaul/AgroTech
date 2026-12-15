@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { insertCrop, insertWarehouse, seedWorld } from "./test.setup";
+import { insertItem, insertWarehouse, seedWorld } from "./test.setup";
 
 describe("batch/expiry tracking and custom reorder thresholds", () => {
   it("stores batchNumber and expiresAt on allocations", async () => {
     const { t, a } = await seedWorld();
     const whId = await insertWarehouse(t, a.orgId, { name: "Cold Room", totalCapacity: 500 });
-    const cropId = await insertCrop(t, a.orgId, { name: "Vaccine Batch", quantity: 200 });
+    const itemId = await insertItem(t, a.orgId, { name: "Vaccine Batch", quantity: 200 });
     const expiresAt = Date.now() + 30 * 86400000;
 
     const allocId = await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
-      itemId: cropId,
+      itemId,
       warehouseId: whId,
       quantity: 50,
       batchNumber: "LOT-2026-09",

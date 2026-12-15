@@ -11,8 +11,8 @@ import { useCallback, useMemo } from "react";
 import { useData as useConvexData } from "./ConvexDataContext";
 import { getFriendlyErrorMessage } from "../utils/errors";
 import type {
-  Warehouse, Crop, Resource, CropResource,
-  Allocation, AuditLog, Suggestion, CropStatus, ResourceType, CustomFieldValue,
+  Warehouse, Item, Resource, ItemResource,
+  Allocation, AuditLog, Suggestion, ItemStatus, ResourceType, CustomFieldValue,
 } from "../types";
 
 // Re-export the warehouse recommendation type
@@ -23,9 +23,9 @@ export function useData() {
 
   // Null-safe data arrays
   const warehouses: Warehouse[] = useMemo(() => ctx.warehouses ?? [], [ctx.warehouses]);
-  const crops: Crop[] = useMemo(() => ctx.crops ?? [], [ctx.crops]);
+  const items: Item[] = useMemo(() => ctx.items ?? [], [ctx.items]);
   const resources: Resource[] = useMemo(() => ctx.resources ?? [], [ctx.resources]);
-  const cropResources: CropResource[] = ctx.cropResources ?? [];
+  const itemResources: ItemResource[] = ctx.itemResources ?? [];
   const allocations: Allocation[] = ctx.allocations ?? [];
   const auditLogs: AuditLog[] = ctx.auditLogs ?? [];
   const suggestions: Suggestion[] = ctx.suggestions ?? [];
@@ -42,12 +42,12 @@ export function useData() {
   }, []);
 
   const deleteWarehouse = useCallback((id: string) => run(() => ctx.deleteWarehouse(id as never)), [ctx, run]);
-  const deleteCrop = useCallback((id: string) => run(() => ctx.deleteCrop(id as never)), [ctx, run]);
+  const deleteItem = useCallback((id: string) => run(() => ctx.deleteItem(id as never)), [ctx, run]);
   const deleteResource = useCallback((id: string) => run(() => ctx.deleteResource(id as never)), [ctx, run]);
   const adjustStock = useCallback((id: string, delta: number) => run(() => ctx.adjustStock(id as never, delta)), [ctx, run]);
   const allocate = useCallback(
-    (cropId: string, warehouseId: string, quantity: number, opts?: { batchNumber?: string; expiresAt?: number; binId?: string }) =>
-      run(() => ctx.allocate(cropId as never, warehouseId as never, quantity, opts as never)),
+    (itemId: string, warehouseId: string, quantity: number, opts?: { batchNumber?: string; expiresAt?: number; binId?: string }) =>
+      run(() => ctx.allocate(itemId as never, warehouseId as never, quantity, opts as never)),
     [ctx, run]
   );
   const deallocate = useCallback((id: string) => run(() => ctx.deallocate(id as never)), [ctx, run]);
@@ -61,10 +61,10 @@ export function useData() {
       run(() => ctx.updateWarehouse(id as never, data)),
     [ctx, run]
   );
-  const createCrop = useCallback((data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: string; parentItemId?: string; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: string; purchaseUnitId?: string; salesUnitId?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => run(() => ctx.createCrop(data as never)), [ctx, run]);
-  const updateCrop = useCallback(
-    (id: string, data: Partial<{ name: string; quantity: number; status: CropStatus; sku: string; barcode: string; category: string; categoryId: string; variantAttributes: Record<string, string>; unit: string; baseUnitId: string; purchaseUnitId: string; salesUnitId: string; unitCost: number; customFields: Record<string, CustomFieldValue> }>) =>
-      run(() => ctx.updateCrop(id as never, data as never)),
+  const createItem = useCallback((data: { name: string; quantity: number; status?: ItemStatus; sku?: string; barcode?: string; category?: string; categoryId?: string; parentItemId?: string; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: string; purchaseUnitId?: string; salesUnitId?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => run(() => ctx.createItem(data as never)), [ctx, run]);
+  const updateItem = useCallback(
+    (id: string, data: Partial<{ name: string; quantity: number; status: ItemStatus; sku: string; barcode: string; category: string; categoryId: string; variantAttributes: Record<string, string>; unit: string; baseUnitId: string; purchaseUnitId: string; salesUnitId: string; unitCost: number; customFields: Record<string, CustomFieldValue> }>) =>
+      run(() => ctx.updateItem(id as never, data as never)),
     [ctx, run]
   );
   const createResource = useCallback(
@@ -78,12 +78,12 @@ export function useData() {
     [ctx, run]
   );
   const linkResource = useCallback(
-    (cropId: string, resourceId: string, requiredQuantity: number) =>
-      run(() => ctx.linkResource(cropId as never, resourceId as never, requiredQuantity)),
+    (itemId: string, resourceId: string, requiredQuantity: number) =>
+      run(() => ctx.linkResource(itemId as never, resourceId as never, requiredQuantity)),
     [ctx, run]
   );
   const unlinkResource = useCallback(
-    (cropId: string, resourceId: string) => run(() => ctx.unlinkResource(cropId as never, resourceId as never)),
+    (itemId: string, resourceId: string) => run(() => ctx.unlinkResource(itemId as never, resourceId as never)),
     [ctx, run]
   );
 
@@ -92,40 +92,40 @@ export function useData() {
     return ctx.getWarehouse ? ctx.getWarehouse(id as never) : warehouses.find(w => w._id === id);
   }, [ctx, warehouses]);
 
-  const getCrop = useCallback((id: string) => {
-    return ctx.getCrop ? ctx.getCrop(id as never) : crops.find(c => c._id === id);
-  }, [ctx, crops]);
+  const getItem = useCallback((id: string) => {
+    return ctx.getItem ? ctx.getItem(id as never) : items.find(c => c._id === id);
+  }, [ctx, items]);
 
   const getResource = useCallback((id: string) => {
     return ctx.getResource ? ctx.getResource(id as never) : resources.find(r => r._id === id);
   }, [ctx, resources]);
 
-  const getResourcesForCrop = useCallback((cropId: string) => {
-    return ctx.getResourcesForCrop ? ctx.getResourcesForCrop(cropId as never) : [];
+  const getResourcesForItem = useCallback((itemId: string) => {
+    return ctx.getResourcesForItem ? ctx.getResourcesForItem(itemId as never) : [];
   }, [ctx]);
 
-  const getCropsForResource = useCallback((resourceId: string) => {
-    return ctx.getCropsForResource ? ctx.getCropsForResource(resourceId as never) : [];
+  const getItemsForResource = useCallback((resourceId: string) => {
+    return ctx.getItemsForResource ? ctx.getItemsForResource(resourceId as never) : [];
   }, [ctx]);
 
   const getAllocationsForWarehouse = useCallback((warehouseId: string) => {
     return ctx.getAllocationsForWarehouse ? ctx.getAllocationsForWarehouse(warehouseId as never) : [];
   }, [ctx]);
 
-  const getAllocationsForCrop = useCallback((cropId: string) => {
-    return ctx.getAllocationsForCrop ? ctx.getAllocationsForCrop(cropId as never) : [];
+  const getAllocationsForItem = useCallback((itemId: string) => {
+    return ctx.getAllocationsForItem ? ctx.getAllocationsForItem(itemId as never) : [];
   }, [ctx]);
 
-  const recommendWarehouse = useCallback((cropId: string, quantity: number) => {
-    return ctx.recommendWarehouse ? ctx.recommendWarehouse(cropId as never, quantity) : [];
+  const recommendWarehouse = useCallback((itemId: string, quantity: number) => {
+    return ctx.recommendWarehouse ? ctx.recommendWarehouse(itemId as never, quantity) : [];
   }, [ctx]);
 
   return {
     // Data arrays (never undefined)
     warehouses,
-    crops,
+    items,
     resources,
-    cropResources,
+    itemResources,
     allocations,
     auditLogs,
     suggestions,
@@ -140,11 +140,11 @@ export function useData() {
     deleteWarehouse,
     getWarehouse,
     
-    // Crop operations
-    createCrop,
-    updateCrop,
-    deleteCrop,
-    getCrop,
+    // Item operations
+    createItem,
+    updateItem,
+    deleteItem,
+    getItem,
     
     // Resource operations
     createResource,
@@ -153,17 +153,17 @@ export function useData() {
     adjustStock,
     getResource,
     
-    // Crop-Resource linking
+    // Item-Resource linking
     linkResource,
     unlinkResource,
-    getResourcesForCrop,
-    getCropsForResource,
+    getResourcesForItem,
+    getItemsForResource,
     
     // Allocation operations
     allocate,
     deallocate,
     getAllocationsForWarehouse,
-    getAllocationsForCrop,
+    getAllocationsForItem,
     
     // AI
     recommendWarehouse,

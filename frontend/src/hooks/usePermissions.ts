@@ -5,8 +5,8 @@ import type { Role } from "../types";
 /**
  * Role of the signed-in user and what the UI should let them do.
  * Mirrors the backend rules in convex/lib/auth.ts (the backend still enforces them).
- *   ADMIN / MANAGER: create, edit and delete warehouses, crops, resources and links
- *   OPERATOR:        view everything, allocate / deallocate, adjust stock, change crop status
+ *   ADMIN / MANAGER: create, edit and delete warehouses, items, resources and links
+ *   OPERATOR:        view everything, allocate / deallocate, adjust stock, change item status
  */
 export function usePermissions() {
   const me = useQuery(api.auth.getCurrentUser);

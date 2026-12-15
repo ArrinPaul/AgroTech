@@ -4,8 +4,8 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useOrganization } from "./OrganizationContext";
 import type { 
-  Warehouse, Crop, Resource, Allocation, AuditLog, 
-  CropResource, Suggestion, CropStatus, ResourceType, CustomFieldValue 
+  Warehouse, Item, Resource, Allocation, AuditLog, 
+  ItemResource, Suggestion, ItemStatus, ResourceType, CustomFieldValue 
 } from "../types";
 
 // Smart warehouse recommendation type
@@ -28,12 +28,12 @@ interface DataContextType {
   deleteWarehouse: (id: Id<"warehouses">) => Promise<void>;
   getWarehouse: (id: Id<"warehouses">) => Warehouse | undefined;
   
-  // Crops / Items
-  crops: Crop[] | undefined;
-  createCrop: (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; parentItemId?: Id<"items">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
-  updateCrop: (id: Id<"items">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
-  deleteCrop: (id: Id<"items">) => Promise<void>;
-  getCrop: (id: Id<"items">) => Crop | undefined;
+  // Items / Items
+  items: Item[] | undefined;
+  createItem: (data: { name: string; quantity: number; status?: ItemStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; parentItemId?: Id<"items">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
+  updateItem: (id: Id<"items">, data: { name?: string; quantity?: number; status?: ItemStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
+  deleteItem: (id: Id<"items">) => Promise<void>;
+  getItem: (id: Id<"items">) => Item | undefined;
   
   // Resources
   resources: Resource[] | undefined;
@@ -43,26 +43,26 @@ interface DataContextType {
   adjustStock: (id: Id<"resources">, delta: number) => Promise<void>;
   getResource: (id: Id<"resources">) => Resource | undefined;
   
-  // Crop-Resource linking
-  cropResources: CropResource[] | undefined;
-  linkResource: (cropId: Id<"items">, resourceId: Id<"resources">, requiredQuantity: number) => Promise<void>;
-  unlinkResource: (cropId: Id<"items">, resourceId: Id<"resources">) => Promise<void>;
-  getResourcesForCrop: (cropId: Id<"items">) => Array<CropResource & { resource?: Resource }>;
-  getCropsForResource: (resourceId: Id<"resources">) => Array<CropResource & { crop?: Crop }>;
+  // Item-Resource linking
+  itemResources: ItemResource[] | undefined;
+  linkResource: (itemId: Id<"items">, resourceId: Id<"resources">, requiredQuantity: number) => Promise<void>;
+  unlinkResource: (itemId: Id<"items">, resourceId: Id<"resources">) => Promise<void>;
+  getResourcesForItem: (itemId: Id<"items">) => Array<ItemResource & { resource?: Resource }>;
+  getItemsForResource: (resourceId: Id<"resources">) => Array<ItemResource & { item?: Item }>;
   
   // Allocations
   allocations: Allocation[] | undefined;
-  allocate: (cropId: Id<"items">, warehouseId: Id<"warehouses">, quantity: number, opts?: { batchNumber?: string; expiresAt?: number; binId?: Id<"storageBins"> }) => Promise<void>;
+  allocate: (itemId: Id<"items">, warehouseId: Id<"warehouses">, quantity: number, opts?: { batchNumber?: string; expiresAt?: number; binId?: Id<"storageBins"> }) => Promise<void>;
   deallocate: (id: Id<"allocations">) => Promise<void>;
   getAllocationsForWarehouse: (warehouseId: Id<"warehouses">) => Allocation[];
-  getAllocationsForCrop: (cropId: Id<"items">) => Allocation[];
+  getAllocationsForItem: (itemId: Id<"items">) => Allocation[];
   
   // Audit Logs
   auditLogs: AuditLog[] | undefined;
   
   // AI Suggestions
   suggestions: Suggestion[];
-  recommendWarehouse: (cropId: Id<"items">, quantity: number) => WarehouseRecommendation[];
+  recommendWarehouse: (itemId: Id<"items">, quantity: number) => WarehouseRecommendation[];
   
   // Loading states
   isLoading: boolean;
@@ -85,20 +85,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
     currentOrgId ? { organizationId: currentOrgId } : "skip"
   ) as Warehouse[] | undefined;
   
-  const crops = useQuery(
+  const items = useQuery(
     api.items.listItems,
     currentOrgId ? { organizationId: currentOrgId } : "skip"
-  ) as Crop[] | undefined;
+  ) as Item[] | undefined;
   
   const resources = useQuery(
     api.resources.listResources,
     currentOrgId ? { organizationId: currentOrgId } : "skip"
   ) as Resource[] | undefined;
   
-  const cropResources = useQuery(
+  const itemResources = useQuery(
     api.resources.listItemResources,
     currentOrgId ? { organizationId: currentOrgId } : "skip"
-  ) as CropResource[] | undefined;
+  ) as ItemResource[] | undefined;
   
   const allocations = useQuery(
     api.allocations.listAllocations,
@@ -120,9 +120,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const updateWarehouseMutation = useMutation(api.warehouses.updateWarehouse);
   const deleteWarehouseMutation = useMutation(api.warehouses.deleteWarehouse);
   
-  const createCropMutation = useMutation(api.items.createItem);
-  const updateCropMutation = useMutation(api.items.updateItem);
-  const deleteCropMutation = useMutation(api.items.deleteItem);
+  const createItemMutation = useMutation(api.items.createItem);
+  const updateItemMutation = useMutation(api.items.updateItem);
+  const deleteItemMutation = useMutation(api.items.deleteItem);
   
   const createResourceMutation = useMutation(api.resources.createResource);
   const updateResourceMutation = useMutation(api.resources.updateResource);
@@ -156,26 +156,26 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return warehouses?.find((w) => w._id === id);
   }, [warehouses]);
 
-  // Crop operations
-  const createCrop = useCallback(async (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; parentItemId?: Id<"items">; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: Id<"unitDefinitions">; purchaseUnitId?: Id<"unitDefinitions">; salesUnitId?: Id<"unitDefinitions">; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => {
+  // Item operations
+  const createItem = useCallback(async (data: { name: string; quantity: number; status?: ItemStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; parentItemId?: Id<"items">; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: Id<"unitDefinitions">; purchaseUnitId?: Id<"unitDefinitions">; salesUnitId?: Id<"unitDefinitions">; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => {
     if (!currentOrgId) throw new Error("No organization selected");
-    await createCropMutation({
+    await createItemMutation({
       ...data,
       organizationId: currentOrgId,
     });
-  }, [currentOrgId, createCropMutation]);
+  }, [currentOrgId, createItemMutation]);
 
-  const updateCrop = useCallback(async (id: Id<"items">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: Id<"unitDefinitions">; purchaseUnitId?: Id<"unitDefinitions">; salesUnitId?: Id<"unitDefinitions">; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => {
-    await updateCropMutation({ id, ...data });
-  }, [updateCropMutation]);
+  const updateItem = useCallback(async (id: Id<"items">, data: { name?: string; quantity?: number; status?: ItemStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: Id<"unitDefinitions">; purchaseUnitId?: Id<"unitDefinitions">; salesUnitId?: Id<"unitDefinitions">; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => {
+    await updateItemMutation({ id, ...data });
+  }, [updateItemMutation]);
 
-  const deleteCrop = useCallback(async (id: Id<"items">) => {
-    await deleteCropMutation({ id });
-  }, [deleteCropMutation]);
+  const deleteItem = useCallback(async (id: Id<"items">) => {
+    await deleteItemMutation({ id });
+  }, [deleteItemMutation]);
 
-  const getCrop = useCallback((id: Id<"items">) => {
-    return crops?.find((c) => c._id === id);
-  }, [crops]);
+  const getItem = useCallback((id: Id<"items">) => {
+    return items?.find((c) => c._id === id);
+  }, [items]);
 
   // Resource operations
   const createResource = useCallback(async (data: { name: string; type: ResourceType; stockQuantity: number; unit?: string; barcode?: string; unitCost?: number; minStockThreshold?: number; reorderQuantity?: number; supplierId?: Id<"suppliers"> }) => {
@@ -203,39 +203,39 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [resources]);
 
   // Item-Resource linking
-  const linkResource = useCallback(async (cropId: Id<"items">, resourceId: Id<"resources">, requiredQuantity: number) => {
-    await linkResourceMutation({ itemId: cropId, resourceId, requiredQuantity });
+  const linkResource = useCallback(async (itemId: Id<"items">, resourceId: Id<"resources">, requiredQuantity: number) => {
+    await linkResourceMutation({ itemId, resourceId, requiredQuantity });
   }, [linkResourceMutation]);
 
-  const unlinkResource = useCallback(async (cropId: Id<"items">, resourceId: Id<"resources">) => {
-    await unlinkResourceMutation({ itemId: cropId, resourceId });
+  const unlinkResource = useCallback(async (itemId: Id<"items">, resourceId: Id<"resources">) => {
+    await unlinkResourceMutation({ itemId, resourceId });
   }, [unlinkResourceMutation]);
 
-  const getResourcesForCrop = useCallback((cropId: Id<"items">) => {
-    if (!cropResources || !resources) return [];
-    return cropResources
-      .filter((cr) => cr.itemId === cropId)
+  const getResourcesForItem = useCallback((itemId: Id<"items">) => {
+    if (!itemResources || !resources) return [];
+    return itemResources
+      .filter((cr) => cr.itemId === itemId)
       .map((cr) => ({
         ...cr,
         resource: resources.find((r) => r._id === cr.resourceId),
       }));
-  }, [cropResources, resources]);
+  }, [itemResources, resources]);
 
-  const getCropsForResource = useCallback((resourceId: Id<"resources">) => {
-    if (!cropResources || !crops) return [];
-    return cropResources
+  const getItemsForResource = useCallback((resourceId: Id<"resources">) => {
+    if (!itemResources || !items) return [];
+    return itemResources
       .filter((cr) => cr.resourceId === resourceId)
       .map((cr) => ({
         ...cr,
-        crop: crops.find((c) => c._id === cr.itemId),
+        item: items.find((c) => c._id === cr.itemId),
       }));
-  }, [cropResources, crops]);
+  }, [itemResources, items]);
 
   // Allocation operations
-  const allocate = useCallback(async (cropId: Id<"items">, warehouseId: Id<"warehouses">, quantity: number, opts?: { batchNumber?: string; expiresAt?: number; binId?: Id<"storageBins"> }) => {
+  const allocate = useCallback(async (itemId: Id<"items">, warehouseId: Id<"warehouses">, quantity: number, opts?: { batchNumber?: string; expiresAt?: number; binId?: Id<"storageBins"> }) => {
     if (!currentOrgId) throw new Error("No organization selected");
     await allocateMutation({
-      itemId: cropId,
+      itemId,
       warehouseId,
       quantity,
       batchNumber: opts?.batchNumber,
@@ -254,13 +254,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return allocations.filter((a) => a.warehouseId === warehouseId);
   }, [allocations]);
 
-  const getAllocationsForCrop = useCallback((cropId: Id<"items">) => {
+  const getAllocationsForItem = useCallback((itemId: Id<"items">) => {
     if (!allocations) return [];
-    return allocations.filter((a) => a.itemId === cropId);
+    return allocations.filter((a) => a.itemId === itemId);
   }, [allocations]);
 
   // Smart warehouse recommendation (Phase 4.4)
-  const recommendWarehouse = useCallback((_cropId: Id<"items">, quantity: number): WarehouseRecommendation[] => {
+  const recommendWarehouse = useCallback((_itemId: Id<"items">, quantity: number): WarehouseRecommendation[] => {
     if (!warehouses) return [];
     
     return warehouses
@@ -282,7 +282,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   // AI Suggestions — auto-refresh on data changes (Phase 4.6)
   const suggestions: Suggestion[] = useMemo(() => {
-    if (!warehouses || !resources || !crops || !allocations) return [];
+    if (!warehouses || !resources || !items || !allocations) return [];
     
     const s: Suggestion[] = [];
 
@@ -363,8 +363,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
 
     // Demand forecast (4.5)
-    for (const crop of crops) {
-      const ca = allocations.filter((a: Allocation) => a.cropId === crop._id);
+    for (const item of items) {
+      const ca = allocations.filter((a: Allocation) => a.itemId === item._id);
       if (ca.length >= 2) {
         const total = ca.reduce((sum: number, a: Allocation) => sum + a.allocatedQuantity, 0);
         const avgAllocation = total / ca.length;
@@ -374,19 +374,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const forecast30 = Math.round(dailyRate * 30);
         s.push({
           type: "FORECAST",
-          title: `Demand trend: ${crop.name}`,
+          title: `Demand trend: ${item.name}`,
           message: `Avg allocation: ${avgAllocation.toFixed(0)} units. Estimated 30-day demand: ~${forecast30.toLocaleString()} units based on ${ca.length} allocations over ${Math.round(daySpan)} days.`,
           severity: "info",
-          data: { cropId: crop._id, dailyRate, forecast30 },
+          data: { itemId: item._id, dailyRate, forecast30 },
         });
       }
     }
 
     return s;
-  }, [warehouses, resources, crops, allocations]);
+  }, [warehouses, resources, items, allocations]);
 
   const isLoading =
-    warehouses === undefined || crops === undefined || resources === undefined || allocations === undefined;
+    warehouses === undefined || items === undefined || resources === undefined || allocations === undefined;
 
   return (
     <DataContext.Provider
@@ -398,27 +398,27 @@ export function DataProvider({ children }: { children: ReactNode }) {
         updateWarehouse,
         deleteWarehouse,
         getWarehouse,
-        crops,
-        createCrop,
-        updateCrop,
-        deleteCrop,
-        getCrop,
+        items,
+        createItem,
+        updateItem,
+        deleteItem,
+        getItem,
         resources,
         createResource,
         updateResource,
         deleteResource,
         adjustStock,
         getResource,
-        cropResources,
+        itemResources,
         linkResource,
         unlinkResource,
-        getResourcesForCrop,
-        getCropsForResource,
+        getResourcesForItem,
+        getItemsForResource,
         allocations,
         allocate,
         deallocate,
         getAllocationsForWarehouse,
-        getAllocationsForCrop,
+        getAllocationsForItem,
         auditLogs,
         suggestions,
         recommendWarehouse,

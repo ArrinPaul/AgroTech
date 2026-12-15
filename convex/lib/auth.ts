@@ -12,7 +12,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 
 export type Role = "ADMIN" | "MANAGER" | "OPERATOR";
 
-/** Roles allowed to create / edit / delete master data (warehouses, crops, resources). */
+/** Roles allowed to create / edit / delete master data (warehouses, items, resources). */
 export const MANAGE_ROLES: Role[] = ["ADMIN", "MANAGER"];
 /** Every signed-in member of an organization. */
 export const ALL_ROLES: Role[] = ["ADMIN", "MANAGER", "OPERATOR"];

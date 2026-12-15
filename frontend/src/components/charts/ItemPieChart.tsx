@@ -9,12 +9,12 @@ const STATUS_COLORS: Record<string, string> = {
   STORED: "var(--chart-4)",
 };
 
-interface CropStatusData {
+interface ItemStatusData {
   name: string;
   value: number;
 }
 
-export default function CropPieChart({ data }: { data: CropStatusData[] }) {
+export default function ItemPieChart({ data }: { data: ItemStatusData[] }) {
   return (
     <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
       <ResponsiveContainer width={160} height={160}>

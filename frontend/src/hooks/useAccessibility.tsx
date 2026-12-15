@@ -7,7 +7,7 @@ export const KEYBOARD_SHORTCUTS = {
   // Navigation
   "alt+d": { action: "navigate_dashboard", description: "Go to Dashboard" },
   "alt+w": { action: "navigate_warehouses", description: "Go to Warehouses" },
-  "alt+c": { action: "navigate_crops", description: "Go to Crops" },
+  "alt+c": { action: "navigate_items", description: "Go to Items" },
   "alt+r": { action: "navigate_resources", description: "Go to Resources" },
   "alt+a": { action: "navigate_allocations", description: "Go to Allocations" },
   "alt+i": { action: "navigate_ai_insights", description: "Go to AI Insights" },

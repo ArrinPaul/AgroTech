@@ -25,7 +25,7 @@ const CC_STATUS_META: Record<CycleCountStatus, { label: string; badgeClass: stri
 };
 
 export default function CycleCountsPage() {
-  const { crops, resources, warehouses, isLoading } = useData();
+  const { items, resources, warehouses, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const { canManage } = usePermissions();
@@ -86,7 +86,7 @@ export default function CycleCountsPage() {
 
   function resolveEntityName(entityType: "item" | "resource", entityId: string) {
     if (entityType === "item") {
-      return crops.find((c) => c._id === entityId)?.name ?? "Unknown Item";
+      return items.find((c) => c._id === entityId)?.name ?? "Unknown Item";
     }
     return resources.find((r) => r._id === entityId)?.name ?? "Unknown Resource";
   }
@@ -374,7 +374,7 @@ export default function CycleCountsPage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Select {domain.terms.items} & {domain.terms.resources} to Count
             </p>
-            {crops.map((c) => {
+            {items.map((c) => {
               const key = `item:${c._id}`;
               return (
                 <label key={key} className="flex items-center justify-between text-xs py-1 cursor-pointer">

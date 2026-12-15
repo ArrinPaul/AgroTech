@@ -29,7 +29,8 @@ const ACTION_COLORS: Record<string, string> = {
   SEED_DATA: "bg-lime-100 text-lime-700 dark:bg-lime-900 dark:text-lime-300",
 };
 
-const ENTITY_FILTERS = ["ALL", "warehouse", "crop", "resource", "allocation", "user"];
+// "crop" is the pre-rename name of "item"; older audit entries still carry it.
+const ENTITY_FILTERS = ["ALL", "warehouse", "item", "crop", "resource", "allocation", "user"];
 
 export default function AuditLogPage() {
   const { auditLogs, isLoading } = useData();
@@ -115,7 +116,7 @@ export default function AuditLogPage() {
       {isLoading && auditLogs.length === 0 ? (
         <SkeletonTable rows={6} cols={4} />
       ) : auditLogs.length === 0 ? (
-        <EmptyState icon={<ClipboardList size={28} />} title="No audit entries yet" description="Changes to warehouses, crops, resources and allocations are recorded here." />
+        <EmptyState icon={<ClipboardList size={28} />} title="No audit entries yet" description="Changes to warehouses, items, resources and allocations are recorded here." />
       ) : (
       <div className="card overflow-hidden">
         <table className="w-full text-sm">

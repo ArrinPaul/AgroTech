@@ -25,9 +25,9 @@ import { getDomainConfig, getStatusMeta } from "../config/domain";
 import { CustomFieldsInput } from "../components/CustomFieldsInput";
 import { formatCustomFieldValue } from "../hooks/useCustomFields";
 import { SavedViewsBar } from "../components/SavedViewsBar";
-import type { Crop, CropStatus, Resource, CropResource, CustomFieldDef, CustomFieldValue } from "../types";
+import type { Item, ItemStatus, Resource, ItemResource, CustomFieldDef, CustomFieldValue } from "../types";
 
-const STATUS_STYLE: Record<CropStatus, { bg: string; text: string; border: string }> = {
+const STATUS_STYLE: Record<ItemStatus, { bg: string; text: string; border: string }> = {
   PLANTED: { bg: "var(--accent-subtle)", text: "var(--accent-text)", border: "var(--border)" },
   GROWING: { bg: "var(--status-info-bg)", text: "var(--status-info-text)", border: "var(--status-info-border)" },
   HARVESTED: { bg: "var(--status-warning-bg)", text: "var(--status-warning-text)", border: "var(--status-warning-border)" },
@@ -71,7 +71,7 @@ interface UnitOption {
   conversionFactor: number;
 }
 
-function CropForm({ initial, itemLabel, customFieldDefs, categories, units, parentItems, editingItemId, onSubmit, onClose }: {
+function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, parentItems, editingItemId, onSubmit, onClose }: {
   initial?: Partial<FormData>;
   itemLabel?: string;
   customFieldDefs?: CustomFieldDef[];
@@ -115,7 +115,7 @@ function CropForm({ initial, itemLabel, customFieldDefs, categories, units, pare
     const newErrors: Record<string, string> = {};
     
     // Validate name
-    const nameValid = validateStringLength(form.name, 1, 100, "Crop name");
+    const nameValid = validateStringLength(form.name, 1, 100, "Item name");
     if (!nameValid.valid) newErrors.name = nameValid.error!;
     
     // Validate quantity
@@ -301,22 +301,22 @@ function CropForm({ initial, itemLabel, customFieldDefs, categories, units, pare
   );
 }
 
-function ResourceLinkPanel({ crop, resources, cropResources, onLink, onUnlink, canManage }: {
-  crop: Crop;
+function ResourceLinkPanel({ item, resources, itemResources, onLink, onUnlink, canManage }: {
+  item: Item;
   resources: Resource[];
-  cropResources: CropResource[];
+  itemResources: ItemResource[];
   onLink: (resourceId: string, qty: number) => void;
   onUnlink: (resourceId: string) => void;
   canManage: boolean;
 }) {
-  const linked = cropResources.filter((cr) => cr.cropId === crop._id);
+  const linked = itemResources.filter((cr) => cr.itemId === item._id);
   const linkedIds = new Set(linked.map((cr) => cr.resourceId));
   const [selRes, setSelRes] = useState("");
   const [qty, setQty] = useState("1");
 
   return (
     <div className="space-y-4">
-      <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Manage resource requirements for <strong>{crop.name}</strong>.</p>
+      <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Manage resource requirements for <strong>{item.name}</strong>.</p>
       {linked.length === 0 ? (
         <p className="text-sm italic" style={{ color: "var(--text-muted)" }}>No resources linked yet.</p>
       ) : (
@@ -354,14 +354,14 @@ function ResourceLinkPanel({ crop, resources, cropResources, onLink, onUnlink, c
             Link
           </button>
         </div>
-        <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>Quantity of the resource consumed per unit of crop allocated.</p>
+        <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>Quantity of the resource consumed per unit of item allocated.</p>
       </div>}
     </div>
   );
 }
 
-export default function CropsPage() {
-  const { crops, resources, cropResources, allocations, createCrop, updateCrop, deleteCrop, linkResource, unlinkResource, isLoading } = useData();
+export default function ItemsPage() {
+  const { items, resources, itemResources, allocations, createItem, updateItem, deleteItem, linkResource, unlinkResource, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const bulkImportItems = useMutation(api.imports.bulkImportItems);
   const customFieldDefs = useQuery(
@@ -385,20 +385,20 @@ export default function CropsPage() {
   const navigate = useNavigate();
   const { addToast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<CropStatus | "ALL">("ALL");
+  const [statusFilter, setStatusFilter] = useState<ItemStatus | "ALL">("ALL");
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<Crop | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Crop | null>(null);
-  const [resourcesTarget, setResourcesTarget] = useState<Crop | null>(null);
+  const [editTarget, setEditTarget] = useState<Item | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Item | null>(null);
+  const [resourcesTarget, setResourcesTarget] = useState<Item | null>(null);
   const [bulkSelectMode, setBulkSelectMode] = useState(false);
-  const [selectedCrops, setSelectedCrops] = useState<Set<string>>(new Set());
-  const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, Partial<Crop>>>(new Map());
+  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
+  const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, Partial<Item>>>(new Map());
 
   // Memoized filtered data
   const filtered = useMemo(() => {
-    return crops.filter((c) => {
+    return items.filter((c) => {
       const q = searchQuery.toLowerCase();
       const matchSearch =
         !searchQuery ||
@@ -408,7 +408,7 @@ export default function CropsPage() {
       const matchStatus = statusFilter === "ALL" || c.status === statusFilter;
       return matchSearch && matchStatus;
     });
-  }, [crops, searchQuery, statusFilter]);
+  }, [items, searchQuery, statusFilter]);
 
   // Pagination
   const {
@@ -427,7 +427,7 @@ export default function CropsPage() {
     const variantAttributes: Record<string, string> = {};
     if (form.variantSize.trim()) variantAttributes.size = form.variantSize.trim();
     if (form.variantColour.trim()) variantAttributes.colour = form.variantColour.trim();
-    const err = await createCrop({
+    const err = await createItem({
       name: form.name.trim(),
       quantity: qty,
       status: defaultStatus,
@@ -457,7 +457,7 @@ export default function CropsPage() {
     const variantAttributes: Record<string, string> = {};
     if (form.variantSize.trim()) variantAttributes.size = form.variantSize.trim();
     if (form.variantColour.trim()) variantAttributes.colour = form.variantColour.trim();
-    const err = await updateCrop(editTarget._id, {
+    const err = await updateItem(editTarget._id, {
       name: form.name.trim(),
       quantity: qty,
       sku: form.sku.trim() || undefined,
@@ -479,85 +479,85 @@ export default function CropsPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    const err = await deleteCrop(deleteTarget._id);
+    const err = await deleteItem(deleteTarget._id);
     if (err) { addToast(err, "error"); return; }
-    addToast("Crop deleted", "success");
+    addToast("Item deleted", "success");
   }
 
   // Optimistic UI update for status changes (rolled back if the server rejects it)
-  async function handleStatusChange(cropId: string, status: CropStatus) {
-    setOptimisticUpdates(prev => new Map(prev).set(cropId, { status }));
-    const err = await updateCrop(cropId, { status });
+  async function handleStatusChange(itemId: string, status: ItemStatus) {
+    setOptimisticUpdates(prev => new Map(prev).set(itemId, { status }));
+    const err = await updateItem(itemId, { status });
     if (err) addToast(err, "error");
     else addToast("Status updated", "success");
     setTimeout(() => {
       setOptimisticUpdates(prev => {
         const newMap = new Map(prev);
-        newMap.delete(cropId);
+        newMap.delete(itemId);
         return newMap;
       });
     }, err ? 0 : 800);
   }
 
-  async function handleLink(cropId: string, resourceId: string, qty: number) {
-    const err = await linkResource(cropId, resourceId, qty);
+  async function handleLink(itemId: string, resourceId: string, qty: number) {
+    const err = await linkResource(itemId, resourceId, qty);
     addToast(err ?? "Resource linked", err ? "error" : "success");
   }
 
-  async function handleUnlink(cropId: string, resourceId: string) {
-    const err = await unlinkResource(cropId, resourceId);
+  async function handleUnlink(itemId: string, resourceId: string) {
+    const err = await unlinkResource(itemId, resourceId);
     addToast(err ?? "Resource unlinked", err ? "error" : "info");
   }
 
   // Bulk operations
-  function toggleCropSelection(cropId: string) {
-    setSelectedCrops(prev => {
+  function toggleItemSelection(itemId: string) {
+    setSelectedItems(prev => {
       const newSet = new Set(prev);
-      if (newSet.has(cropId)) {
-        newSet.delete(cropId);
+      if (newSet.has(itemId)) {
+        newSet.delete(itemId);
       } else {
-        newSet.add(cropId);
+        newSet.add(itemId);
       }
       return newSet;
     });
   }
 
   function toggleSelectAll() {
-    if (selectedCrops.size === paginatedData.items.length) {
-      setSelectedCrops(new Set());
+    if (selectedItems.size === paginatedData.items.length) {
+      setSelectedItems(new Set());
     } else {
-      setSelectedCrops(new Set(paginatedData.items.map(c => c._id)));
+      setSelectedItems(new Set(paginatedData.items.map(c => c._id)));
     }
   }
 
-  async function handleBulkStatusUpdate(status: CropStatus) {
+  async function handleBulkStatusUpdate(status: ItemStatus) {
     const errors: string[] = [];
-    for (const cropId of selectedCrops) {
-      const err = await updateCrop(cropId, { status });
+    for (const itemId of selectedItems) {
+      const err = await updateItem(itemId, { status });
       if (err) errors.push(err);
     }
-    const done = selectedCrops.size - errors.length;
-    if (errors.length > 0) addToast(`Updated ${done} of ${selectedCrops.size}. ${errors[0]}`, "error");
-    else addToast(`Updated ${done} crops to ${status}`, "success");
-    setSelectedCrops(new Set());
+    const done = selectedItems.size - errors.length;
+    if (errors.length > 0) addToast(`Updated ${done} of ${selectedItems.size}. ${errors[0]}`, "error");
+    else addToast(`Updated ${done} items to ${status}`, "success");
+    setSelectedItems(new Set());
     setBulkSelectMode(false);
   }
 
   async function handleBulkDelete() {
     const errors: string[] = [];
-    for (const cropId of selectedCrops) {
-      const err = await deleteCrop(cropId);
+    for (const itemId of selectedItems) {
+      const err = await deleteItem(itemId);
       if (err) errors.push(err);
     }
     
-    const deleted = selectedCrops.size - errors.length;
+    const deleted = selectedItems.size - errors.length;
     if (errors.length > 0) {
-      addToast(`Deleted ${deleted} of ${selectedCrops.size}. ${errors[0]}`, "error");
+      addToast(`Deleted ${deleted} of ${selectedItems.size}. ${errors[0]}`, "error");
     } else {
-      addToast(`Deleted ${deleted} crops`, "success");
+      addToast(`Deleted ${deleted} items`, "success");
     }
     
-    setSelectedCrops(new Set());
+    setSelectedItems(new Set());
     setBulkSelectMode(false);
   }
 
@@ -567,10 +567,10 @@ export default function CropsPage() {
     const rows = filtered.map(c => [
       c.name,
       c.quantity.toString(),
-      allocations.filter(a => a.cropId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0).toString(),
+      allocations.filter(a => a.itemId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0).toString(),
       c.status,
       new Date(c.createdAt).toLocaleDateString(),
-      cropResources.filter(cr => cr.cropId === c._id).length.toString(),
+      itemResources.filter(cr => cr.itemId === c._id).length.toString(),
       ...listCustomFields.map((f) => formatCustomFieldValue(c.customFields?.[f.key])),
     ]);
     
@@ -582,10 +582,10 @@ export default function CropsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `crops_${new Date().toISOString().split("T")[0]}.csv`;
+    a.download = `items_${new Date().toISOString().split("T")[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    addToast("Crops exported to CSV", "success");
+    addToast("Items exported to CSV", "success");
   }
 
   function handleExportExcel() {
@@ -593,10 +593,10 @@ export default function CropsPage() {
     const rows = filtered.map((c) => [
       c.name,
       c.quantity,
-      allocations.filter((a) => a.cropId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0),
+      allocations.filter((a) => a.itemId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0),
       c.status,
       new Date(c.createdAt).toLocaleDateString(),
-      cropResources.filter((cr) => cr.cropId === c._id).length,
+      itemResources.filter((cr) => cr.itemId === c._id).length,
       ...listCustomFields.map((f) => formatCustomFieldValue(c.customFields?.[f.key])),
     ]);
     exportToExcel(headers, rows, `items_${new Date().toISOString().split("T")[0]}`);
@@ -607,7 +607,7 @@ export default function CropsPage() {
     <div className="space-y-5">
       <PageHeader
         title={domain.terms.items}
-        description={`${filtered.length} of ${crops.length} ${domain.terms.items.toLowerCase()}${bulkSelectMode && selectedCrops.size > 0 ? ` — ${selectedCrops.size} selected` : ""}`}
+        description={`${filtered.length} of ${items.length} ${domain.terms.items.toLowerCase()}${bulkSelectMode && selectedItems.size > 0 ? ` — ${selectedItems.size} selected` : ""}`}
         actions={
           <>
             <Button variant="secondary" onClick={() => setScanOpen(true)}>
@@ -657,7 +657,7 @@ export default function CropsPage() {
             )}
             <Button
               variant={bulkSelectMode ? "primary" : "secondary"}
-              onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedCrops(new Set()); }}
+              onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedItems(new Set()); }}
             >
               <CheckSquare size={14} aria-hidden="true" />
               {bulkSelectMode ? "Cancel selection" : "Bulk select"}
@@ -665,7 +665,7 @@ export default function CropsPage() {
             {canManage && (
               <Button variant="primary" onClick={() => setCreateOpen(true)}>
                 <Plus size={14} aria-hidden="true" />
-                Add Crop
+                Add Item
               </Button>
             )}
           </>
@@ -673,11 +673,11 @@ export default function CropsPage() {
       />
 
       {/* Bulk Actions Bar */}
-      {bulkSelectMode && selectedCrops.size > 0 && (
+      {bulkSelectMode && selectedItems.size > 0 && (
         <div className="bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-lg p-4">
           <div className="flex items-center justify-between">
             <span className="text-sm text-blue-700 dark:text-blue-300">
-              {selectedCrops.size} crops selected
+              {selectedItems.size} items selected
             </span>
             <div className="flex gap-2 flex-wrap">
               {domain.statuses.map(s => (
@@ -703,13 +703,13 @@ export default function CropsPage() {
       )}
 
       {/* Summary Strip */}
-      {crops.length > 0 && (() => {
-        const totalQty = crops.reduce((s, c) => s + (c.quantity ?? 0), 0);
-        const readyCount = crops.filter((c) => c.status === "HARVESTED" || c.status === "STORED").length;
-        const readyQty = crops.filter((c) => c.status === "HARVESTED" || c.status === "STORED").reduce((s, c) => s + (c.quantity ?? 0), 0);
+      {items.length > 0 && (() => {
+        const totalQty = items.reduce((s, c) => s + (c.quantity ?? 0), 0);
+        const readyCount = items.filter((c) => c.status === "HARVESTED" || c.status === "STORED").length;
+        const readyQty = items.filter((c) => c.status === "HARVESTED" || c.status === "STORED").reduce((s, c) => s + (c.quantity ?? 0), 0);
         return (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <KPI label="Tracked Varieties" value={crops.length} meta={`${cropResources.length} resource links`} icon={<Sprout size={17} />} />
+            <KPI label="Tracked Varieties" value={items.length} meta={`${itemResources.length} resource links`} icon={<Sprout size={17} />} />
             <KPI label="Total Volume" value={`${totalQty.toLocaleString()} units`} meta="Across all stages" icon={<Package size={17} />} />
             <KPI label="Harvested & Stored" value={`${readyQty.toLocaleString()} units`} meta={`${readyCount} ready batches`} icon={<Warehouse size={17} />} />
           </div>
@@ -727,10 +727,10 @@ export default function CropsPage() {
         <select
           aria-label={`Filter by ${domain.terms.item.toLowerCase()} status`}
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as CropStatus | "ALL")}
+          onChange={(e) => setStatusFilter(e.target.value as ItemStatus | "ALL")}
           className="input w-full sm:w-44"
         >
-          <option value="ALL">All statuses ({crops.length})</option>
+          <option value="ALL">All statuses ({items.length})</option>
           {domain.statuses.map((s) => (
             <option key={s.value} value={s.value}>
               {s.label}
@@ -745,19 +745,19 @@ export default function CropsPage() {
         onApplyView={(v) => {
           const f = v.filters ?? {};
           setSearchQuery(typeof f.searchQuery === "string" ? f.searchQuery : "");
-          setStatusFilter(typeof f.statusFilter === "string" ? (f.statusFilter as CropStatus | "ALL") : "ALL");
+          setStatusFilter(typeof f.statusFilter === "string" ? (f.statusFilter as ItemStatus | "ALL") : "ALL");
         }}
       />
 
       {/* Table */}
-      {isLoading && crops.length === 0 ? (
+      {isLoading && items.length === 0 ? (
         <SkeletonTable rows={5} cols={5} />
-      ) : crops.length === 0 ? (
+      ) : items.length === 0 ? (
         <EmptyState
           icon={<Plus size={28} />}
-          title="No crops yet"
-          description={canManage ? "Add your first crop to start allocating it to warehouses." : "Ask an Admin or Manager to add a crop."}
-          action={canManage ? <button onClick={() => setCreateOpen(true)} className="btn btn-primary"><Plus size={15} /> Add Crop</button> : undefined}
+          title="No items yet"
+          description={canManage ? "Add your first item to start allocating it to warehouses." : "Ask an Admin or Manager to add a item."}
+          action={canManage ? <button onClick={() => setCreateOpen(true)} className="btn btn-primary"><Plus size={15} /> Add Item</button> : undefined}
         />
       ) : (
       <div className="card overflow-hidden">
@@ -767,8 +767,8 @@ export default function CropsPage() {
               {bulkSelectMode && (
                 <th scope="col" className="px-5 py-3.5">
                   <input 
-                    type="checkbox" aria-label="Select all crops on this page"
-                    checked={selectedCrops.size === paginatedData.items.length && paginatedData.items.length > 0}
+                    type="checkbox" aria-label="Select all items on this page"
+                    checked={selectedItems.size === paginatedData.items.length && paginatedData.items.length > 0}
                     onChange={toggleSelectAll}
                     className="rounded border-[var(--border)] text-[var(--brand-600)] focus:ring-[var(--brand-500)]"
                   />
@@ -789,10 +789,10 @@ export default function CropsPage() {
           </thead>
           <tbody>
             {paginatedData.items.length === 0 && (
-              <tr><td colSpan={bulkSelectMode ? 7 : 6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No crops match your filters</td></tr>
+              <tr><td colSpan={bulkSelectMode ? 7 : 6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No items match your filters</td></tr>
             )}
             {paginatedData.items.map((c) => {
-              const linkedCount = cropResources.filter((cr) => cr.cropId === c._id).length;
+              const linkedCount = itemResources.filter((cr) => cr.itemId === c._id).length;
               const optimisticUpdate = optimisticUpdates.get(c._id);
               const displayStatus = optimisticUpdate?.status || c.status;
               
@@ -803,19 +803,19 @@ export default function CropsPage() {
                       <input 
                         type="checkbox" 
                         aria-label={`Select ${c.name}`}
-                        checked={selectedCrops.has(c._id)}
-                        onChange={() => toggleCropSelection(c._id)}
+                        checked={selectedItems.has(c._id)}
+                        onChange={() => toggleItemSelection(c._id)}
                         className="rounded border-[var(--border)] text-[var(--brand-600)] focus:ring-[var(--brand-500)]"
                       />
                     </td>
                   )}
                   <td className="px-5 py-4 font-medium" style={{ color: "var(--text-primary)" }}>
-                    <button onClick={() => navigate(`/crops/${c._id}`)} className="text-[var(--brand-700)] hover:underline">{c.name}</button>
+                    <button onClick={() => navigate(`/items/${c._id}`)} className="text-[var(--brand-700)] hover:underline">{c.name}</button>
                   </td>
                   <td className="px-5 py-4" style={{ color: "var(--text-secondary)" }}>{(c.quantity ?? 0).toLocaleString()} units</td>
                   <td className="px-5 py-4">
                     <div className="relative inline-block">
-                      <select aria-label={`Status for ${c.name}`} value={displayStatus} onChange={(e) => handleStatusChange(c._id, e.target.value as CropStatus)}
+                      <select aria-label={`Status for ${c.name}`} value={displayStatus} onChange={(e) => handleStatusChange(c._id, e.target.value as ItemStatus)}
                         style={{
                           backgroundColor: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).bg,
                           color: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).text,
@@ -853,7 +853,7 @@ export default function CropsPage() {
                   <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{new Date(c.createdAt).toLocaleDateString()}</td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1 justify-end">
-                      <button onClick={() => navigate(`/crops/${c._id}`)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-all" title="View details" aria-label={`View ${c.name}`}><Eye size={15} aria-hidden="true" /></button>
+                      <button onClick={() => navigate(`/items/${c._id}`)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-all" title="View details" aria-label={`View ${c.name}`}><Eye size={15} aria-hidden="true" /></button>
                       {canManage && <button onClick={() => setEditTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-all" aria-label={`Edit ${c.name}`}><Pencil size={15} aria-hidden="true" /></button>}
                       {canManage && <button onClick={() => setDeleteTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${c.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
                     </div>
@@ -882,17 +882,17 @@ export default function CropsPage() {
       )}
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={`Add ${domain.terms.item}`}>
-        <CropForm itemLabel={domain.terms.item} customFieldDefs={customFieldDefs} categories={categories} units={units} parentItems={crops} onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
+        <ItemForm itemLabel={domain.terms.item} customFieldDefs={customFieldDefs} categories={categories} units={units} parentItems={items} onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
       </Modal>
 
       <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title={`Edit ${domain.terms.item}`}>
         {editTarget && (
-          <CropForm
+          <ItemForm
             itemLabel={domain.terms.item}
             customFieldDefs={customFieldDefs}
             categories={categories}
             units={units}
-            parentItems={crops}
+            parentItems={items}
             editingItemId={editTarget._id}
             initial={{
               name: editTarget.name,
@@ -920,9 +920,9 @@ export default function CropsPage() {
       <Modal open={!!resourcesTarget} onClose={() => setResourcesTarget(null)} title="Manage Resources">
         {resourcesTarget && (
           <ResourceLinkPanel
-            crop={resourcesTarget}
+            item={resourcesTarget}
             resources={resources}
-            cropResources={cropResources}
+            itemResources={itemResources}
             onLink={(resourceId, qty) => handleLink(resourcesTarget._id, resourceId, qty)}
             onUnlink={(resourceId) => handleUnlink(resourcesTarget._id, resourceId)}
             canManage={canManage}
@@ -981,7 +981,7 @@ export default function CropsPage() {
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
-        title="Delete Crop"
+        title="Delete Item"
         message={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}
       />
 

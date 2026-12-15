@@ -107,9 +107,9 @@ describe("universal domain & industry profiles", () => {
       organizationId: a.orgId,
     });
 
-    expect(fc.crops).toHaveLength(1);
-    expect(fc.crops[0].name).toBe("USB-C Hub Pro");
-    expect(fc.crops[0].projections.length).toBe(6);
+    expect(fc.items).toHaveLength(1);
+    expect(fc.items[0].name).toBe("USB-C Hub Pro");
+    expect(fc.items[0].projections.length).toBe(6);
   });
 
   it("supports creating org with industry and saving customDomainConfig overrides", async () => {

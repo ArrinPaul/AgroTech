@@ -270,29 +270,29 @@ export function exportResourceReportPDF(
   });
 }
 
-export function exportCropReportPDF(
-  // Data includes computed properties beyond base Crop type
+export function exportItemReportPDF(
+  // Data includes computed properties beyond base Item type
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  data: { crops: any[]; summary: any },
+  data: { items: any[]; summary: any },
   organization: string,
   dateRange?: { start: string; end: string }
 ) {
   return exportToPDF({
-    title: "Crop Report",
+    title: "Item Report",
     subtitle: "Status & Allocation Analysis",
     organization,
     dateRange,
     summary: {
-      "Total Crops": data.summary.totalCrops,
+      "Total Items": data.summary.totalItems,
       "Total Quantity": data.summary.totalQuantity.toLocaleString(),
-      "Allocated Crops": data.summary.allocatedCrops,
+      "Allocated Items": data.summary.allocatedItems,
       "Allocation Rate": `${data.summary.avgAllocationRate}%`,
     },
     sections: [
       {
-        title: "Crop Details",
+        title: "Item Details",
         headers: ["Name", "Status", "Quantity", "Allocations", "Allocation Rate", "Resources"],
-        rows: data.crops.map((c) => [
+        rows: data.items.map((c) => [
           c.name,
           c.status,
           c.totalQuantity.toLocaleString(),
@@ -317,7 +317,7 @@ export function exportDashboardSummaryPDF(
     organization,
     summary: {
       "Warehouses": data.summary.totalWarehouses,
-      "Crops": data.summary.totalCrops,
+      "Items": data.summary.totalItems,
       "Resources": data.summary.totalResources || "N/A",
       "Allocations": data.summary.totalAllocations,
       "Avg Utilization": `${data.summary.avgUtilization}%`,

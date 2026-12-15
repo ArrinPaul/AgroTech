@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
-import { expectConvexError, insertCrop, insertResource, insertWarehouse, seedWorld } from "./test.setup";
+import { expectConvexError, insertItem, insertResource, insertWarehouse, seedWorld } from "./test.setup";
 
 describe("WMS upgrades: purchase orders, valuation, expiry alerts, thresholds, and industry seed", () => {
   it("runs full purchase order lifecycle and increments resource stock on receipt", async () => {
@@ -51,10 +51,10 @@ describe("WMS upgrades: purchase orders, valuation, expiry alerts, thresholds, a
     });
 
     const whId = await insertWarehouse(t, a.orgId, { name: "Zone B", totalCapacity: 100 });
-    const cropId = await insertCrop(t, a.orgId, { name: "Perishable Lot", quantity: 100 });
+    const itemId = await insertItem(t, a.orgId, { name: "Perishable Lot", quantity: 100 });
 
     await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
-      itemId: cropId,
+      itemId,
       warehouseId: whId,
       quantity: 65,
       batchNumber: "LOT-EXP-1",

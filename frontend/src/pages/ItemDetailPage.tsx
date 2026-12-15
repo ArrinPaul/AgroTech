@@ -15,26 +15,26 @@ const STATUS_TONE: Record<string, PillTone> = {
     STORED: "success",
 };
 
-export default function CropDetailPage() {
+export default function ItemDetailPage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { crops, getResourcesForCrop, getAllocationsForCrop, isLoading } = useData();
+    const { items, getResourcesForItem, getAllocationsForItem, isLoading } = useData();
     const { selectedOrganization } = useOrganization();
     const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
 
-    const crop = crops.find((c) => c._id === id);
+    const item = items.find((c) => c._id === id);
     const variants = useQuery(
         api.items.listItemVariants,
-        crop && !crop.parentItemId ? { parentItemId: crop._id as Id<"items"> } : "skip"
+        item && !item.parentItemId ? { parentItemId: item._id as Id<"items"> } : "skip"
     );
-    if (!crop && isLoading) {
+    if (!item && isLoading) {
         return (
             <div role="status" aria-label="Loading" className="flex justify-center py-20">
                 <div className="w-7 h-7 border-2 border-[var(--brand-500)] border-t-transparent rounded-full animate-spin" />
             </div>
         );
     }
-    if (!crop) {
+    if (!item) {
         return (
             <div className="text-center py-20">
                 <Sprout size={40} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
@@ -46,27 +46,27 @@ export default function CropDetailPage() {
         );
     }
 
-    const linkedResources = getResourcesForCrop(crop._id);
-    const cropAllocations = getAllocationsForCrop(crop._id);
-    const totalAllocated = cropAllocations.reduce((sum, a) => sum + (a.allocatedQuantity ?? 0), 0);
-    const unallocated = crop.quantity - totalAllocated;
+    const linkedResources = getResourcesForItem(item._id);
+    const itemAllocations = getAllocationsForItem(item._id);
+    const totalAllocated = itemAllocations.reduce((sum, a) => sum + (a.allocatedQuantity ?? 0), 0);
+    const unallocated = item.quantity - totalAllocated;
 
-    const statusMeta = getStatusMeta(crop.status, selectedOrganization?.industry);
+    const statusMeta = getStatusMeta(item.status, selectedOrganization?.industry);
 
     return (
         <div className="space-y-5">
             <PageHeader
-                title={crop.name}
+                title={item.name}
                 description={`${domain.terms.item} details, linked ${domain.terms.resources.toLowerCase()}, and allocation history.`}
                 backTo={{ label: `Back to ${domain.terms.items.toLowerCase()}`, to: "/items" }}
-                actions={<StatusPill tone={STATUS_TONE[crop.status] ?? "neutral"} dot>{statusMeta.label}</StatusPill>}
+                actions={<StatusPill tone={STATUS_TONE[item.status] ?? "neutral"} dot>{statusMeta.label}</StatusPill>}
             />
 
             {/* Overview cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="card p-4">
                     <p className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Package size={12} /> Total Quantity</p>
-                    <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{(crop.quantity ?? 0).toLocaleString()} units</p>
+                    <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{(item.quantity ?? 0).toLocaleString()} units</p>
                     <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{linkedResources.length} linked input{linkedResources.length === 1 ? "" : "s"}</p>
                 </div>
                 <div className="card p-4">
@@ -76,8 +76,8 @@ export default function CropDetailPage() {
                 </div>
                 <div className="card p-4">
                     <p className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Calendar size={12} /> Batch Created</p>
-                    <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{new Date(crop.createdAt).toLocaleDateString()}</p>
-                    <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{cropAllocations.length} allocation record{cropAllocations.length === 1 ? "" : "s"}</p>
+                    <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{new Date(item.createdAt).toLocaleDateString()}</p>
+                    <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{itemAllocations.length} allocation record{itemAllocations.length === 1 ? "" : "s"}</p>
                 </div>
             </div>
 
@@ -87,7 +87,7 @@ export default function CropDetailPage() {
                     <FlaskConical size={16} className="text-green-600" /> Linked Resources
                 </h2>
                 {linkedResources.length === 0 ? (
-                    <p className="text-sm text-center py-6" style={{ color: "var(--text-muted)" }}>No resources linked to this crop</p>
+                    <p className="text-sm text-center py-6" style={{ color: "var(--text-muted)" }}>No resources linked to this item</p>
                 ) : (
                     <table className="w-full text-sm">
                         <thead>
@@ -104,7 +104,7 @@ export default function CropDetailPage() {
                                 const stock = lr.resource?.stockQuantity ?? 0;
                                 const needed = Math.round(lr.requiredQuantity * Math.max(unallocated, 0));
                                 const unit = lr.resource?.unit ?? "u";
-                                // Can the remaining unallocated crop be allocated with current stock?
+                                // Can the remaining unallocated item be allocated with current stock?
                                 const ok = stock >= needed;
                                 return (
                                     <tr key={lr._id} style={{ borderBottom: "1px solid var(--border)" }}>
@@ -130,13 +130,13 @@ export default function CropDetailPage() {
             </div>
 
             {/* Custom Fields */}
-            {crop.customFields && Object.keys(crop.customFields).length > 0 && (
+            {item.customFields && Object.keys(item.customFields).length > 0 && (
                 <div className="card p-5">
                     <h2 className="font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
                         Custom Attributes
                     </h2>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                        {Object.entries(crop.customFields).map(([k, v]) => (
+                        {Object.entries(item.customFields).map(([k, v]) => (
                             <div key={k} className="rounded-lg p-3" style={{ background: "var(--surface-hover)" }}>
                                 <p className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>{k}</p>
                                 <p className="font-medium mt-0.5" style={{ color: "var(--text-primary)" }}>{String(v)}</p>
@@ -146,13 +146,13 @@ export default function CropDetailPage() {
                 </div>
             )}
 
-            {crop.variantAttributes && Object.keys(crop.variantAttributes).length > 0 && (
+            {item.variantAttributes && Object.keys(item.variantAttributes).length > 0 && (
                 <div className="card p-5">
                     <h2 className="text-[14px] font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
                         Variant Attributes
                     </h2>
                     <div className="flex flex-wrap gap-2">
-                        {Object.entries(crop.variantAttributes).map(([key, val]) => (
+                        {Object.entries(item.variantAttributes).map(([key, val]) => (
                             <span
                                 key={key}
                                 className="inline-flex items-center gap-1.5 text-[12px] px-2.5 py-1 rounded-md border"
@@ -181,7 +181,7 @@ export default function CropDetailPage() {
                             >
                                 <p className="text-[13.5px] font-semibold" style={{ color: "var(--text-primary)" }}>{v.name}</p>
                                 <p className="text-[12px] tabular-nums mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                                    {v.quantity.toLocaleString()} {crop.unit || "units"} · {v.status}
+                                    {v.quantity.toLocaleString()} {item.unit || "units"} · {v.status}
                                 </p>
                                 {v.variantAttributes && Object.keys(v.variantAttributes).length > 0 && (
                                     <p className="text-[11px] mt-1" style={{ color: "var(--text-muted)" }}>
@@ -199,8 +199,8 @@ export default function CropDetailPage() {
                 <h2 className="font-semibold flex items-center gap-2 mb-4" style={{ color: "var(--text-primary)" }}>
                     <GitMerge size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> Allocation History
                 </h2>
-                {cropAllocations.length === 0 ? (
-                    <p className="text-sm text-center py-6" style={{ color: "var(--text-muted)" }}>No allocations for this crop</p>
+                {itemAllocations.length === 0 ? (
+                    <p className="text-sm text-center py-6" style={{ color: "var(--text-muted)" }}>No allocations for this item</p>
                 ) : (
                     <table className="w-full text-sm">
                         <thead>
@@ -212,7 +212,7 @@ export default function CropDetailPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {[...cropAllocations].sort((a, b) => b.createdAt - a.createdAt).map((a) => (
+                            {[...itemAllocations].sort((a, b) => b.createdAt - a.createdAt).map((a) => (
                                 <tr key={a._id} style={{ borderBottom: "1px solid var(--border)" }}>
                                     <td className="py-2" style={{ color: "var(--text-muted)" }}>{new Date(a.createdAt).toLocaleDateString()}</td>
                                     <td className="py-2" style={{ color: "var(--text-secondary)" }}>

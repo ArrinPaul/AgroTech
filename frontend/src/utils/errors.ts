@@ -8,7 +8,7 @@ import { ConvexError } from "convex/values";
 
 function stripConvexNoise(message: string): string {
   // Dev deployments prefix messages like:
-  // "[CONVEX M(crops:createCrop)] [Request ID: abc] Server Error\nUncaught ConvexError: Quantity ... at handler (...)"
+  // "[CONVEX M(items:createItem)] [Request ID: abc] Server Error\nUncaught ConvexError: Quantity ... at handler (...)"
   let m = message.replace(/\[CONVEX [^\]]*\]\s*/g, "").replace(/\[Request ID: [^\]]*\]\s*/g, "");
   m = m.replace(/^Server Error\s*/, "");
   m = m.replace(/^Uncaught (Convex)?Error:\s*/m, "");

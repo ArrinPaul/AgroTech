@@ -1,6 +1,6 @@
 export type Role = "ADMIN" | "MANAGER" | "OPERATOR";
 export type IndustryProfile = "AGRICULTURE" | "GENERAL" | "RETAIL" | "MANUFACTURING" | "COLD_CHAIN";
-export type CropStatus =
+export type ItemStatus =
   | "PLANTED"
   | "GROWING"
   | "HARVESTED"
@@ -115,7 +115,7 @@ export interface Warehouse {
   createdAt: number;
 }
 
-export interface Crop {
+export interface Item {
   _id: string;
   name: string;
   sku?: string;
@@ -130,7 +130,7 @@ export interface Crop {
   salesUnitId?: string;
   unitCost?: number;
   quantity: number;
-  status: CropStatus;
+  status: ItemStatus;
   customFields?: Record<string, CustomFieldValue>;
   organizationId: string;
   createdAt: number;
@@ -153,21 +153,16 @@ export interface Resource {
   organizationId: string;
 }
 
-export interface CropResource {
+export interface ItemResource {
   _id: string;
   itemId?: string;
-  cropId?: string;
   resourceId: string;
   requiredQuantity: number;
 }
 
-export type Item = Crop;
-export type ItemResource = CropResource;
-
 export interface Allocation {
   _id: string;
   itemId?: string;
-  cropId?: string;
   warehouseId: string;
   allocatedQuantity: number;
   batchNumber?: string;
@@ -176,7 +171,7 @@ export interface Allocation {
   createdBy: string;
   organizationId: string;
   createdAt: number;
-  cropName?: string;
+  itemName?: string;
   warehouseName?: string;
   createdByName?: string;
 }
