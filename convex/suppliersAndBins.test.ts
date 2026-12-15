@@ -57,4 +57,77 @@ describe("suppliers and storage bins", () => {
     const after = await a.as.OPERATOR.query(api.storageBins.listBinsByWarehouse, { warehouseId: whId });
     expect(after).toHaveLength(0);
   });
+
+  it("enforces bin capacity on allocations (partial, full, overflow) and transfers into full bin", async () => {
+    const { t, a } = await seedWorld();
+    const wh1 = await insertWarehouse(t, a.orgId, { name: "WH-1", totalCapacity: 1000 });
+    const wh2 = await insertWarehouse(t, a.orgId, { name: "WH-2", totalCapacity: 1000 });
+
+    const bin1 = await a.as.MANAGER.mutation(api.storageBins.createBin, {
+      warehouseId: wh1,
+      code: "B-100",
+      capacity: 100,
+    });
+    const bin2 = await a.as.MANAGER.mutation(api.storageBins.createBin, {
+      warehouseId: wh2,
+      code: "B-50",
+      capacity: 50,
+    });
+
+    const itemId = await a.as.MANAGER.mutation(api.items.createItem, {
+      organizationId: a.orgId,
+      name: "Grain Sacks",
+      quantity: 500,
+    });
+
+    // Partial fit (60 into 100)
+    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+      organizationId: a.orgId,
+      itemId,
+      warehouseId: wh1,
+      binId: bin1,
+      quantity: 60,
+    });
+
+    // Exact remaining fit (40 into 40 remaining -> full bin)
+    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+      organizationId: a.orgId,
+      itemId,
+      warehouseId: wh1,
+      binId: bin1,
+      quantity: 40,
+    });
+
+    // Overflow on full bin -> rejected
+    await expectConvexError(
+      a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+        organizationId: a.orgId,
+        itemId,
+        warehouseId: wh1,
+        binId: bin1,
+        quantity: 1,
+      }),
+      /Insufficient capacity in bin B-100/
+    );
+
+    // Fill bin2 to capacity (50), then attempt transfer into full bin2 -> rejected
+    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+      organizationId: a.orgId,
+      itemId,
+      warehouseId: wh2,
+      binId: bin2,
+      quantity: 50,
+    });
+    await expectConvexError(
+      a.as.OPERATOR.mutation(api.transfers.createTransfer, {
+        organizationId: a.orgId,
+        itemId,
+        fromWarehouseId: wh1,
+        toWarehouseId: wh2,
+        toBinId: bin2,
+        quantity: 10,
+      }),
+      /Insufficient capacity in bin B-50/
+    );
+  });
 });

@@ -31,5 +31,30 @@ describe("notifications: email delivery & org settings", () => {
     expect(deliveries).toHaveLength(1);
     expect(deliveries[0].status).toBe("SKIPPED");
     expect(deliveries[0].recipient).toBe("ops@example.com");
+
+    // Opt-out blocks test notification
+    await a.as.ADMIN.mutation(api.organizations.updateOrganization, {
+      id: a.orgId,
+      emailNotificationsEnabled: false,
+    });
+    await expectConvexError(
+      a.as.ADMIN.mutation(api.notifications.sendTestNotification, { organizationId: a.orgId }),
+      /Enable email notifications/
+    );
+
+    // Delivery status FAILED & SENT are recorded and queryable
+    await t.mutation(internal.notifications.recordNotificationDelivery, {
+      organizationId: a.orgId,
+      channel: "email",
+      recipient: "ops@example.com",
+      subject: "Retry Alert",
+      status: "FAILED",
+      error: "HTTP 502",
+    });
+    const after = await a.as.MANAGER.query(api.notifications.listNotificationDeliveries, {
+      organizationId: a.orgId,
+    });
+    expect(after).toHaveLength(2);
+    expect(after.some((d) => d.status === "FAILED" && d.error === "HTTP 502")).toBe(true);
   });
 });

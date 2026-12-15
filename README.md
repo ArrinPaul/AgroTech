@@ -116,12 +116,14 @@ Backend tests live in `convex/*.test.ts` (29 files, 488 tests) and cover auth, t
 
 - **Brand configuration:** Edit `frontend/src/config/brand.ts` to change the application name, short name, tagline, support email, or accent color.
 - **Design tokens:** See [docs/DESIGN.md](docs/DESIGN.md) and `frontend/src/index.css` for the Tailwind 4 `@theme` palette, typography (`Plus Jakarta Sans` + `IBM Plex Mono`), spacing, and light/dark mode variables.
+- **Tenancy & security:** See [docs/TENANCY.md](docs/TENANCY.md) for organization isolation, `orgQuery`/`orgMutation` wrappers, and automated tenancy tests.
+- **Extensibility:** See [docs/EXTENDING.md](docs/EXTENDING.md) for metadata-driven custom fields across entities and Convex schema limits.
 - **Methodology:** See [METHODOLOGY.md](./METHODOLOGY.md) for details on allocation transactions, forecasts, and alert thresholds.
 
 ## Known limitations
 
 - **Rate limits are fixed per-user quotas** (for example 60 allocations and 30 warehouse creations per minute, see `convex/lib/rateLimit.ts`). They are not configurable per organization.
-- **End-to-end specs:** Public Playwright specs (`public-pages.spec.ts`, `accessibility-perf.spec.ts`) run against `npm run dev`. Authenticated specs (`authenticated.spec.ts`) require `CLERK_TEST_EMAIL` and `CLERK_TEST_PASSWORD`.
+- **End-to-end specs:** Public Playwright specs (`public-pages.spec.ts`, `accessibility-perf.spec.ts`) run against `npm run dev`. Authenticated specs (`authenticated.spec.ts`, `operations-and-admin.spec.ts`) require `CLERK_TEST_EMAIL` and `CLERK_TEST_PASSWORD`.
 
 ## Deploying to production
 
