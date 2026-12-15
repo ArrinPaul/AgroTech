@@ -13,6 +13,7 @@ interface OrgSummary {
   locale?: string;
   currency?: string;
   timezone?: string;
+  valuationMethod?: "FIFO" | "FEFO" | "WEIGHTED_AVG";
   customDomainConfig?: CustomDomainConfig;
 }
 

@@ -4,6 +4,7 @@ import { api } from "../../../convex/_generated/api";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { getDomainConfig } from "../config/domain";
+import { formatCurrency } from "../config/i18n";
 import {
     FileBarChart2, Download, Calendar, Warehouse,
     GitMerge, FlaskConical, TrendingUp, TrendingDown, AlertCircle, FileText, Printer,
@@ -15,8 +16,9 @@ import {
 } from "recharts";
 import { useToast } from "../components/Toast";
 
-type Tab = "dashboard" | "warehouse" | "allocation" | "resource" | "crop";
+type Tab = "dashboard" | "warehouse" | "allocation" | "resource" | "crop" | "valuation";
 type GroupBy = "crop" | "warehouse" | "date";
+type ValuationMethod = "FIFO" | "FEFO" | "WEIGHTED_AVG";
 
 const COLORS = [
     "var(--chart-1)",
@@ -51,6 +53,7 @@ export default function ReportsPage() {
         resources.reduce((s, r) => s + (r.stockQuantity ?? 0) * (r.unitCost ?? 0), 0);
     const { addToast } = useToast();
     const [tab, setTab] = useState<Tab>("dashboard");
+    const [valMethod, setValMethod] = useState<ValuationMethod | "DEFAULT">("DEFAULT");
     const [groupBy, setGroupBy] = useState<GroupBy>("crop");
 
     // Date range — default last 90 days
@@ -96,6 +99,16 @@ export default function ReportsPage() {
         api.reports.getDashboardSummary,
         tab === "dashboard" && selectedOrganization
             ? { organizationId: selectedOrganization._id }
+            : "skip"
+    );
+
+    const valuationReport = useQuery(
+        api.reports.getValuationReport,
+        tab === "valuation" && selectedOrganization
+            ? {
+                organizationId: selectedOrganization._id,
+                method: valMethod === "DEFAULT" ? undefined : valMethod,
+            }
             : "skip"
     );
 
@@ -188,6 +201,7 @@ export default function ReportsPage() {
         { key: "allocation", label: "Allocations", icon: GitMerge },
         { key: "resource", label: "Resources", icon: FlaskConical },
         { key: "crop", label: "Crops", icon: TrendingUp },
+        { key: "valuation", label: "Valuation", icon: FileText },
     ];
 
     const UTIL_COLOR = (pct: number) => pct > 95 ? "var(--chart-5)" : pct > 80 ? "var(--chart-3)" : "var(--chart-1)";
@@ -198,7 +212,8 @@ export default function ReportsPage() {
         (tab === "warehouse" && !warehouseReport) ||
         (tab === "allocation" && !allocationReport) ||
         (tab === "resource" && !resourceReport) ||
-        (tab === "crop" && !cropReport);
+        (tab === "crop" && !cropReport) ||
+        (tab === "valuation" && !valuationReport);
 
     if (!selectedOrganization) {
         return (
@@ -659,6 +674,66 @@ export default function ReportsPage() {
                 </>
             )}
 
+            {/* VALUATION TAB */}
+            {tab === "valuation" && valuationReport && (
+                <div className="space-y-5">
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <div className="text-xs text-[var(--text-muted)]">
+                            Active Method: <strong className="text-[var(--text-primary)]">{valuationReport.method}</strong>
+                        </div>
+                        <select
+                            value={valMethod}
+                            onChange={(e) => setValMethod(e.target.value as ValuationMethod | "DEFAULT")}
+                            className="input text-xs w-48"
+                            aria-label="Override valuation method"
+                        >
+                            <option value="DEFAULT">Organization Default</option>
+                            <option value="FIFO">FIFO</option>
+                            <option value="FEFO">FEFO</option>
+                            <option value="WEIGHTED_AVG">Weighted Average</option>
+                        </select>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <KPI label={`${domain.terms.items} Value`} value={formatCurrency(valuationReport.totalItemsValue, selectedOrganization)} />
+                        <KPI label={`${domain.terms.resources} Value`} value={formatCurrency(valuationReport.totalResourcesValue, selectedOrganization)} />
+                        <KPI label="Total Inventory Value" value={formatCurrency(valuationReport.totalInventoryValue, selectedOrganization)} />
+                    </div>
+                    <div className="card overflow-hidden">
+                        <table className="w-full text-sm">
+                            <thead>
+                                <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
+                                    <th scope="col" className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Type</th>
+                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Qty</th>
+                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Unit Cost</th>
+                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Total Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {valuationReport.items.map((row) => (
+                                    <tr key={row.itemId} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
+                                        <td className="px-5 py-3 font-medium text-[var(--text-primary)]">{row.name}</td>
+                                        <td className="px-5 py-3 text-xs text-[var(--text-muted)]">{domain.terms.item}</td>
+                                        <td className="px-5 py-3 text-right tabular-nums">{row.quantity.toLocaleString()}</td>
+                                        <td className="px-5 py-3 text-right tabular-nums">{formatCurrency(row.unitCost, selectedOrganization)}</td>
+                                        <td className="px-5 py-3 text-right font-semibold tabular-nums">{formatCurrency(row.totalValue, selectedOrganization)}</td>
+                                    </tr>
+                                ))}
+                                {valuationReport.resources.map((row) => (
+                                    <tr key={row.resourceId} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
+                                        <td className="px-5 py-3 font-medium text-[var(--text-primary)]">{row.name}</td>
+                                        <td className="px-5 py-3 text-xs text-[var(--text-muted)]">{domain.terms.resource}</td>
+                                        <td className="px-5 py-3 text-right tabular-nums">{row.stockQuantity.toLocaleString()}</td>
+                                        <td className="px-5 py-3 text-right tabular-nums">{formatCurrency(row.unitCost, selectedOrganization)}</td>
+                                        <td className="px-5 py-3 text-right font-semibold tabular-nums">{formatCurrency(row.totalValue, selectedOrganization)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
+
             {/* Summary footer */}
             <div className="card p-4">
                 <div className="flex items-center justify-between text-sm flex-wrap gap-2" style={{ color: "var(--text-muted)" }}>
@@ -668,6 +743,7 @@ export default function ReportsPage() {
                         {tab === "allocation" && allocationReport && `${allocationReport.groups?.length || 0} allocation groups`}
                         {tab === "resource" && resourceReport && `${resourceReport.resources?.length || 0} resources`}
                         {tab === "crop" && cropReport && `${cropReport.crops?.length || 0} crops`}
+                        {tab === "valuation" && valuationReport && `${valuationReport.items.length} ${domain.terms.items.toLowerCase()}, ${valuationReport.resources.length} ${domain.terms.resources.toLowerCase()} (${valuationReport.method})`}
                     </span>
                     <span className="text-xs" style={{ color: "var(--text-muted)" }}>
                         Report generated: {new Date().toLocaleString("en-IN")}

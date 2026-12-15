@@ -352,17 +352,28 @@ export default function AIInsightsPage() {
 
               {/* Resource Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {resourceForecast.resources.map((r, i) => (
+                {resourceForecast.resources.map((r, i) => {
+                  const detail = resourceForecast.forecasts?.[i] as
+                    | { safetyStock?: number; reorderPoint?: number; recommendedOrderNow?: boolean; leadTimeDays?: number }
+                    | undefined;
+                  return (
                   <div key={i} className="card p-4">
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center justify-between mb-2 gap-2">
                       <h4 className="font-medium text-sm text-[var(--text-primary)]">{r.name}</h4>
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                        r.trend === "increasing" ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
-                          : r.trend === "decreasing" ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                          : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
-                      }`}>
-                        {r.trend}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {detail?.recommendedOrderNow && (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                            Reorder Now
+                          </span>
+                        )}
+                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                          r.trend === "increasing" ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
+                            : r.trend === "decreasing" ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
+                            : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+                        }`}>
+                          {r.trend}
+                        </span>
+                      </div>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-xs">
                       <div><span className="text-[var(--text-muted)]">Stock:</span> <span className="font-medium text-[var(--text-primary)]">{r.currentStock.toLocaleString()}</span></div>
@@ -373,9 +384,19 @@ export default function AIInsightsPage() {
                           {r.daysUntilDepletion !== null ? `${r.daysUntilDepletion}d` : "Safe"}
                         </span>
                       </div>
+                      {detail?.safetyStock !== undefined && (
+                        <div><span className="text-[var(--text-muted)]">Safety:</span> <span className="font-medium text-[var(--text-primary)]">{detail.safetyStock.toLocaleString()}</span></div>
+                      )}
+                      {detail?.reorderPoint !== undefined && (
+                        <div><span className="text-[var(--text-muted)]">Reorder Pt:</span> <span className="font-medium text-[var(--text-primary)]">{detail.reorderPoint.toLocaleString()}</span></div>
+                      )}
+                      {detail?.leadTimeDays !== undefined && (
+                        <div><span className="text-[var(--text-muted)]">Lead Time:</span> <span className="font-medium text-[var(--text-primary)]">{detail.leadTimeDays}d</span></div>
+                      )}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </>
           )}

@@ -289,12 +289,15 @@ function PurchaseOrdersModal({
 }) {
   const { addToast } = useToast();
   const pos = useQuery(api.purchaseOrders.listPurchaseOrders, { organizationId });
+  const suggestions = useQuery(api.purchaseOrders.getReorderSuggestions, { organizationId });
+  const priceHistory = useQuery(api.purchaseOrders.getSupplierPriceHistory, { organizationId });
   const createPO = useMutation(api.purchaseOrders.createPurchaseOrder);
   const markOrdered = useMutation(api.purchaseOrders.markOrdered);
   const receivePO = useMutation(api.purchaseOrders.receivePurchaseOrder);
   const cancelPO = useMutation(api.purchaseOrders.cancelPurchaseOrder);
   const [resourceId, setResourceId] = useState("");
   const [qty, setQty] = useState("");
+  const [partialQty, setPartialQty] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
   async function handleCreate(e: React.FormEvent) {
@@ -315,6 +318,41 @@ function PurchaseOrdersModal({
 
   return (
     <div className="space-y-4">
+      {suggestions && suggestions.length > 0 && (
+        <div className="p-3 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 space-y-2">
+          <p className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+            Reorder Suggestions ({suggestions.length})
+          </p>
+          <div className="space-y-1.5">
+            {suggestions.map((s) => (
+              <div key={s.resourceId} className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-[var(--text-primary)]">
+                  <strong>{s.resourceName}</strong> — stock {s.currentStock} / min {s.minStockThreshold} · suggest {s.suggestedQuantity}
+                  {s.supplierName ? ` (${s.supplierName})` : ""}
+                </span>
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      createPO({
+                        organizationId,
+                        resourceId: s.resourceId,
+                        supplierId: s.supplierId,
+                        quantity: s.suggestedQuantity,
+                      })
+                        .then(() => addToast(`Draft PO created for ${s.resourceName}`, "success"))
+                        .catch((e) => addToast(getFriendlyErrorMessage(e), "error"))
+                    }
+                    className="btn btn-secondary text-xs py-0.5 px-2"
+                  >
+                    Create PO
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {canManage && (
         <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <select required value={resourceId} onChange={(e) => setResourceId(e.target.value)} className="input sm:col-span-2">
@@ -329,44 +367,86 @@ function PurchaseOrdersModal({
           </div>
         </form>
       )}
-      <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md max-h-72 overflow-y-auto">
+      <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md max-h-64 overflow-y-auto">
         {!pos ? (
           <p className="p-4 text-xs text-[var(--text-muted)]">Loading purchase orders…</p>
         ) : pos.length === 0 ? (
           <p className="p-4 text-xs text-[var(--text-muted)]">No purchase orders yet.</p>
         ) : (
-          pos.map((po) => (
-            <div key={po._id} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
-              <div>
-                <p className="font-medium text-[var(--text-primary)]">
-                  {po.resourceName} — <span className="font-mono">{po.quantity}</span> {po.resourceUnit ?? "units"}
-                </p>
-                <p className="text-[var(--text-muted)]">
-                  Status: <span className="font-semibold">{po.status}</span>
-                  {po.supplierName ? ` · ${po.supplierName}` : ""}
-                </p>
+          pos.map((po) => {
+            const received = po.receivedQuantity ?? (po.status === "RECEIVED" ? po.quantity : 0);
+            const remaining = Math.max(0, po.quantity - received);
+            const canReceive = po.status === "DRAFT" || po.status === "ORDERED" || po.status === "PARTIALLY_RECEIVED";
+            const inputQty = partialQty[po._id] ?? String(remaining);
+            return (
+              <div key={po._id} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <p className="font-medium text-[var(--text-primary)]">
+                    {po.resourceName} — <span className="font-mono">{received}/{po.quantity}</span> {po.resourceUnit ?? "units"}
+                  </p>
+                  <p className="text-[var(--text-muted)]">
+                    Status: <span className="font-semibold">{po.status}</span>
+                    {po.supplierName ? ` · ${po.supplierName}` : ""}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {canManage && po.status === "DRAFT" && (
+                    <button type="button" onClick={() => markOrdered({ id: po._id }).then(() => addToast("Marked ordered", "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))} className="btn btn-secondary text-xs py-1 px-2">
+                      Mark Ordered
+                    </button>
+                  )}
+                  {canReceive && (
+                    <>
+                      <input
+                        type="number"
+                        min={1}
+                        max={remaining}
+                        value={inputQty}
+                        onChange={(e) => setPartialQty((p) => ({ ...p, [po._id]: e.target.value }))}
+                        className="input w-16 py-1 text-xs font-mono"
+                        aria-label={`Receive quantity for ${po.resourceName}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          receivePO({ id: po._id, quantity: Number(inputQty) || remaining })
+                            .then(() => addToast("Stock received", "success"))
+                            .catch((e) => addToast(getFriendlyErrorMessage(e), "error"))
+                        }
+                        className="btn btn-primary text-xs py-1 px-2"
+                      >
+                        Receive
+                      </button>
+                    </>
+                  )}
+                  {canManage && canReceive && (
+                    <button type="button" onClick={() => cancelPO({ id: po._id }).then(() => addToast("PO cancelled", "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))} className="text-rose-600 hover:underline px-1">
+                      Cancel
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="flex gap-1.5">
-                {canManage && po.status === "DRAFT" && (
-                  <button type="button" onClick={() => markOrdered({ id: po._id }).then(() => addToast("Marked ordered", "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))} className="btn btn-secondary text-xs py-1 px-2">
-                    Mark Ordered
-                  </button>
-                )}
-                {(po.status === "DRAFT" || po.status === "ORDERED") && (
-                  <button type="button" onClick={() => receivePO({ id: po._id }).then(() => addToast("Stock received", "success")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))} className="btn btn-primary text-xs py-1 px-2">
-                    Receive
-                  </button>
-                )}
-                {canManage && (po.status === "DRAFT" || po.status === "ORDERED") && (
-                  <button type="button" onClick={() => cancelPO({ id: po._id }).then(() => addToast("PO cancelled", "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))} className="text-rose-600 hover:underline px-1">
-                    Cancel
-                  </button>
-                )}
-              </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
+      {priceHistory && priceHistory.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Recent Supplier Price History
+          </p>
+          <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md max-h-36 overflow-y-auto">
+            {priceHistory.slice(0, 10).map((h) => (
+              <div key={h._id} className="px-3 py-1.5 flex items-center justify-between text-xs">
+                <span className="text-[var(--text-primary)]">{h.resourceName} · {h.supplierName}</span>
+                <span className="font-mono text-[var(--text-secondary)]">
+                  ${h.unitCost.toFixed(2)} × {h.quantity} ({new Date(h.recordedAt).toLocaleDateString()})
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="flex justify-end">
         <button type="button" onClick={onClose} className="btn btn-secondary">Close</button>
       </div>
