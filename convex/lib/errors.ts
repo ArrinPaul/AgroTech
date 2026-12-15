@@ -11,11 +11,11 @@ export type AllocationErrorType =
 
 export class AllocationError extends Error {
   type: AllocationErrorType;
-  details?: any;
+  details?: unknown;
   constructor(
     type: AllocationErrorType,
     message: string,
-    details?: any
+    details?: unknown
   ) {
     super(message);
     this.name = "AllocationError";
@@ -28,20 +28,21 @@ export class AllocationError extends Error {
 export function createAllocationError(
   type: AllocationErrorType,
   message: string,
-  details?: any
+  details?: unknown
 ): AllocationError {
   return new AllocationError(type, message, details);
 }
 
 // Frontend error type guards
-export function isAllocationError(error: any): error is AllocationError {
-  return error instanceof AllocationError || error?.name === "AllocationError";
+export function isAllocationError(error: unknown): error is AllocationError {
+  return error instanceof AllocationError || (error as { name?: unknown } | null)?.name === "AllocationError";
 }
 
 // Extract error message from Convex responses
-export function extractErrorMessage(error: any): string {
+export function extractErrorMessage(error: unknown): string {
   if (typeof error === "string") return error;
-  if (error?.message) return error.message;
-  if (error?.toString) return error.toString();
+  const message = (error as { message?: unknown } | null)?.message;
+  if (typeof message === "string" && message) return message;
+  if (error != null && typeof (error as { toString?: unknown }).toString === "function") return String(error);
   return "An unknown error occurred";
 }
