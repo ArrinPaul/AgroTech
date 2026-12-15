@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Warehouse, Sprout, FlaskConical, GitMerge,
   BrainCircuit, AlertTriangle, Info, Plus, ArrowUpRight,
+  SlidersHorizontal, ArrowUp, ArrowDown, Trash2, RotateCcw, Save, Columns2,
 } from "lucide-react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
@@ -13,6 +14,12 @@ import { useToast } from "../components/Toast";
 import { getFriendlyErrorMessage } from "../utils/errors";
 import { getDomainConfig } from "../config/domain";
 import {
+  WIDGET_CATALOG,
+  getDefaultDashboardWidgets,
+  type DashboardWidgetInstance,
+  type DashboardWidgetType,
+} from "../config/dashboardTemplates";
+import {
   PageHeader, KPI, Card, CardHeader, CardBody, Button, EmptyState, SkeletonCard,
 } from "../components/ui";
 
@@ -20,6 +27,7 @@ const LazyWarehouseChart = lazy(() => import("../components/charts/WarehouseUtil
 const LazyItemPieChart = lazy(() => import("../components/charts/ItemPieChart"));
 const LazyResourceStockChart = lazy(() => import("../components/charts/ResourceStockChart"));
 const LazyAllocationHistoryChart = lazy(() => import("../components/charts/AllocationHistoryChart"));
+const LazyWarehouseHeatmap = lazy(() => import("../components/WarehouseHeatmap"));
 
 const SEV_STYLE: Record<string, { bg: string; border: string; text: string }> = {
   critical: {
@@ -47,15 +55,95 @@ function ChartFallback() {
   );
 }
 
+type EditScopeKey = "org" | "role:ADMIN" | "role:MANAGER" | "role:OPERATOR" | "user";
+
+function parseScopeKey(key: EditScopeKey): { scope: "org" | "role" | "user"; scopeId?: string } {
+  if (key === "org") return { scope: "org" };
+  if (key === "user") return { scope: "user" };
+  return { scope: "role", scopeId: key.split(":")[1] };
+}
+
 export default function DashboardPage() {
   const { warehouses, crops, resources, allocations, suggestions, isLoading } = useData();
-  const { selectedOrganization } = useOrganization();
+  const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const navigate = useNavigate();
-  const { canManage } = usePermissions();
+  const { canManage, role } = usePermissions();
   const { addToast } = useToast();
   const loadSampleData = useMutation(api.seed.setupTestEnvironment);
+  const saveLayout = useMutation(api.dashboardLayouts.saveDashboardLayout);
+  const resetLayout = useMutation(api.dashboardLayouts.resetDashboardLayout);
   const [seeding, setSeeding] = useState(false);
+
+  const [editMode, setEditMode] = useState(false);
+  const [editScopeKey, setEditScopeKey] = useState<EditScopeKey>("org");
+  const parsedScope = parseScopeKey(editScopeKey);
+
+  const effectiveLayout = useQuery(
+    api.dashboardLayouts.getDashboardLayout,
+    currentOrgId
+      ? editMode
+        ? { organizationId: currentOrgId, scope: parsedScope.scope, scopeId: parsedScope.scopeId }
+        : { organizationId: currentOrgId }
+      : "skip"
+  );
+
+  const defaultWidgets = useMemo(
+    () => getDefaultDashboardWidgets(selectedOrganization?.industry),
+    [selectedOrganization?.industry]
+  );
+
+  const [draftWidgets, setDraftWidgets] = useState<DashboardWidgetInstance[] | null>(null);
+  const [savingLayout, setSavingLayout] = useState(false);
+
+  const serverWidgets: DashboardWidgetInstance[] = useMemo(() => {
+    if (effectiveLayout?.widgets) {
+      return [...effectiveLayout.widgets]
+        .sort((a, b) => a.y - b.y || a.x - b.x)
+        .map((w) => ({
+          id: w.id,
+          type: w.type as DashboardWidgetType,
+          x: w.x,
+          y: w.y,
+          w: w.w,
+          h: w.h,
+          config: w.config as Record<string, unknown> | undefined,
+        }));
+    }
+    return defaultWidgets;
+  }, [effectiveLayout, defaultWidgets]);
+
+  const activeWidgets: DashboardWidgetInstance[] = useMemo(
+    () => (editMode && draftWidgets ? draftWidgets : serverWidgets),
+    [editMode, draftWidgets, serverWidgets]
+  );
+
+  // Conditional widget queries
+  const hasLotsWidget = activeWidgets.some((w) => w.type === "expiring_lots");
+  const hasOrdersWidget = activeWidgets.some((w) => w.type === "open_orders");
+  const hasActivityWidget = activeWidgets.some((w) => w.type === "activity_feed");
+  const hasReportWidget = activeWidgets.some((w) => w.type === "saved_report") && canManage;
+
+  const lots = useQuery(
+    api.lots.listLots,
+    currentOrgId && hasLotsWidget ? { organizationId: currentOrgId } : "skip"
+  );
+  const salesOrders = useQuery(
+    api.salesOrders.listSalesOrders,
+    currentOrgId && hasOrdersWidget ? { organizationId: currentOrgId } : "skip"
+  );
+  const purchaseOrders = useQuery(
+    api.purchaseOrders.listPurchaseOrders,
+    currentOrgId && hasOrdersWidget ? { organizationId: currentOrgId } : "skip"
+  );
+  const recentActivity = useQuery(
+    api.auditLogs.getRecentActivity,
+    currentOrgId && hasActivityWidget ? { organizationId: currentOrgId, limit: 6 } : "skip"
+  );
+  const valuationReport = useQuery(
+    api.reports.getValuationReport,
+    currentOrgId && hasReportWidget ? { organizationId: currentOrgId } : "skip"
+  );
 
   const isEmpty = !isLoading && warehouses.length === 0 && crops.length === 0 && resources.length === 0;
 
@@ -69,6 +157,93 @@ export default function DashboardPage() {
     } finally {
       setSeeding(false);
     }
+  }
+
+  async function handleSaveLayout() {
+    if (!currentOrgId || !draftWidgets) return;
+    setSavingLayout(true);
+    try {
+      const normalized = draftWidgets.map((w, idx) => ({
+        id: w.id,
+        type: w.type,
+        x: w.w === 2 ? 0 : idx % 2,
+        y: idx,
+        w: w.w,
+        h: w.h,
+        config: w.config,
+      }));
+      await saveLayout({
+        organizationId: currentOrgId,
+        scope: parsedScope.scope,
+        scopeId: parsedScope.scopeId,
+        templateId: selectedOrganization?.industry ?? "AGRICULTURE",
+        widgets: normalized,
+      });
+      addToast("Dashboard layout saved", "success");
+      setEditMode(false);
+    } catch (e) {
+      addToast(getFriendlyErrorMessage(e), "error");
+    } finally {
+      setSavingLayout(false);
+    }
+  }
+
+  async function handleResetLayout() {
+    if (!currentOrgId) return;
+    setSavingLayout(true);
+    try {
+      await resetLayout({
+        organizationId: currentOrgId,
+        scope: parsedScope.scope,
+        scopeId: parsedScope.scopeId,
+      });
+      addToast("Dashboard reset to default", "info");
+      setEditMode(false);
+    } catch (e) {
+      addToast(getFriendlyErrorMessage(e), "error");
+    } finally {
+      setSavingLayout(false);
+    }
+  }
+
+  function addWidget(type: DashboardWidgetType) {
+    const def = WIDGET_CATALOG.find((d) => d.type === type);
+    if (!def) return;
+    setDraftWidgets((prev) => {
+      const list = prev ?? serverWidgets;
+      return [
+        ...list,
+        {
+          id: `w-${type}-${Date.now()}`,
+          type,
+          x: 0,
+          y: list.length,
+          w: def.defaultW,
+          h: def.defaultH,
+        },
+      ];
+    });
+  }
+
+  function moveWidget(idx: number, dir: -1 | 1) {
+    setDraftWidgets((prev) => {
+      const list = [...(prev ?? serverWidgets)];
+      const nextIdx = idx + dir;
+      if (nextIdx < 0 || nextIdx >= list.length) return list;
+      const [item] = list.splice(idx, 1);
+      list.splice(nextIdx, 0, item);
+      return list;
+    });
+  }
+
+  function toggleWidth(idx: number) {
+    setDraftWidgets((prev) =>
+      (prev ?? serverWidgets).map((w, i) => (i === idx ? { ...w, w: w.w === 2 ? 1 : 2 } : w))
+    );
+  }
+
+  function removeWidget(idx: number) {
+    setDraftWidgets((prev) => (prev ?? serverWidgets).filter((_, i) => i !== idx));
   }
 
   const totalCapacity = warehouses.reduce((s, w) => s + w.totalCapacity, 0);
@@ -108,11 +283,412 @@ export default function DashboardPage() {
     });
   })();
 
-  const recentAllocations = [...allocations]
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, 5);
-
+  const recentAllocations = [...allocations].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
   const topSuggestions = suggestions.slice(0, 5);
+  const lowStockResources = resources.filter((r) => r.stockQuantity < (r.minStockThreshold ?? 50));
+
+  const permittedCatalog = WIDGET_CATALOG.filter((d) =>
+    role ? d.requiredRoles.includes(role) : true
+  );
+
+  function renderWidget(w: DashboardWidgetInstance) {
+    switch (w.type) {
+      case "kpi_strip":
+        return isLoading ? (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <KPI
+              label={`Total ${domain.terms.warehouses}`}
+              value={warehouses.length}
+              meta={totalCapacity > 0 ? `${avgUtil}% overall utilization` : "No capacity configured"}
+              icon={<Warehouse size={18} />}
+            />
+            <KPI
+              label={`Total ${domain.terms.items}`}
+              value={crops.length}
+              meta={`${crops.filter((c) => c.status === "STORED").length} stored`}
+              icon={<Sprout size={18} />}
+            />
+            <KPI
+              label={domain.terms.resources}
+              value={resources.length}
+              meta={`${lowStockResources.length} low stock`}
+              icon={<FlaskConical size={18} />}
+            />
+            <KPI
+              label={`Active ${domain.terms.allocations}`}
+              value={allocations.length}
+              meta={`${usedCapacity.toLocaleString()} units stored`}
+              icon={<GitMerge size={18} />}
+            />
+          </div>
+        );
+
+      case "quick_actions":
+        return (
+          <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Quick actions
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" size="sm" onClick={() => navigate("/allocations")}>
+                New allocation
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => navigate("/sales-orders")}>
+                Sales orders
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => navigate("/cycle-counts")}>
+                Cycle counts
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => navigate("/lots")}>
+                Lots & recall
+              </Button>
+            </div>
+          </Card>
+        );
+
+      case "warehouse_util_chart":
+        return (
+          <Card>
+            <CardHeader title="Warehouse Utilization" description="Used vs. available capacity per facility" />
+            <CardBody>
+              <Suspense fallback={<ChartFallback />}>
+                <LazyWarehouseChart data={warehouseUtilData} />
+              </Suspense>
+            </CardBody>
+          </Card>
+        );
+
+      case "item_pie_chart":
+        return (
+          <Card>
+            <CardHeader title={`${domain.terms.item} Status Distribution`} description="Count of batches by lifecycle stage" />
+            <CardBody>
+              <Suspense fallback={<ChartFallback />}>
+                <LazyItemPieChart data={cropStatusData} />
+              </Suspense>
+            </CardBody>
+          </Card>
+        );
+
+      case "resource_stock_chart":
+        return (
+          <Card>
+            <CardHeader title="Resource Stock Levels" description="Current on-hand quantities" />
+            <CardBody>
+              <Suspense fallback={<ChartFallback />}>
+                <LazyResourceStockChart data={resourceData} />
+              </Suspense>
+            </CardBody>
+          </Card>
+        );
+
+      case "allocation_history_chart":
+        return (
+          <Card>
+            <CardHeader title="Allocation History" description="Daily and cumulative allocated volume" />
+            <CardBody>
+              <Suspense fallback={<ChartFallback />}>
+                <LazyAllocationHistoryChart data={allocationHistoryData} />
+              </Suspense>
+            </CardBody>
+          </Card>
+        );
+
+      case "capacity_heatmap":
+        return (
+          <Card>
+            <CardHeader title="Facility Capacity Heatmap" description="Utilization across all warehouses" />
+            <CardBody>
+              <Suspense fallback={<ChartFallback />}>
+                <LazyWarehouseHeatmap onWarehouseClick={() => navigate("/warehouses")} />
+              </Suspense>
+            </CardBody>
+          </Card>
+        );
+
+      case "low_stock_watchlist":
+        return (
+          <Card>
+            <CardHeader
+              title="Low-stock watchlist"
+              actions={
+                <Button variant="ghost" size="sm" onClick={() => navigate("/resources")}>
+                  View all <ArrowUpRight size={13} aria-hidden="true" />
+                </Button>
+              }
+            />
+            <CardBody className="p-0">
+              {lowStockResources.length === 0 ? (
+                <p className="p-5 text-xs text-[var(--text-muted)]">All supplies are above reorder thresholds.</p>
+              ) : (
+                <ul className="divide-y divide-[var(--border-light)]">
+                  {lowStockResources.slice(0, 6).map((r) => (
+                    <li key={r._id} className="px-5 py-3 flex items-center justify-between text-xs">
+                      <span className="font-medium text-[var(--text-primary)]">{r.name}</span>
+                      <span className="font-mono tabular-nums text-[var(--status-danger-text)]">
+                        {r.stockQuantity.toLocaleString()} {r.unit ?? "units"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardBody>
+          </Card>
+        );
+
+      case "expiring_lots":
+        return (
+          <Card>
+            <CardHeader
+              title="Expiring & QA lots"
+              actions={
+                <Button variant="ghost" size="sm" onClick={() => navigate("/lots")}>
+                  View all <ArrowUpRight size={13} aria-hidden="true" />
+                </Button>
+              }
+            />
+            <CardBody className="p-0">
+              {!lots || lots.length === 0 ? (
+                <p className="p-5 text-xs text-[var(--text-muted)]">No lots tracked yet.</p>
+              ) : (
+                <ul className="divide-y divide-[var(--border-light)]">
+                  {lots
+                    .filter((l) => l.status !== "ACTIVE" || l.expiresAt !== undefined)
+                    .slice(0, 6)
+                    .map((l) => (
+                      <li key={l._id} className="px-5 py-3 flex items-center justify-between text-xs">
+                        <span className="font-mono font-medium text-[var(--text-primary)]">{l.lotNumber}</span>
+                        <span className="text-[var(--text-secondary)]">
+                          {l.status !== "ACTIVE"
+                            ? l.status
+                            : l.expiresAt
+                              ? `Exp ${new Date(l.expiresAt).toLocaleDateString()}`
+                              : "Active"}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </CardBody>
+          </Card>
+        );
+
+      case "open_orders":
+        return (
+          <Card>
+            <CardHeader
+              title="Open orders"
+              actions={
+                <Button variant="ghost" size="sm" onClick={() => navigate("/sales-orders")}>
+                  Orders <ArrowUpRight size={13} aria-hidden="true" />
+                </Button>
+              }
+            />
+            <CardBody className="space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--text-secondary)]">Open sales orders</span>
+                <span className="font-mono font-semibold tabular-nums">
+                  {(salesOrders ?? []).filter((o) => o.status !== "SHIPPED" && o.status !== "CANCELLED").length}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--text-secondary)]">Pending purchase orders</span>
+                <span className="font-mono font-semibold tabular-nums">
+                  {(purchaseOrders ?? []).filter((o) => o.status !== "RECEIVED" && o.status !== "CANCELLED").length}
+                </span>
+              </div>
+            </CardBody>
+          </Card>
+        );
+
+      case "activity_feed":
+        return (
+          <Card>
+            <CardHeader
+              title="Recent activity"
+              actions={
+                <Button variant="ghost" size="sm" onClick={() => navigate("/audit-log")}>
+                  Audit log <ArrowUpRight size={13} aria-hidden="true" />
+                </Button>
+              }
+            />
+            <CardBody className="p-0">
+              {!recentActivity || recentActivity.length === 0 ? (
+                <p className="p-5 text-xs text-[var(--text-muted)]">No recent activity.</p>
+              ) : (
+                <ul className="divide-y divide-[var(--border-light)]">
+                  {recentActivity.map((log) => (
+                    <li key={log._id} className="px-5 py-2.5 flex items-center justify-between text-xs">
+                      <span className="font-medium text-[var(--text-primary)]">{log.action}</span>
+                      <span className="font-mono text-[var(--text-muted)]">
+                        {new Date(log.timestamp).toLocaleDateString()}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardBody>
+          </Card>
+        );
+
+      case "saved_report":
+        return (
+          <Card>
+            <CardHeader
+              title="Inventory valuation snapshot"
+              actions={
+                <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}>
+                  Reports <ArrowUpRight size={13} aria-hidden="true" />
+                </Button>
+              }
+            />
+            <CardBody className="grid grid-cols-3 gap-4 text-xs">
+              <div>
+                <p className="text-[var(--text-muted)]">Method</p>
+                <p className="font-mono font-semibold mt-1">{valuationReport?.method ?? "—"}</p>
+              </div>
+              <div>
+                <p className="text-[var(--text-muted)]">Items value</p>
+                <p className="font-mono font-semibold tabular-nums mt-1">
+                  ${(valuationReport?.totalItemsValue ?? 0).toLocaleString()}
+                </p>
+              </div>
+              <div>
+                <p className="text-[var(--text-muted)]">Total valuation</p>
+                <p className="font-mono font-semibold tabular-nums mt-1">
+                  ${(valuationReport?.totalInventoryValue ?? 0).toLocaleString()}
+                </p>
+              </div>
+            </CardBody>
+          </Card>
+        );
+
+      case "ai_recommendations":
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <Card>
+              <CardHeader
+                title="Recent Allocations"
+                actions={
+                  <Button variant="ghost" size="sm" onClick={() => navigate("/allocations")}>
+                    View all
+                    <ArrowUpRight size={13} aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <CardBody className="p-0">
+                {isLoading && recentAllocations.length === 0 ? (
+                  <div role="status" aria-label="Loading allocations" className="py-12 flex justify-center">
+                    <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
+                  </div>
+                ) : recentAllocations.length === 0 ? (
+                  <div className="p-5">
+                    <EmptyState
+                      icon={<GitMerge size={20} />}
+                      title="No allocations yet"
+                      description="Allocate a crop batch to a warehouse to track storage usage."
+                      action={
+                        <Button variant="secondary" size="sm" onClick={() => navigate("/allocations")}>
+                          Create allocation
+                        </Button>
+                      }
+                    />
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-[var(--border-light)]">
+                    {recentAllocations.map((al) => (
+                      <li key={al._id}>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/allocations/${al._id}`)}
+                          className="w-full flex items-center justify-between gap-3 px-5 py-3 text-left hover:bg-[var(--surface-hover)] transition-colors"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-[var(--text-primary)] truncate">
+                              {al.cropName ?? "Unknown crop"} → {al.warehouseName ?? "Unknown warehouse"}
+                            </p>
+                            <p className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
+                              {new Date(al.createdAt).toLocaleDateString()}
+                            </p>
+                          </div>
+                          <span className="text-xs font-mono font-semibold tabular-nums text-[var(--text-primary)] flex-shrink-0">
+                            {(al.allocatedQuantity ?? 0).toLocaleString()} units
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardBody>
+            </Card>
+
+            <Card>
+              <CardHeader
+                title="Operational Insights"
+                actions={
+                  <Button variant="ghost" size="sm" onClick={() => navigate("/ai-insights")}>
+                    View all
+                    <ArrowUpRight size={13} aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <CardBody>
+                {isLoading && topSuggestions.length === 0 ? (
+                  <div role="status" aria-label="Loading insights" className="py-12 flex justify-center">
+                    <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
+                  </div>
+                ) : topSuggestions.length === 0 ? (
+                  <EmptyState
+                    icon={<BrainCircuit size={20} />}
+                    title="No insights available"
+                    description="Capacity and depletion recommendations appear automatically as records grow."
+                  />
+                ) : (
+                  <div className="space-y-2.5">
+                    {topSuggestions.map((s, i) => {
+                      const sev = SEV_STYLE[s.severity] ?? SEV_STYLE.info;
+                      const Icon = s.severity === "info" ? Info : AlertTriangle;
+                      return (
+                        <div
+                          key={i}
+                          className="rounded-md border px-3.5 py-3"
+                          style={{ background: sev.bg, borderColor: sev.border }}
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <Icon
+                              size={15}
+                              className="mt-0.5 flex-shrink-0"
+                              style={{ color: sev.text }}
+                              aria-hidden="true"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-[var(--text-primary)]">
+                                <span className="sr-only">{s.severity}: </span>
+                                {s.title}
+                              </p>
+                              <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
+                                {s.message}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardBody>
+            </Card>
+          </div>
+        );
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -121,6 +697,18 @@ export default function DashboardPage() {
         description={`Real-time overview of ${domain.terms.warehouses.toLowerCase()}, ${domain.terms.items.toLowerCase()}, and ${domain.terms.resources.toLowerCase()}.`}
         actions={
           <>
+            {canManage && (
+              <Button
+                variant={editMode ? "primary" : "secondary"}
+                onClick={() => {
+                  setDraftWidgets(null);
+                  setEditMode((v) => !v);
+                }}
+              >
+                <SlidersHorizontal size={15} aria-hidden="true" />
+                {editMode ? "Done editing" : "Customize"}
+              </Button>
+            )}
             {canManage && (
               <Button variant="secondary" onClick={() => navigate("/warehouses")}>
                 <Plus size={15} aria-hidden="true" />
@@ -134,6 +722,58 @@ export default function DashboardPage() {
           </>
         }
       />
+
+      {editMode && canManage && (
+        <Card className="p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Editing scope:
+                <select
+                  aria-label="Layout scope"
+                  value={editScopeKey}
+                  onChange={(e) => {
+                    setDraftWidgets(null);
+                    setEditScopeKey(e.target.value as EditScopeKey);
+                  }}
+                  className="input text-xs ml-2 w-48 py-1"
+                >
+                  <option value="org">Organization default</option>
+                  <option value="role:ADMIN">Role: ADMIN</option>
+                  <option value="role:MANAGER">Role: MANAGER</option>
+                  <option value="role:OPERATOR">Role: OPERATOR</option>
+                  <option value="user">My personal layout</option>
+                </select>
+              </label>
+
+              <select
+                aria-label="Add widget"
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) addWidget(e.target.value as DashboardWidgetType);
+                }}
+                className="input text-xs w-52 py-1"
+              >
+                <option value="">+ Add widget...</option>
+                {permittedCatalog.map((d) => (
+                  <option key={d.type} value={d.type}>
+                    {d.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={handleResetLayout} loading={savingLayout}>
+                <RotateCcw size={13} aria-hidden="true" /> Reset default
+              </Button>
+              <Button variant="primary" size="sm" onClick={handleSaveLayout} loading={savingLayout}>
+                <Save size={13} aria-hidden="true" /> Save layout
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {isEmpty && (
         <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -161,198 +801,55 @@ export default function DashboardPage() {
         </Card>
       )}
 
-      {/* KPI Row */}
-      {isLoading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KPI
-            label={`Total ${domain.terms.warehouses}`}
-            value={warehouses.length}
-            meta={totalCapacity > 0 ? `${avgUtil}% overall utilization` : "No capacity configured"}
-            icon={<Warehouse size={18} />}
-          />
-          <KPI
-            label={`Total ${domain.terms.items}`}
-            value={crops.length}
-            meta={`${crops.filter((c) => c.status === "STORED").length} stored`}
-            icon={<Sprout size={18} />}
-          />
-          <KPI
-            label={domain.terms.resources}
-            value={resources.length}
-            meta={`${resources.filter((r) => r.stockQuantity < (r.minStockThreshold ?? 50)).length} low stock`}
-            icon={<FlaskConical size={18} />}
-          />
-          <KPI
-            label={`Active ${domain.terms.allocations}`}
-            value={allocations.length}
-            meta={`${usedCapacity.toLocaleString()} units stored`}
-            icon={<GitMerge size={18} />}
-          />
-        </div>
-      )}
-
-      {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Card>
-          <CardHeader title="Warehouse Utilization" description="Used vs. available capacity per facility" />
-          <CardBody>
-            <Suspense fallback={<ChartFallback />}>
-              <LazyWarehouseChart data={warehouseUtilData} />
-            </Suspense>
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader title={`${domain.terms.item} Status Distribution`} description="Count of batches by lifecycle stage" />
-          <CardBody>
-            <Suspense fallback={<ChartFallback />}>
-              <LazyItemPieChart data={cropStatusData} />
-            </Suspense>
-          </CardBody>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Card>
-          <CardHeader title="Resource Stock Levels" description="Current on-hand quantities" />
-          <CardBody>
-            <Suspense fallback={<ChartFallback />}>
-              <LazyResourceStockChart data={resourceData} />
-            </Suspense>
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader title="Allocation History" description="Daily and cumulative allocated volume" />
-          <CardBody>
-            <Suspense fallback={<ChartFallback />}>
-              <LazyAllocationHistoryChart data={allocationHistoryData} />
-            </Suspense>
-          </CardBody>
-        </Card>
-      </div>
-
-      {/* Bottom row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Card>
-          <CardHeader
-            title="Recent Allocations"
-            actions={
-              <Button variant="ghost" size="sm" onClick={() => navigate("/allocations")}>
-                View all
-                <ArrowUpRight size={13} aria-hidden="true" />
-              </Button>
-            }
-          />
-          <CardBody className="p-0">
-            {isLoading && recentAllocations.length === 0 ? (
-              <div role="status" aria-label="Loading allocations" className="py-12 flex justify-center">
-                <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
-              </div>
-            ) : recentAllocations.length === 0 ? (
-              <div className="p-5">
-                <EmptyState
-                  icon={<GitMerge size={20} />}
-                  title="No allocations yet"
-                  description="Allocate a crop batch to a warehouse to track storage usage."
-                  action={
-                    <Button variant="secondary" size="sm" onClick={() => navigate("/allocations")}>
-                      Create allocation
-                    </Button>
-                  }
-                />
-              </div>
-            ) : (
-              <ul className="divide-y divide-[var(--border-light)]">
-                {recentAllocations.map((al) => (
-                  <li key={al._id}>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/allocations/${al._id}`)}
-                      className="w-full flex items-center justify-between gap-3 px-5 py-3 text-left hover:bg-[var(--surface-hover)] transition-colors"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-[var(--text-primary)] truncate">
-                          {al.cropName ?? "Unknown crop"} → {al.warehouseName ?? "Unknown warehouse"}
-                        </p>
-                        <p className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
-                          {new Date(al.createdAt).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <span className="text-xs font-mono font-semibold tabular-nums text-[var(--text-primary)] flex-shrink-0">
-                        {(al.allocatedQuantity ?? 0).toLocaleString()} units
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="Operational Insights"
-            actions={
-              <Button variant="ghost" size="sm" onClick={() => navigate("/ai-insights")}>
-                View all
-                <ArrowUpRight size={13} aria-hidden="true" />
-              </Button>
-            }
-          />
-          <CardBody>
-            {isLoading && topSuggestions.length === 0 ? (
-              <div role="status" aria-label="Loading insights" className="py-12 flex justify-center">
-                <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
-              </div>
-            ) : topSuggestions.length === 0 ? (
-              <EmptyState
-                icon={<BrainCircuit size={20} />}
-                title="No insights available"
-                description="Capacity and depletion recommendations appear automatically as records grow."
-              />
-            ) : (
-              <div className="space-y-2.5">
-                {topSuggestions.map((s, i) => {
-                  const sev = SEV_STYLE[s.severity] ?? SEV_STYLE.info;
-                  const Icon = s.severity === "info" ? Info : AlertTriangle;
-                  return (
-                    <div
-                      key={i}
-                      className="rounded-md border px-3.5 py-3"
-                      style={{ background: sev.bg, borderColor: sev.border }}
-                    >
-                      <div className="flex items-start gap-2.5">
-                        <Icon
-                          size={15}
-                          className="mt-0.5 flex-shrink-0"
-                          style={{ color: sev.text }}
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-[var(--text-primary)]">
-                            <span className="sr-only">{s.severity}: </span>
-                            {s.title}
-                          </p>
-                          <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
-                            {s.message}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+        {activeWidgets.map((w, idx) => (
+          <div key={w.id} className={w.w === 2 ? "lg:col-span-2" : ""}>
+            {editMode && (
+              <div className="mb-1.5 flex items-center justify-between px-2 py-1 rounded border border-[var(--border)] bg-[var(--surface-subtle)] text-xs">
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {WIDGET_CATALOG.find((d) => d.type === w.type)?.title ?? w.type}
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => toggleWidth(idx)}
+                    title="Toggle width (1 or 2 columns)"
+                    className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)]"
+                  >
+                    <Columns2 size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveWidget(idx, -1)}
+                    disabled={idx === 0}
+                    title="Move up"
+                    className="p-1 rounded hover:bg-[var(--surface-hover)] disabled:opacity-40"
+                  >
+                    <ArrowUp size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveWidget(idx, 1)}
+                    disabled={idx === activeWidgets.length - 1}
+                    title="Move down"
+                    className="p-1 rounded hover:bg-[var(--surface-hover)] disabled:opacity-40"
+                  >
+                    <ArrowDown size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeWidget(idx)}
+                    title="Remove widget"
+                    className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--status-danger-text)]"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
               </div>
             )}
-          </CardBody>
-        </Card>
+            {renderWidget(w)}
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -206,8 +206,11 @@ const cases: Case[] = [
   ["notifications.listNotificationDeliveries", (b, c) => b.query(api.notifications.listNotificationDeliveries, { organizationId: c.a.orgId })],
   ["notifications.sendTestNotification", (b, c) => b.mutation(api.notifications.sendTestNotification, { organizationId: c.a.orgId })],
   // dashboard layouts
-  ["dashboardLayouts.getMyDashboardLayout", (b, c) => b.query(api.dashboardLayouts.getMyDashboardLayout, { organizationId: c.a.orgId })],
-  ["dashboardLayouts.saveMyDashboardLayout", (b, c) => b.mutation(api.dashboardLayouts.saveMyDashboardLayout, { organizationId: c.a.orgId, templateId: "general", widgets: [] })],
+  ["dashboardLayouts.getDashboardLayout", (b, c) => b.query(api.dashboardLayouts.getDashboardLayout, { organizationId: c.a.orgId })],
+  ["dashboardLayouts.saveDashboardLayout", (b, c) => b.mutation(api.dashboardLayouts.saveDashboardLayout, { organizationId: c.a.orgId, scope: "org", widgets: [] })],
+  // saved views
+  ["savedViews.listSavedViews", (b, c) => b.query(api.savedViews.listSavedViews, { organizationId: c.a.orgId, entity: "items" })],
+  ["savedViews.createSavedView", (b, c) => b.mutation(api.savedViews.createSavedView, { organizationId: c.a.orgId, entity: "items", name: "Hack", shared: false })],
   // governance
   ["governance.softDeleteItem", (b, c) => b.mutation(api.governance.softDeleteItem, { id: c.itemId })],
   ["governance.restoreItem", (b, c) => b.mutation(api.governance.restoreItem, { id: c.itemId })],

@@ -666,20 +666,48 @@ export default defineSchema({
   })
     .index("by_organization", ["organizationId"]),
 
-  // Per-user customizable dashboard layout & use-case template
+  // Configurable dashboard layouts (org default, role, user)
   dashboardLayouts: defineTable({
     organizationId: v.id("organizations"),
-    userId: v.id("users"),
-    templateId: v.string(),
+    scope: v.union(v.literal("org"), v.literal("role"), v.literal("user")),
+    scopeId: v.optional(v.string()),
+    templateId: v.optional(v.string()),
     widgets: v.array(
       v.object({
         id: v.string(),
-        widgetType: v.string(),
-        colSpan: v.union(v.literal(1), v.literal(2)),
+        type: v.string(),
+        x: v.number(),
+        y: v.number(),
+        w: v.number(),
+        h: v.number(),
+        config: v.optional(v.any()),
       })
     ),
+    version: v.number(),
+    createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_org_user", ["organizationId", "userId"]),
+    .index("by_org_scope", ["organizationId", "scope", "scopeId"]),
+
+  // Saved list views (filters, columns, sort) per user with org sharing
+  savedViews: defineTable({
+    organizationId: v.id("organizations"),
+    userId: v.id("users"),
+    entity: v.string(),
+    name: v.string(),
+    filters: v.optional(v.any()),
+    columns: v.optional(v.array(v.string())),
+    sort: v.optional(
+      v.object({
+        field: v.string(),
+        direction: v.union(v.literal("asc"), v.literal("desc")),
+      })
+    ),
+    shared: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_org_entity", ["organizationId", "entity"]),
 });

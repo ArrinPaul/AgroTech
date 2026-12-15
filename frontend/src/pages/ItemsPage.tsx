@@ -23,6 +23,7 @@ import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button, KPI } from "../components/ui";
 import { getDomainConfig, getStatusMeta } from "../config/domain";
 import { CustomFieldsInput, formatCustomFieldValue } from "../components/CustomFieldsInput";
+import { SavedViewsBar } from "../components/SavedViewsBar";
 import type { Crop, CropStatus, Resource, CropResource, CustomFieldDef, CustomFieldValue } from "../types";
 
 const STATUS_STYLE: Record<CropStatus, { bg: string; text: string; border: string }> = {
@@ -736,6 +737,16 @@ export default function CropsPage() {
           ))}
         </select>
       </div>
+
+      <SavedViewsBar
+        entity="items"
+        currentView={{ filters: { searchQuery, statusFilter } }}
+        onApplyView={(v) => {
+          const f = v.filters ?? {};
+          setSearchQuery(typeof f.searchQuery === "string" ? f.searchQuery : "");
+          setStatusFilter(typeof f.statusFilter === "string" ? (f.statusFilter as CropStatus | "ALL") : "ALL");
+        }}
+      />
 
       {/* Table */}
       {isLoading && crops.length === 0 ? (

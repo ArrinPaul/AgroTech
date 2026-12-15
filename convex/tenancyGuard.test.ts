@@ -97,7 +97,8 @@ describe("tenancyGuard: unauthenticated & no-org rejection", () => {
     await expectConvexError(t.query(api.workOrders.listWorkOrders, { organizationId: a.orgId }), /Not authenticated/);
     await expectConvexError(t.query(api.lots.listLots, { organizationId: a.orgId }), /Not authenticated/);
     await expectConvexError(t.query(api.customFields.listCustomFields, { organizationId: a.orgId }), /Not authenticated/);
-    await expectConvexError(t.query(api.dashboardLayouts.getMyDashboardLayout, { organizationId: a.orgId }), /Not authenticated/);
+    await expectConvexError(t.query(api.dashboardLayouts.getDashboardLayout, { organizationId: a.orgId }), /Not authenticated/);
+    await expectConvexError(t.query(api.savedViews.listSavedViews, { organizationId: a.orgId, entity: "items" }), /Not authenticated/);
   });
 
   it("rejects authenticated callers with no organizationId", async () => {
