@@ -1,52 +1,57 @@
 import { describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { expectConvexError, newTest } from "./test.setup";
+import { createPersonalUser, newTest, seedWorld } from "./test.setup";
 
-describe("auth.createOrGetUser", () => {
-  it("creates a new organization and an ADMIN user for a first-time identity", async () => {
+describe("auth.getCurrentUser", () => {
+  it("returns null when signed out", async () => {
     const t = newTest();
-    const me = t.withIdentity({ subject: "clerk_new", email: "New@Farm.test", name: "Nina Field" });
-    const user = await me.mutation(api.auth.createOrGetUser, {});
-    expect(user).toMatchObject({ clerkId: "clerk_new", email: "new@farm.test", role: "ADMIN", name: "Nina Field" });
-    expect(user?.organizationId).toBeDefined();
-    const orgs = await t.run(async (ctx) => ctx.db.query("organizations").collect());
-    expect(orgs).toHaveLength(1);
-    expect(orgs[0]._id).toBe(user?.organizationId);
-    expect(orgs[0].name).toBe("Nina's Farm");
+    expect(await t.query(api.auth.getCurrentUser, {})).toBeNull();
   });
 
-  it("gives two different identities two different organizations", async () => {
+  it("resolves the user from the token subject (the Convex user id)", async () => {
     const t = newTest();
-    const u1 = await t.withIdentity({ subject: "c1", email: "a@x.test" }).mutation(api.auth.createOrGetUser, {});
-    const u2 = await t.withIdentity({ subject: "c2", email: "b@x.test" }).mutation(api.auth.createOrGetUser, {});
-    expect(u1?.organizationId).toBeDefined();
-    expect(u2?.organizationId).toBeDefined();
-    expect(u1?.organizationId).not.toBe(u2?.organizationId);
+    const me = await createPersonalUser(t, "nina@farm.test", "Nina Field");
+    const user = await me.as.query(api.auth.getCurrentUser, {});
+    expect(user).toMatchObject({ _id: me.userId, email: "nina@farm.test", role: "ADMIN" });
+    expect(user?.organizationId).toBe(me.organizationId);
+  });
+
+  it("never exposes credential fields", async () => {
+    const t = newTest();
+    const me = await createPersonalUser(t, "nina@farm.test");
+    const user = await me.as.query(api.auth.getCurrentUser, {});
+    expect(user).not.toHaveProperty("passwordHash");
+    expect(user).not.toHaveProperty("failedLoginCount");
+    expect(user).not.toHaveProperty("lockedUntil");
+  });
+
+  it("returns null for a subject that is not a user id", async () => {
+    const t = newTest();
+    const stranger = t.withIdentity({ subject: "clerk_legacy_subject" });
+    expect(await stranger.query(api.auth.getCurrentUser, {})).toBeNull();
+  });
+
+  it("gives two sign-ups two separate organizations", async () => {
+    const t = newTest();
+    const u1 = await createPersonalUser(t, "a@x.test");
+    const u2 = await createPersonalUser(t, "b@x.test");
+    expect(u1.organizationId).not.toBe(u2.organizationId);
     expect(await t.run(async (ctx) => ctx.db.query("organizations").collect())).toHaveLength(2);
   });
 
-  it("is idempotent for the same identity", async () => {
-    const t = newTest();
-    const me = t.withIdentity({ subject: "c1", email: "a@x.test" });
-    const first = await me.mutation(api.auth.createOrGetUser, {});
-    const second = await me.mutation(api.auth.createOrGetUser, {});
-    expect(second?._id).toBe(first?._id);
-    expect(second?.organizationId).toBe(first?.organizationId);
-    expect(await t.run(async (ctx) => ctx.db.query("users").collect())).toHaveLength(1);
-    expect(await t.run(async (ctx) => ctx.db.query("organizations").collect())).toHaveLength(1);
+  it("does not leak credentials through team queries", async () => {
+    const { a } = await seedWorld();
+    const users = await a.as.ADMIN.query(api.users.listUsers, { organizationId: a.orgId });
+    for (const u of users) expect(u).not.toHaveProperty("passwordHash");
   });
 
-  it("throws ConvexError when unauthenticated", async () => {
-    const t = newTest();
-    await expectConvexError(t.mutation(api.auth.createOrGetUser, {}), /Not authenticated/);
-    expect(await t.run(async (ctx) => ctx.db.query("organizations").collect())).toHaveLength(0);
-  });
-
-  it("does not trust a client-supplied clerkId over the verified identity", async () => {
-    const t = newTest();
-    const user = await t
-      .withIdentity({ subject: "real", email: "r@x.test" })
-      .mutation(api.auth.createOrGetUser, { clerkId: "someone_else", email: "r@x.test" });
-    expect(user?.clerkId).toBe("real");
+  it("does not leak password hashes through the organization data export", async () => {
+    const { t, a } = await seedWorld();
+    await t.run(async (ctx) => {
+      await ctx.db.patch(a.userIds.MANAGER, { passwordHash: "pbkdf2$sha256$1$AA$AA" });
+    });
+    const exported = await a.as.ADMIN.query(api.governance.exportOrganizationData, { organizationId: a.orgId });
+    expect(exported.users.length).toBeGreaterThan(0);
+    for (const u of exported.users) expect(u).not.toHaveProperty("passwordHash");
   });
 });

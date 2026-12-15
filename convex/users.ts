@@ -1,13 +1,14 @@
 import { ConvexError, v } from "convex/values";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
+import { toPublicUser } from "./lib/auth";
 
 const roleValidator = v.union(v.literal("ADMIN"), v.literal("MANAGER"), v.literal("OPERATOR"));
 
 // NOTE: there is deliberately no public createUser / updateUserOrganization.
 // Both let an admin of ANY org (everyone is admin of their own personal org)
 // pull or pre-register other people's accounts into their tenant. Users are
-// provisioned only by createOrGetUser (own identity) and the Clerk webhook.
+// provisioned only by the sign-up flow in convex/authApi.ts.
 
 // Get user by ID (same organization only)
 export const getUser = orgQuery({
@@ -15,20 +16,7 @@ export const getUser = orgQuery({
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.id);
     if (!user || user.organizationId !== ctx.orgId) return null;
-    return user;
-  },
-});
-
-// Get user by Clerk ID (same organization only)
-export const getUserByClerkId = orgQuery({
-  args: { clerkId: v.string() },
-  handler: async (ctx, args) => {
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkId))
-      .first();
-    if (!user || user.organizationId !== ctx.orgId) return null;
-    return user;
+    return toPublicUser(user);
   },
 });
 
@@ -36,10 +24,11 @@ export const getUserByClerkId = orgQuery({
 export const listUsers = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    return await ctx.db
+    const users = await ctx.db
       .query("users")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
+    return users.map(toPublicUser);
   },
 });
 

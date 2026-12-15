@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { MANAGE_ROLES } from "./lib/auth";
+import { MANAGE_ROLES, toPublicUser } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 
@@ -118,7 +118,7 @@ export const exportOrganizationData = orgQuery({
     return {
       exportedAt: Date.now(),
       organization: org,
-      users,
+      users: users.map(toPublicUser), // never export credential fields
       warehouses,
       storageBins,
       items,

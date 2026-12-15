@@ -2,63 +2,23 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { publicJwks } from "./lib/jwt";
 
 const http = httpRouter();
 
-// Verifies a Svix-signed Clerk webhook.
-// Set CLERK_WEBHOOK_SECRET (starts with "whsec_") in the Convex dashboard.
-async function verifySvix(request: Request, body: string): Promise<boolean> {
-  const secret = process.env.CLERK_WEBHOOK_SECRET;
-  if (!secret) return false;
-  const id = request.headers.get("svix-id");
-  const timestamp = request.headers.get("svix-timestamp");
-  const signatureHeader = request.headers.get("svix-signature");
-  if (!id || !timestamp || !signatureHeader) return false;
-
-  // Reject replays older/newer than 5 minutes
-  const ts = Number(timestamp);
-  if (!Number.isFinite(ts) || Math.abs(Date.now() / 1000 - ts) > 300) return false;
-
-  const keyBytes = Uint8Array.from(atob(secret.replace(/^whsec_/, "")), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${timestamp}.${body}`));
-  const expected = btoa(String.fromCharCode(...new Uint8Array(sig)));
-
-  // Header holds space-separated "v1,<base64>" entries
-  return signatureHeader.split(" ").some((part) => {
-    const [, value] = part.split(",");
-    if (!value || value.length !== expected.length) return false;
-    let diff = 0;
-    for (let i = 0; i < value.length; i++) diff |= value.charCodeAt(i) ^ expected.charCodeAt(i);
-    return diff === 0;
-  });
-}
-
-// Clerk webhook endpoint (optional — the app also syncs users on sign-in)
+// Public signing keys for access tokens issued by convex/authApi.ts.
+// Convex fetches this (see convex/auth.config.ts) to verify every signed-in request.
 http.route({
-  path: "/clerk-webhook",
-  method: "POST",
-  handler: httpAction(async (ctx, request) => {
-    const body = await request.text();
-    if (!(await verifySvix(request, body))) {
-      return new Response(JSON.stringify({ error: "Invalid or missing webhook signature" }), {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
+  path: "/.well-known/jwks.json",
+  method: "GET",
+  handler: httpAction(async () => {
     try {
-      const payload = JSON.parse(body);
-      await ctx.runMutation(internal.auth.handleWebhook, {
-        type: payload.type,
-        data: payload.data,
-      });
-      return new Response(JSON.stringify({ success: true }), {
+      return new Response(JSON.stringify(await publicJwks()), {
         status: 200,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
       });
-    } catch (error: any) {
-      return new Response(JSON.stringify({ error: error.message }), {
+    } catch {
+      return new Response(JSON.stringify({ error: "Auth keys are not configured" }), {
         status: 500,
         headers: { "Content-Type": "application/json" },
       });

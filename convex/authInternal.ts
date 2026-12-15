@@ -1,0 +1,274 @@
+// Internal database operations for the custom auth system. Only convex/authApi.ts
+// calls these (never the client), so none of them trust their arguments for authorization.
+
+import { v } from "convex/values";
+import { internalMutation, internalQuery } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const MAX_FAILED_LOGINS = 5;
+export const LOCKOUT_MS = 15 * 60 * 1000;
+export const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+export const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+
+const tokenType = v.union(v.literal("VERIFY_EMAIL"), v.literal("RESET_PASSWORD"));
+
+// Every new account gets its own organization and is its ADMIN.
+async function createPersonalOrganization(ctx: MutationCtx, displayName: string) {
+  const first = displayName.split(/[\s@]/)[0] || "My";
+  const now = Date.now();
+  return await ctx.db.insert("organizations", {
+    name: `${first}'s Workspace`,
+    createdAt: now,
+    updatedAt: now,
+  });
+}
+
+async function revokeUserSessions(ctx: MutationCtx, userId: Id<"users">) {
+  const now = Date.now();
+  const sessions = await ctx.db
+    .query("authSessions")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+  for (const s of sessions) {
+    if (!s.revokedAt) await ctx.db.patch(s._id, { revokedAt: now });
+  }
+}
+
+export const findUserByEmail = internalQuery({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("users")
+      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .first();
+  },
+});
+
+export const getUserById = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => await ctx.db.get(args.userId),
+});
+
+/** Fixed-window rate limit keyed by an arbitrary string (e.g. "signin:<email>"). Returns false when exceeded. */
+export const consumeRateLimit = internalMutation({
+  args: { key: v.string(), maxAttempts: v.number(), windowMs: v.number() },
+  handler: async (ctx, args) => {
+    const key = `auth:${args.key}`;
+    const now = Date.now();
+    const existing = await ctx.db
+      .query("rateLimits")
+      .withIndex("by_key", (q) => q.eq("key", key))
+      .first();
+    if (!existing) {
+      await ctx.db.insert("rateLimits", { key, attempts: 1, windowStart: now, windowEnd: now + args.windowMs });
+      return true;
+    }
+    if (now > existing.windowEnd) {
+      await ctx.db.patch(existing._id, { attempts: 1, windowStart: now, windowEnd: now + args.windowMs });
+      return true;
+    }
+    if (existing.attempts >= args.maxAttempts) return false;
+    await ctx.db.patch(existing._id, { attempts: existing.attempts + 1 });
+    return true;
+  },
+});
+
+/** Creates the user and their personal organization. Returns null if the email is already registered. */
+export const createAccount = internalMutation({
+  args: {
+    email: v.string(),
+    name: v.string(),
+    passwordHash: v.string(),
+    verified: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query("users")
+      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .first();
+    if (existing) return null;
+    const now = Date.now();
+    const organizationId = await createPersonalOrganization(ctx, args.name || args.email);
+    const userId = await ctx.db.insert("users", {
+      email: args.email,
+      name: args.name,
+      passwordHash: args.passwordHash,
+      emailVerifiedAt: args.verified ? now : undefined,
+      role: "ADMIN",
+      organizationId,
+      createdAt: now,
+      updatedAt: now,
+    });
+    return userId;
+  },
+});
+
+/** Stores a one-time token, invalidating any earlier unused token of the same type. */
+export const storeToken = internalMutation({
+  args: { userId: v.id("users"), type: tokenType, tokenHash: v.string(), ttlMs: v.number() },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    const old = await ctx.db
+      .query("authTokens")
+      .withIndex("by_user_type", (q) => q.eq("userId", args.userId).eq("type", args.type))
+      .collect();
+    for (const t of old) {
+      if (!t.usedAt) await ctx.db.patch(t._id, { usedAt: now });
+    }
+    await ctx.db.insert("authTokens", {
+      userId: args.userId,
+      type: args.type,
+      tokenHash: args.tokenHash,
+      createdAt: now,
+      expiresAt: now + args.ttlMs,
+    });
+  },
+});
+
+/** Marks a token used and returns its user id, or null if it is unknown, expired, used or the wrong type. */
+export const consumeToken = internalMutation({
+  args: { tokenHash: v.string(), type: tokenType },
+  handler: async (ctx, args) => {
+    const token = await ctx.db
+      .query("authTokens")
+      .withIndex("by_token_hash", (q) => q.eq("tokenHash", args.tokenHash))
+      .first();
+    const now = Date.now();
+    if (!token || token.type !== args.type || token.usedAt || token.expiresAt < now) return null;
+    await ctx.db.patch(token._id, { usedAt: now });
+    return token.userId;
+  },
+});
+
+export const markEmailVerified = internalMutation({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) return;
+    await ctx.db.patch(args.userId, {
+      emailVerifiedAt: user.emailVerifiedAt ?? Date.now(),
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+/** Sets a new password, clears lockout, verifies the email (reset proves ownership) and revokes every session. */
+export const setPassword = internalMutation({
+  args: { userId: v.id("users"), passwordHash: v.string(), markVerified: v.boolean() },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) return;
+    const now = Date.now();
+    await ctx.db.patch(args.userId, {
+      passwordHash: args.passwordHash,
+      failedLoginCount: 0,
+      lockedUntil: undefined,
+      emailVerifiedAt: args.markVerified ? (user.emailVerifiedAt ?? now) : user.emailVerifiedAt,
+      updatedAt: now,
+    });
+    await revokeUserSessions(ctx, args.userId);
+  },
+});
+
+export const recordLoginFailure = internalMutation({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) return;
+    const count = (user.failedLoginCount ?? 0) + 1;
+    const locked = count >= MAX_FAILED_LOGINS;
+    await ctx.db.patch(args.userId, {
+      failedLoginCount: locked ? 0 : count,
+      lockedUntil: locked ? Date.now() + LOCKOUT_MS : user.lockedUntil,
+    });
+  },
+});
+
+export const recordLoginSuccess = internalMutation({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.userId, { failedLoginCount: 0, lockedUntil: undefined });
+  },
+});
+
+export const createSession = internalMutation({
+  args: { userId: v.id("users"), refreshTokenHash: v.string(), userAgent: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    await ctx.db.insert("authSessions", {
+      userId: args.userId,
+      refreshTokenHash: args.refreshTokenHash,
+      userAgent: args.userAgent?.slice(0, 200),
+      createdAt: now,
+      expiresAt: now + SESSION_TTL_MS,
+    });
+  },
+});
+
+/**
+ * Rotates a refresh token. A token is single-use: presenting an already-rotated
+ * (revoked) token means it was copied, so every session of that user is revoked.
+ */
+export const rotateSession = internalMutation({
+  args: { oldHash: v.string(), newHash: v.string(), userAgent: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const session = await ctx.db
+      .query("authSessions")
+      .withIndex("by_token_hash", (q) => q.eq("refreshTokenHash", args.oldHash))
+      .first();
+    if (!session) return null;
+    const now = Date.now();
+    if (session.revokedAt) {
+      await revokeUserSessions(ctx, session.userId);
+      return null;
+    }
+    if (session.expiresAt < now) return null;
+    const user = await ctx.db.get(session.userId);
+    if (!user || !user.emailVerifiedAt) return null;
+    await ctx.db.patch(session._id, { revokedAt: now });
+    await ctx.db.insert("authSessions", {
+      userId: session.userId,
+      refreshTokenHash: args.newHash,
+      userAgent: args.userAgent?.slice(0, 200) ?? session.userAgent,
+      createdAt: now,
+      expiresAt: now + SESSION_TTL_MS,
+    });
+    return session.userId;
+  },
+});
+
+export const revokeSession = internalMutation({
+  args: { refreshTokenHash: v.string() },
+  handler: async (ctx, args) => {
+    const session = await ctx.db
+      .query("authSessions")
+      .withIndex("by_token_hash", (q) => q.eq("refreshTokenHash", args.refreshTokenHash))
+      .first();
+    if (session && !session.revokedAt) await ctx.db.patch(session._id, { revokedAt: Date.now() });
+  },
+});
+
+export const revokeAllSessions = internalMutation({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    await revokeUserSessions(ctx, args.userId);
+  },
+});
+
+/** Housekeeping: delete expired sessions and used/expired tokens. Run by cron. */
+export const cleanupAuthRecords = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const sessions = await ctx.db.query("authSessions").take(500);
+    for (const s of sessions) {
+      if (s.expiresAt < now) await ctx.db.delete(s._id);
+    }
+    const tokens = await ctx.db.query("authTokens").take(500);
+    for (const t of tokens) {
+      if (t.expiresAt < now) await ctx.db.delete(t._id);
+    }
+  },
+});

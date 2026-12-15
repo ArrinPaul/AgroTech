@@ -1,7 +1,8 @@
 // Authentication, organization isolation and role checks for every Convex function.
 //
-// Identity comes from the Clerk JWT that ConvexProviderWithClerk attaches to each
-// request (configured in convex/auth.config.ts). These helpers THROW when the
+// Identity comes from the access token issued by our own auth system
+// (convex/authApi.ts, verified through convex/auth.config.ts). The token's
+// subject is the Convex user id. These helpers THROW when the
 // caller is not signed in, has no user record, belongs to another organization,
 // or lacks the required role. Nothing is skipped silently.
 
@@ -22,10 +23,9 @@ type Ctx = QueryCtx | MutationCtx;
 export async function getCurrentUser(ctx: Ctx): Promise<Doc<"users"> | null> {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) return null;
-  return await ctx.db
-    .query("users")
-    .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
-    .first();
+  const userId = ctx.db.normalizeId("users", identity.subject);
+  if (!userId) return null;
+  return await ctx.db.get(userId);
 }
 
 /** Signed-in user with a user record. Throws otherwise. */
@@ -34,12 +34,10 @@ export async function requireUser(ctx: Ctx): Promise<Doc<"users">> {
   if (!identity) {
     throw new ConvexError("Not authenticated. Please sign in again.");
   }
-  const user = await ctx.db
-    .query("users")
-    .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
-    .first();
+  const userId = ctx.db.normalizeId("users", identity.subject);
+  const user = userId ? await ctx.db.get(userId) : null;
   if (!user) {
-    throw new ConvexError("Your account is still being set up. Please refresh in a moment.");
+    throw new ConvexError("Your account was not found. Please sign in again.");
   }
   return user;
 }
@@ -132,4 +130,10 @@ export async function requireWarehouseAccess(
     throw new ConvexError("Warehouse access denied");
   }
   return user;
+}
+
+/** User document without credential fields, safe to return to browsers. */
+export function toPublicUser(user: Doc<"users">) {
+  const { passwordHash: _hash, failedLoginCount: _failed, lockedUntil: _locked, ...safe } = user;
+  return safe;
 }

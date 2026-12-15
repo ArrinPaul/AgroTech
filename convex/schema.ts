@@ -5,8 +5,14 @@ import { industryValidator, itemStatusValidator, resourceTypeValidator } from ".
 export default defineSchema({
   // Users table - synced from Clerk
   users: defineTable({
-    clerkId: v.string(),
+    // Legacy Clerk subject. Kept optional so existing documents stay valid; no longer used for sign-in.
+    clerkId: v.optional(v.string()),
     email: v.string(),
+    // Custom auth. Users migrated from Clerk have no passwordHash until they use "Forgot password".
+    passwordHash: v.optional(v.string()),
+    emailVerifiedAt: v.optional(v.number()),
+    failedLoginCount: v.optional(v.number()),
+    lockedUntil: v.optional(v.number()),
     name: v.optional(v.string()),
     role: v.union(v.literal("ADMIN"), v.literal("MANAGER"), v.literal("OPERATOR")),
     customRoleId: v.optional(v.id("customRoles")),
@@ -14,9 +20,32 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number(),
   })
-    .index("by_clerk_id", ["clerkId"])
     .index("by_email", ["email"])
     .index("by_organization", ["organizationId"]),
+
+  // Refresh-token sessions for the custom auth system. Only a SHA-256 hash of the token is stored.
+  authSessions: defineTable({
+    userId: v.id("users"),
+    refreshTokenHash: v.string(),
+    userAgent: v.optional(v.string()),
+    createdAt: v.number(),
+    expiresAt: v.number(),
+    revokedAt: v.optional(v.number()),
+  })
+    .index("by_token_hash", ["refreshTokenHash"])
+    .index("by_user", ["userId"]),
+
+  // One-time tokens for email verification and password reset (hash only).
+  authTokens: defineTable({
+    userId: v.id("users"),
+    type: v.union(v.literal("VERIFY_EMAIL"), v.literal("RESET_PASSWORD")),
+    tokenHash: v.string(),
+    createdAt: v.number(),
+    expiresAt: v.number(),
+    usedAt: v.optional(v.number()),
+  })
+    .index("by_token_hash", ["tokenHash"])
+    .index("by_user_type", ["userId", "type"]),
 
   // Organizations table
   organizations: defineTable({

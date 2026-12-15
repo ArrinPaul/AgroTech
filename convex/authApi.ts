@@ -1,0 +1,248 @@
+/// <reference types="node" />
+// Public sign-up / sign-in API of the custom auth system (replaces Clerk).
+//
+//  - Passwords: PBKDF2-SHA256 (convex/lib/password.ts), never stored or logged in clear.
+//  - Access token: short-lived RS256 JWT (convex/lib/jwt.ts), verified by Convex via auth.config.ts.
+//  - Refresh token: random, single-use, rotated on every refresh, stored only as a SHA-256 hash.
+//  - Verification / reset tokens: random, single-use, expiring, stored only as a SHA-256 hash.
+//  - Responses for unknown emails are generic so the API does not reveal who has an account.
+
+import { ConvexError, v } from "convex/values";
+import { action } from "./_generated/server";
+import type { ActionCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import {
+  hashPassword,
+  isValidEmail,
+  normalizeEmail,
+  passwordPolicyError,
+  randomToken,
+  sha256Hex,
+  verifyAgainstDummy,
+  verifyPassword,
+} from "./lib/password";
+import { ACCESS_TOKEN_TTL_SECONDS, signAccessToken } from "./lib/jwt";
+import { RESET_TOKEN_TTL_MS, VERIFY_TOKEN_TTL_MS } from "./authInternal";
+
+const HOUR = 60 * 60 * 1000;
+const INVALID_LOGIN = "Invalid email or password.";
+
+function siteUrl(): string {
+  return (process.env.SITE_URL || "http://localhost:5173").replace(/\/$/, "");
+}
+
+function verificationRequired(): boolean {
+  return process.env.AUTH_REQUIRE_EMAIL_VERIFICATION !== "false";
+}
+
+async function limit(ctx: ActionCtx, key: string, maxAttempts: number, windowMs: number) {
+  const ok = await ctx.runMutation(internal.authInternal.consumeRateLimit, { key, maxAttempts, windowMs });
+  if (!ok) throw new ConvexError("Too many attempts. Please wait a few minutes and try again.");
+}
+
+interface TokenPair {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
+
+async function issueTokens(ctx: ActionCtx, userId: Id<"users">, userAgent?: string): Promise<TokenPair> {
+  const refreshToken = randomToken();
+  await ctx.runMutation(internal.authInternal.createSession, {
+    userId,
+    refreshTokenHash: await sha256Hex(refreshToken),
+    userAgent,
+  });
+  return {
+    accessToken: await signAccessToken(userId),
+    refreshToken,
+    expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+  };
+}
+
+async function sendLink(
+  ctx: ActionCtx,
+  userId: Id<"users">,
+  email: string,
+  type: "VERIFY_EMAIL" | "RESET_PASSWORD"
+) {
+  const token = randomToken();
+  await ctx.runMutation(internal.authInternal.storeToken, {
+    userId,
+    type,
+    tokenHash: await sha256Hex(token),
+    ttlMs: type === "VERIFY_EMAIL" ? VERIFY_TOKEN_TTL_MS : RESET_TOKEN_TTL_MS,
+  });
+  const path = type === "VERIFY_EMAIL" ? "verify-email" : "reset-password";
+  await ctx.runAction(internal.authEmail.sendAuthEmail, {
+    to: email,
+    kind: type === "VERIFY_EMAIL" ? "verify" : "reset",
+    link: `${siteUrl()}/${path}?token=${encodeURIComponent(token)}`,
+  });
+}
+
+export const signUp = action({
+  args: { email: v.string(), password: v.string(), name: v.string() },
+  handler: async (ctx, args) => {
+    const email = normalizeEmail(args.email);
+    const name = args.name.trim().slice(0, 100);
+    if (!isValidEmail(email)) throw new ConvexError("Enter a valid email address.");
+    if (!name) throw new ConvexError("Enter your name.");
+    const policy = passwordPolicyError(args.password);
+    if (policy) throw new ConvexError(policy);
+    await limit(ctx, `signup:${email}`, 5, HOUR);
+
+    const verified = !verificationRequired();
+    const userId = await ctx.runMutation(internal.authInternal.createAccount, {
+      email,
+      name,
+      passwordHash: await hashPassword(args.password),
+      verified,
+    });
+
+    if (!userId) {
+      // Already registered. Do not reveal it; an unverified owner just gets a fresh link.
+      const existing = await ctx.runQuery(internal.authInternal.findUserByEmail, { email });
+      if (existing && !existing.emailVerifiedAt) await sendLink(ctx, existing._id, email, "VERIFY_EMAIL");
+      return { status: "verification_sent" as const };
+    }
+    if (verified) return { status: "ready" as const };
+    await sendLink(ctx, userId, email, "VERIFY_EMAIL");
+    return { status: "verification_sent" as const };
+  },
+});
+
+export const verifyEmail = action({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    await limit(ctx, "verify", 60, HOUR);
+    const userId = await ctx.runMutation(internal.authInternal.consumeToken, {
+      tokenHash: await sha256Hex(args.token),
+      type: "VERIFY_EMAIL",
+    });
+    if (!userId) throw new ConvexError("This verification link is invalid or has expired.");
+    await ctx.runMutation(internal.authInternal.markEmailVerified, { userId });
+    return { ok: true as const };
+  },
+});
+
+export const resendVerification = action({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    const email = normalizeEmail(args.email);
+    await limit(ctx, `resend:${email}`, 5, HOUR);
+    const user = await ctx.runQuery(internal.authInternal.findUserByEmail, { email });
+    if (user && user.passwordHash && !user.emailVerifiedAt) await sendLink(ctx, user._id, email, "VERIFY_EMAIL");
+    return { ok: true as const };
+  },
+});
+
+export const signIn = action({
+  args: { email: v.string(), password: v.string(), userAgent: v.optional(v.string()) },
+  handler: async (ctx, args): Promise<TokenPair> => {
+    const email = normalizeEmail(args.email);
+    await limit(ctx, `signin:${email}`, 20, 15 * 60 * 1000);
+
+    const user = await ctx.runQuery(internal.authInternal.findUserByEmail, { email });
+    if (!user || !user.passwordHash) {
+      // Unknown email, or an account migrated from Clerk that has not set a password yet.
+      await verifyAgainstDummy(args.password);
+      throw new ConvexError(INVALID_LOGIN);
+    }
+    if (user.lockedUntil && user.lockedUntil > Date.now()) {
+      await verifyAgainstDummy(args.password);
+      throw new ConvexError("Too many failed sign-ins. Try again in a few minutes or reset your password.");
+    }
+    if (!(await verifyPassword(args.password, user.passwordHash))) {
+      await ctx.runMutation(internal.authInternal.recordLoginFailure, { userId: user._id });
+      throw new ConvexError(INVALID_LOGIN);
+    }
+    if (!user.emailVerifiedAt) {
+      throw new ConvexError("EMAIL_NOT_VERIFIED: Verify your email address before signing in.");
+    }
+    await ctx.runMutation(internal.authInternal.recordLoginSuccess, { userId: user._id });
+    return await issueTokens(ctx, user._id, args.userAgent);
+  },
+});
+
+export const refresh = action({
+  args: { refreshToken: v.string(), userAgent: v.optional(v.string()) },
+  handler: async (ctx, args): Promise<TokenPair> => {
+    const newToken = randomToken();
+    const userId = await ctx.runMutation(internal.authInternal.rotateSession, {
+      oldHash: await sha256Hex(args.refreshToken),
+      newHash: await sha256Hex(newToken),
+      userAgent: args.userAgent,
+    });
+    if (!userId) throw new ConvexError("SESSION_EXPIRED: Please sign in again.");
+    return {
+      accessToken: await signAccessToken(userId),
+      refreshToken: newToken,
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+    };
+  },
+});
+
+export const signOut = action({
+  args: { refreshToken: v.string() },
+  handler: async (ctx, args) => {
+    await ctx.runMutation(internal.authInternal.revokeSession, {
+      refreshTokenHash: await sha256Hex(args.refreshToken),
+    });
+    return { ok: true as const };
+  },
+});
+
+export const requestPasswordReset = action({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    const email = normalizeEmail(args.email);
+    await limit(ctx, `reset:${email}`, 5, HOUR);
+    const user = await ctx.runQuery(internal.authInternal.findUserByEmail, { email });
+    if (user) await sendLink(ctx, user._id, email, "RESET_PASSWORD");
+    return { ok: true as const };
+  },
+});
+
+export const resetPassword = action({
+  args: { token: v.string(), newPassword: v.string() },
+  handler: async (ctx, args) => {
+    const policy = passwordPolicyError(args.newPassword);
+    if (policy) throw new ConvexError(policy);
+    await limit(ctx, "reset-confirm", 60, HOUR);
+    const userId = await ctx.runMutation(internal.authInternal.consumeToken, {
+      tokenHash: await sha256Hex(args.token),
+      type: "RESET_PASSWORD",
+    });
+    if (!userId) throw new ConvexError("This reset link is invalid or has expired.");
+    await ctx.runMutation(internal.authInternal.setPassword, {
+      userId,
+      passwordHash: await hashPassword(args.newPassword),
+      markVerified: true, // opening the emailed link proves the address
+    });
+    return { ok: true as const };
+  },
+});
+
+export const changePassword = action({
+  args: { currentPassword: v.string(), newPassword: v.string() },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new ConvexError("Not authenticated. Please sign in again.");
+    const policy = passwordPolicyError(args.newPassword);
+    if (policy) throw new ConvexError(policy);
+    const userId = identity.subject as Id<"users">;
+    await limit(ctx, `change:${userId}`, 10, HOUR);
+    const user = await ctx.runQuery(internal.authInternal.getUserById, { userId });
+    if (!user || !user.passwordHash || !(await verifyPassword(args.currentPassword, user.passwordHash))) {
+      throw new ConvexError("Current password is incorrect.");
+    }
+    await ctx.runMutation(internal.authInternal.setPassword, {
+      userId,
+      passwordHash: await hashPassword(args.newPassword),
+      markVerified: false,
+    });
+    return { ok: true as const };
+  },
+});

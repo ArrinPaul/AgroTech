@@ -6,6 +6,7 @@
 // `*.test.ts`), so this helper is never deployed by `npx convex dev`. The glob
 // below uses the pattern from the Convex docs and also skips files with more
 // than one dot, so test files are never loaded as Convex modules.
+import { internal } from "./_generated/api";
 import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
 import { expect } from "vitest";
@@ -25,7 +26,6 @@ export function newTest() {
 export interface OrgFixture {
   orgId: Id<"organizations">;
   userIds: Record<Role, Id<"users">>;
-  clerkIds: Record<Role, string>;
   as: Record<Role, AsUser>;
 }
 
@@ -43,14 +43,11 @@ async function seedOrg(t: TestConvex, label: string): Promise<OrgFixture> {
     ctx.db.insert("organizations", { name: `Org ${label}`, createdAt: now, updatedAt: now })
   );
   const userIds = {} as Record<Role, Id<"users">>;
-  const clerkIds = {} as Record<Role, string>;
   const as = {} as Record<Role, AsUser>;
   for (const role of ROLES) {
-    const clerkId = `clerk_${label}_${role}`;
     const email = `${role.toLowerCase()}@${label.toLowerCase()}.test`;
     userIds[role] = await t.run(async (ctx) =>
       ctx.db.insert("users", {
-        clerkId,
         email,
         name: `${label} ${role}`,
         role,
@@ -59,10 +56,10 @@ async function seedOrg(t: TestConvex, label: string): Promise<OrgFixture> {
         updatedAt: now,
       })
     );
-    clerkIds[role] = clerkId;
-    as[role] = t.withIdentity({ subject: clerkId, email, name: `${label} ${role}` });
+    // The access token subject is the Convex user id (see convex/lib/auth.ts).
+    as[role] = t.withIdentity({ subject: userIds[role], email, name: `${label} ${role}` });
   }
-  return { orgId, userIds, clerkIds, as };
+  return { orgId, userIds, as };
 }
 
 /** Two organizations, each with an ADMIN, a MANAGER and an OPERATOR. */
@@ -172,4 +169,21 @@ export async function expectConvexError(promise: Promise<unknown>, message?: Reg
     const data = (caught as ConvexError<string>).data;
     expect(String(data)).toMatch(message);
   }
+}
+
+/**
+ * Creates a user with a personal organization the same way sign-up does, and returns
+ * its id plus an identity-bound caller. Skips password hashing (tests of sign-up itself
+ * live in authApi.test.ts).
+ */
+export async function createPersonalUser(t: TestConvex, email: string, name = "Test User") {
+  const userId = await t.mutation(internal.authInternal.createAccount, {
+    email,
+    name,
+    passwordHash: "pbkdf2$sha256$1$AA$AA",
+    verified: true,
+  });
+  if (!userId) throw new Error("createPersonalUser: email already registered");
+  const user = await t.run(async (ctx) => ctx.db.get(userId));
+  return { userId, organizationId: user!.organizationId!, as: t.withIdentity({ subject: userId, email, name }) };
 }

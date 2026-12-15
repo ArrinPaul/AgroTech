@@ -10,9 +10,12 @@ import {
   seedWorld,
 } from "./test.setup";
 
-const SCHEMA_TENANCY_ALLOWLIST = new Set(["users", "organizations", "rateLimits"]);
+// authSessions / authTokens hold credentials keyed by userId. They are only touched by
+// internal functions in convex/authInternal.ts and never returned to clients.
+const SCHEMA_TENANCY_ALLOWLIST = new Set(["users", "organizations", "rateLimits", "authSessions", "authTokens"]);
 const RAW_FUNCTION_ALLOWLIST = new Set([
   "auth.ts",
+  "authApi.ts", // public sign-in actions run before any organization exists
   "organizations.ts",
   "rateLimiting.ts",
 ]);
@@ -104,9 +107,8 @@ describe("tenancyGuard: unauthenticated & no-org rejection", () => {
   it("rejects authenticated callers with no organizationId", async () => {
     const { t, a } = await seedWorld();
     const now = Date.now();
-    await t.run(async (ctx) => {
-      await ctx.db.insert("users", {
-        clerkId: "clerk_no_org",
+    const noOrgId = await t.run(async (ctx) => {
+      return await ctx.db.insert("users", {
         email: "noorg@test.local",
         name: "No Org",
         role: "ADMIN",
@@ -114,7 +116,7 @@ describe("tenancyGuard: unauthenticated & no-org rejection", () => {
         updatedAt: now,
       });
     });
-    const asNoOrg = t.withIdentity({ subject: "clerk_no_org", email: "noorg@test.local", name: "No Org" });
+    const asNoOrg = t.withIdentity({ subject: noOrgId, email: "noorg@test.local", name: "No Org" });
     await expectConvexError(
       asNoOrg.query(api.items.listItems, { organizationId: a.orgId }),
       /do not belong to an organization/

@@ -8,7 +8,8 @@
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.60.2",
-    "convex": "^1.31.7"
+    "convex": "^1.31.7",
+    "jose": "^6.3.1"
   },
   "devDependencies": {
     "@edge-runtime/vm": "^5.0.0",

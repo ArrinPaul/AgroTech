@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { expectConvexError, insertWarehouse, seedWorld, snapshot } from "./test.setup";
+import { createPersonalUser, expectConvexError, insertWarehouse, seedWorld, snapshot } from "./test.setup";
 
 describe("users.updateUserRole", () => {
   it("rejects the sole admin demoting themself", async () => {
@@ -70,8 +70,8 @@ describe("users.deleteUser", () => {
 describe("users.addMemberByEmail", () => {
   async function freshPersonalUser(email: string, subject: string) {
     const w = await seedWorld();
-    const user = await w.t.withIdentity({ subject, email }).mutation(api.auth.createOrGetUser, {});
-    return { ...w, newUserId: user!._id, newOrgId: user!.organizationId! };
+    const user = await createPersonalUser(w.t, email, subject);
+    return { ...w, newUserId: user.userId, newOrgId: user.organizationId };
   }
 
   it("moves a user whose personal organization is unused", async () => {
@@ -86,7 +86,7 @@ describe("users.addMemberByEmail", () => {
     const w = await freshPersonalUser("fresh@x.test", "fresh");
     const now = Date.now();
     await w.t.run(async (ctx) =>
-      ctx.db.insert("users", { clerkId: "mate", email: "mate@x.test", role: "OPERATOR", organizationId: w.newOrgId, createdAt: now, updatedAt: now })
+      ctx.db.insert("users", { email: "mate@x.test", role: "OPERATOR", organizationId: w.newOrgId, createdAt: now, updatedAt: now })
     );
     const before = await snapshot(w.t);
     await expectConvexError(w.a.as.ADMIN.mutation(api.users.addMemberByEmail, { email: "fresh@x.test", role: "OPERATOR" }), /active organization/);
