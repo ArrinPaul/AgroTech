@@ -34,7 +34,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test e2e/accessibility-perf.spec.ts e2e/public-pages.spec.ts
         env:
-          VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY || 'pk_test_placeholder' }}
           VITE_CONVEX_URL: ${{ secrets.VITE_CONVEX_URL || 'https://placeholder.convex.cloud' }}
 
   authenticated-e2e:
@@ -53,7 +52,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test e2e/authenticated.spec.ts e2e/operations-and-admin.spec.ts
         env:
-          VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY || 'pk_test_placeholder' }}
           VITE_CONVEX_URL: ${{ secrets.VITE_CONVEX_URL || 'https://placeholder.convex.cloud' }}
-          CLERK_TEST_EMAIL: ${{ secrets.CLERK_TEST_EMAIL }}
-          CLERK_TEST_PASSWORD: ${{ secrets.CLERK_TEST_PASSWORD }}
+          E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}

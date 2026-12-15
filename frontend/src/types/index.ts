@@ -25,7 +25,6 @@ export type SuggestionType = "OPTIMIZATION" | "DEPLETION_WARNING" | "RECOMMENDAT
 
 export interface User {
   _id: string;
-  clerkId: string;
   email: string;
   name: string;
   role: Role;

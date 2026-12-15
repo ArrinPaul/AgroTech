@@ -15,10 +15,8 @@ export default defineConfig({
         manualChunks: {
           // React core
           "vendor-react": ["react", "react-dom", "react-router-dom"],
-          // Clerk auth
-          "vendor-clerk": ["@clerk/clerk-react"],
           // Convex
-          "vendor-convex": ["convex", "convex/react", "convex/react-clerk"],
+          "vendor-convex": ["convex", "convex/react", "convex/browser"],
           // Charts
           "vendor-recharts": ["recharts"],
           // Icons

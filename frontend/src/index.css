@@ -411,45 +411,6 @@ html, body, #root {
   color: var(--text-primary) !important;
 }
 
-/* ── Clerk Overrides ───────────────────────────────────────────── */
-.cl-rootBox { width: 100%; }
-.cl-card {
-  box-shadow: none !important;
-  border: 1px solid var(--border) !important;
-  border-radius: var(--radius-md) !important;
-  background: var(--surface) !important;
-}
-.cl-alert {
-  border-radius: var(--radius-sm) !important;
-  font-size: 0.8125rem !important;
-}
-.cl-alert__error {
-  background: var(--status-danger-bg) !important;
-  border: 1px solid var(--status-danger-border) !important;
-  color: var(--status-danger-text) !important;
-}
-.cl-formFieldErrorText {
-  color: var(--status-danger-text) !important;
-  font-size: 0.75rem !important;
-}
-.cl-formFieldInput,
-.cl-socialButtonsBlockButton {
-  border-radius: var(--radius-sm) !important;
-  border-color: var(--border) !important;
-}
-.cl-formButtonPrimary {
-  background: var(--accent) !important;
-  border-radius: var(--radius-sm) !important;
-  font-weight: 600 !important;
-}
-.cl-formButtonPrimary:hover {
-  background: var(--accent-hover) !important;
-}
-.cl-footerAction {
-  color: var(--accent-text) !important;
-  font-weight: 600 !important;
-}
-
 /* ── Print Styles ──────────────────────────────────────────────── */
 @media print {
   body {

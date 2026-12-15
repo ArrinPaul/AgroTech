@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
-import { useAuth, useClerk } from "@clerk/clerk-react";
+import { useAuth } from "./auth/authContext";
 import { useConvexAuth, useQuery } from "convex/react";
 import { lazy, Suspense, useEffect, useState, type ReactElement } from "react";
 import { api } from "../../convex/_generated/api";
@@ -24,6 +24,9 @@ const AIInsightsPage = lazy(() => import("./pages/AIInsightsPage"));
 const AuditLogPage = lazy(() => import("./pages/AuditLogPage"));
 const ReportsPage = lazy(() => import("./pages/ReportsPage"));
 import LoginPage from "./pages/LoginPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
+import VerifyEmailPage from "./pages/VerifyEmailPage";
 import SignUpPage from "./pages/SignUpPage";
 import LandingPage from "./pages/LandingPage";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -56,22 +59,22 @@ function page(element: ReactElement) {
 }
 
 function AuthSetupError() {
-  const { signOut } = useClerk();
+  const { signOut } = useAuth();
   return (
     <div className="min-h-screen flex items-center justify-center p-6" style={{ background: "var(--bg-primary)" }}>
       <div className="card max-w-lg p-8 space-y-4">
         <h1 className="text-xl font-display font-bold text-[var(--text-primary)]">Can't connect your account to the database</h1>
         <p className="text-sm text-[var(--text-secondary)]">
-          You're signed in with Clerk, but the Convex backend did not accept your session token. This is a setup issue:
+          You're signed in, but the Convex backend did not accept your session token. This is usually a setup issue:
         </p>
         <ol className="text-sm text-[var(--text-secondary)] list-decimal pl-5 space-y-1">
-          <li>In the Clerk dashboard, create a JWT template named <code>convex</code> (use the Convex preset).</li>
-          <li>In the Convex dashboard, set <code>CLERK_JWT_ISSUER_DOMAIN</code> to that template's issuer URL.</li>
+          <li>Run <code>node scripts/generate-auth-keys.mjs</code> and set the output as <code>JWT_PRIVATE_KEY</code> in the Convex environment.</li>
+          <li>Check that <code>{"<deployment>.convex.site/.well-known/jwks.json"}</code> returns a key.</li>
           <li>Redeploy the backend (<code>npx convex deploy</code> or restart <code>npx convex dev</code>).</li>
         </ol>
         <div className="flex gap-2 pt-2">
           <button className="btn btn-primary" onClick={() => window.location.reload()}>Retry</button>
-          <button className="btn btn-secondary" onClick={() => signOut()}>Sign out</button>
+          <button className="btn btn-secondary" onClick={() => void signOut()}>Sign out</button>
         </div>
       </div>
     </div>
@@ -84,7 +87,7 @@ function ProtectedRoute() {
   const me = useQuery(api.auth.getCurrentUser, isAuthenticated ? {} : "skip");
   const [timedOut, setTimedOut] = useState(false);
 
-  // If Clerk says "signed in" but Convex never authenticates, show setup help
+  // If we hold a session but Convex never authenticates, show setup help
   useEffect(() => {
     if (!isSignedIn || isAuthenticated) return;
     const t = setTimeout(() => setTimedOut(true), 8000);
@@ -104,7 +107,7 @@ function ProtectedRoute() {
     return <LoadingFallback />;
   }
 
-  // Wait until UserSync has created the user record + organization
+  // Wait for the user record and organization to load
   if (!me || !me.organizationId) {
     return <LoadingFallback />;
   }
@@ -140,11 +143,15 @@ function App() {
       <BrowserRouter>
         <ToastProvider>
           <Routes>
-            {/* Public routes — use /* so Clerk SSO sub-paths (e.g. /sign-up/sso-callback) don't 404 */}
+            {/* Public routes: redirect to the app when already signed in */}
             <Route element={<PublicRoute />}>
-              <Route path="/login/*" element={<LoginPage />} />
-              <Route path="/sign-up/*" element={<SignUpPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/sign-up" element={<SignUpPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             </Route>
+            {/* Emailed links work whether or not a session exists */}
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/home" element={<LandingPage />} />
 
             {/* Root: Landing page when signed out, Dashboard when signed in */}

@@ -5,31 +5,44 @@ test.describe("Public Pages", () => {
     await page.goto("/login");
 
     // Desktop layout (default 1280px viewport): brand panel + sign-in heading
-    await expect(page.getByRole("heading", { name: /Crop, resource, and warehouse ledger/ })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Sign in to StockLedger/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Capacity, stock, and orders in one ledger/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(page.getByText("Enter your account credentials to open your organization workspace.")).toBeVisible();
 
-    // Feature list
-    await expect(page.getByText("Warehouse capacity")).toBeVisible();
-    await expect(page.getByText("Crop lifecycle")).toBeVisible();
-    await expect(page.getByText("Controlled allocations")).toBeVisible();
-
-    // Clerk Sign-In component should render
-    await expect(
-      page.locator('[class*="cl-rootBox"], [data-clerk]').first()
-    ).toBeVisible({ timeout: 10000 });
+    // Form fields and recovery links
+    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByLabel("Password")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeDisabled();
+    await expect(page.getByRole("link", { name: "Forgot your password?" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
   });
 
   test("sign-up page renders correctly", async ({ page }) => {
     await page.goto("/sign-up");
 
-    await expect(page.getByRole("heading", { name: /Set up your agricultural workspace/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Set up your warehouse workspace/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+    await expect(page.getByLabel("Full name")).toBeVisible();
+    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByLabel("Password")).toBeVisible();
+  });
 
-    // Clerk Sign-Up component should render
-    await expect(
-      page.locator('[class*="cl-rootBox"], [data-clerk]').first()
-    ).toBeVisible({ timeout: 10000 });
+  test("sign-up blocks weak passwords before submitting", async ({ page }) => {
+    await page.goto("/sign-up");
+    await page.getByLabel("Full name").fill("Nina Field");
+    await page.getByLabel("Email").fill("nina@example.test");
+    await page.getByLabel("Password").fill("short1");
+    await expect(page.getByText("Password is too weak.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create account" })).toBeDisabled();
+  });
+
+  test("forgot-password and reset-password pages render", async ({ page }) => {
+    await page.goto("/forgot-password");
+    await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+    await page.goto("/reset-password");
+    await expect(page.getByText(/reset link is incomplete/i)).toBeVisible();
+    await page.goto("/verify-email");
+    await expect(page.getByText(/verification link is incomplete/i)).toBeVisible();
   });
 
   test("404 page renders for unknown routes", async ({ page }) => {
@@ -48,11 +61,12 @@ test.describe("Public Pages", () => {
 });
 
 test.describe("Auth Redirect", () => {
-  test("redirects unauthenticated users to login", async ({ page }) => {
+  test("shows the landing page with a sign-in link to unauthenticated users at /", async ({ page }) => {
     await page.goto("/");
-
-    // Should redirect to /login
-    await page.waitForURL("**/login**", { timeout: 15000 });
+    await expect(page).toHaveURL(/\/$/);
+    const signIn = page.getByRole("link", { name: "Sign in" }).first();
+    await expect(signIn).toBeVisible({ timeout: 15000 });
+    await signIn.click();
     await expect(page).toHaveURL(/\/login/);
   });
 
@@ -110,35 +124,5 @@ test.describe("Auth Redirect", () => {
     await page.goto("/audit-log");
     await page.waitForURL("**/login**", { timeout: 15000 });
     await expect(page).toHaveURL(/\/login/);
-  });
-});
-
-test.describe("Clerk Sign-in UI", () => {
-  test("login page has sign-in form elements", async ({ page }) => {
-    await page.goto("/login");
-
-    // Wait for Clerk to render
-    await page.waitForSelector('[class*="cl-"], [data-clerk]', {
-      timeout: 15000,
-    });
-
-    // Clerk renders email input and continue button
-    const clerkRoot = page.locator(
-      '[class*="cl-rootBox"], [data-clerk], [id*="clerk"]'
-    );
-    await expect(clerkRoot.first()).toBeVisible();
-  });
-
-  test("sign-up page has sign-up form elements", async ({ page }) => {
-    await page.goto("/sign-up");
-
-    await page.waitForSelector('[class*="cl-"], [data-clerk]', {
-      timeout: 15000,
-    });
-
-    const clerkRoot = page.locator(
-      '[class*="cl-rootBox"], [data-clerk], [id*="clerk"]'
-    );
-    await expect(clerkRoot.first()).toBeVisible();
   });
 });

@@ -1,45 +1,15 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import { HAS_E2E_ACCOUNT, signInWithForm } from "./helpers/auth";
 
-async function clerkSignIn(page: Page) {
-  const email = process.env.CLERK_TEST_EMAIL;
-  const password = process.env.CLERK_TEST_PASSWORD;
-  if (!email || !password) return false;
-
-  await page.goto("/login");
-  await page.waitForSelector('[class*="cl-"], [data-clerk]', { timeout: 15000 });
-
-  const emailInput = page.locator(
-    'input[name="identifier"], input[type="email"], input[autocomplete*="email"]'
-  );
-  await emailInput.first().waitFor({ timeout: 10000 });
-  await emailInput.first().fill(email);
-
-  await page
-    .locator('button:has-text("Continue"), button[type="submit"]')
-    .first()
-    .click();
-
-  const passwordInput = page.locator('input[name="password"], input[type="password"]');
-  await passwordInput.first().waitFor({ timeout: 10000 });
-  await passwordInput.first().fill(password);
-
-  await page
-    .locator('button:has-text("Continue"), button:has-text("Sign in"), button[type="submit"]')
-    .first()
-    .click();
-
-  await page.waitForURL("/", { timeout: 20000 });
-  return true;
-}
 
 test.describe("Operations, Dashboard Customization, and Admin", () => {
   test.skip(
-    !process.env.CLERK_TEST_EMAIL || !process.env.CLERK_TEST_PASSWORD,
-    "CLERK_TEST_EMAIL / CLERK_TEST_PASSWORD not set"
+    !HAS_E2E_ACCOUNT,
+    "E2E_TEST_EMAIL / E2E_TEST_PASSWORD not set"
   );
 
   test.beforeEach(async ({ page }) => {
-    const ok = await clerkSignIn(page);
+    const ok = await signInWithForm(page);
     if (!ok) test.skip();
   });
 

@@ -6,7 +6,7 @@ test.describe("Accessibility", () => {
     // Exactly one h1 is visible per layout (brand panel on desktop, logo on mobile)
     const visibleH1 = page.locator("h1:visible");
     await expect(visibleH1).toHaveCount(1);
-    await expect(visibleH1).toContainText("Crop, resource, and warehouse ledger");
+    await expect(visibleH1).toContainText("Capacity, stock, and orders in one ledger.");
   });
 
   test("skip nav link exists for screen readers", async ({ page }) => {
@@ -32,9 +32,7 @@ test.describe("Accessibility", () => {
     page,
   }) => {
     await page.goto("/login");
-    await page.waitForSelector('[class*="cl-"], [data-clerk]', {
-      timeout: 15000,
-    });
+    await expect(page.getByLabel("Email")).toBeVisible({ timeout: 15000 });
 
     // Tab through elements
     await page.keyboard.press("Tab");
@@ -55,9 +53,7 @@ test.describe("Performance", () => {
   test("login page loads within acceptable time", async ({ page }) => {
     const start = Date.now();
     await page.goto("/login");
-    await page.waitForSelector('[class*="cl-"], [data-clerk], h1', {
-      timeout: 15000,
-    });
+    await page.waitForSelector("h1, h2", { timeout: 15000 });
     const loadTime = Date.now() - start;
 
     // Should load within 10 seconds
@@ -75,11 +71,9 @@ test.describe("Performance", () => {
     await page.goto("/login");
     await page.waitForTimeout(3000);
 
-    // Filter out known third-party errors (Clerk, browser extensions)
+    // Filter out known third-party noise (browser extensions)
     const appErrors = errors.filter(
       (e) =>
-        !e.includes("clerk") &&
-        !e.includes("Clerk") &&
         !e.includes("extension") &&
         !e.includes("favicon") &&
         !e.includes("net::ERR")
@@ -97,12 +91,7 @@ test.describe("Performance", () => {
     await page.goto("/login");
     await page.waitForTimeout(3000);
 
-    // Filter out Clerk-related exceptions
-    const appExceptions = exceptions.filter(
-      (e) => !e.includes("Clerk") && !e.includes("clerk")
-    );
-
-    expect(appExceptions).toHaveLength(0);
+    expect(exceptions).toHaveLength(0);
   });
 });
 
@@ -112,11 +101,9 @@ test.describe("Responsive Design", () => {
     await page.goto("/login");
 
     // Below the lg breakpoint the compact header is shown
-    await expect(page.getByRole("heading", { name: "Sign in to StockLedger" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(page.getByText("StockLedger", { exact: true }).nth(1)).toBeVisible();
-    await expect(
-      page.locator('[class*="cl-"], [data-clerk]').first()
-    ).toBeVisible({ timeout: 10000 });
+    await expect(page.getByLabel("Email")).toBeVisible({ timeout: 10000 });
   });
 
   test("login page renders on tablet viewport", async ({ page }) => {
@@ -124,11 +111,9 @@ test.describe("Responsive Design", () => {
     await page.goto("/login");
 
     // Below the lg breakpoint the compact header is shown
-    await expect(page.getByRole("heading", { name: "Sign in to StockLedger" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(page.getByText("StockLedger", { exact: true }).nth(1)).toBeVisible();
-    await expect(
-      page.locator('[class*="cl-"], [data-clerk]').first()
-    ).toBeVisible({ timeout: 10000 });
+    await expect(page.getByLabel("Email")).toBeVisible({ timeout: 10000 });
   });
 
   test("sign-up page renders on mobile viewport", async ({ page }) => {
@@ -136,8 +121,6 @@ test.describe("Responsive Design", () => {
     await page.goto("/sign-up");
 
     await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
-    await expect(
-      page.locator('[class*="cl-"], [data-clerk]').first()
-    ).toBeVisible({ timeout: 10000 });
+    await expect(page.getByLabel("Email")).toBeVisible({ timeout: 10000 });
   });
 });

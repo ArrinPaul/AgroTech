@@ -256,7 +256,7 @@ export const CSPDirectives = {
   styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
   imgSrc: ["'self'", "data:", "https:"],
   fontSrc: ["'self'", "https://fonts.gstatic.com"],
-  connectSrc: ["'self'", "https://*.convex.cloud", "https://*.clerk.com"],
+  connectSrc: ["'self'", "https://*.convex.cloud", "https://*.convex.site"],
   frameSrc: ["'self'"],
   objectSrc: ["'none'"],
   upgradeInsecureRequests: [],

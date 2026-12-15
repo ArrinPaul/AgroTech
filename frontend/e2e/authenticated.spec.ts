@@ -1,64 +1,15 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
-/**
- * Helper: Sign in through Clerk UI.
- * Requires CLERK_TEST_EMAIL and CLERK_TEST_PASSWORD env vars.
- * If not set, tests in this file are skipped.
- */
-async function clerkSignIn(page: Page) {
-  const email = process.env.CLERK_TEST_EMAIL;
-  const password = process.env.CLERK_TEST_PASSWORD;
-
-  if (!email || !password) {
-    return false;
-  }
-
-  await page.goto("/login");
-
-  // Wait for Clerk to load
-  await page.waitForSelector('[class*="cl-"], [data-clerk]', {
-    timeout: 15000,
-  });
-
-  // Fill email
-  const emailInput = page.locator(
-    'input[name="identifier"], input[type="email"], input[autocomplete*="email"]'
-  );
-  await emailInput.first().waitFor({ timeout: 10000 });
-  await emailInput.first().fill(email);
-
-  // Click continue/submit
-  const continueBtn = page.locator(
-    'button:has-text("Continue"), button[type="submit"]'
-  );
-  await continueBtn.first().click();
-
-  // Wait for password field
-  const passwordInput = page.locator(
-    'input[name="password"], input[type="password"]'
-  );
-  await passwordInput.first().waitFor({ timeout: 10000 });
-  await passwordInput.first().fill(password);
-
-  // Click sign in
-  const signInBtn = page.locator(
-    'button:has-text("Continue"), button:has-text("Sign in"), button[type="submit"]'
-  );
-  await signInBtn.first().click();
-
-  // Wait for dashboard redirect
-  await page.waitForURL("/", { timeout: 20000 });
-  return true;
-}
+import { HAS_E2E_ACCOUNT, signInWithForm } from "./helpers/auth";
 
 test.describe("Authenticated App", () => {
   test.skip(
-    !process.env.CLERK_TEST_EMAIL || !process.env.CLERK_TEST_PASSWORD,
-    "CLERK_TEST_EMAIL / CLERK_TEST_PASSWORD not set"
+    !HAS_E2E_ACCOUNT,
+    "E2E_TEST_EMAIL / E2E_TEST_PASSWORD not set"
   );
 
   test.beforeEach(async ({ page }) => {
-    const signedIn = await clerkSignIn(page);
+    const signedIn = await signInWithForm(page);
     if (!signedIn) {
       test.skip();
     }

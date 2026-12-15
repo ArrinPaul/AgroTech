@@ -13,7 +13,6 @@
     "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
-    "@clerk/clerk-react": "^5.60.2",
     "@tailwindcss/vite": "^4.1.18",
     "convex": "^1.31.7",
     "i18next": "^27.2.13",

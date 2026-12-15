@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { setAppLocale, type SupportedLocale } from "../i18n";
-import { useClerk, useUser } from "@clerk/clerk-react";
+import { useAuth } from "../auth/authContext";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useData } from "../contexts/ConvexDataContext";
@@ -56,8 +56,7 @@ export default function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const { user } = useUser();
-  const { signOut } = useClerk();
+  const { signOut } = useAuth();
   const { organizationName } = useData();
   const { selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
@@ -148,7 +147,7 @@ export default function MainLayout() {
     document.title = `${currentPage} — ${BRAND.name}`;
   }, [currentPage]);
 
-  const userName = user?.fullName || user?.primaryEmailAddress?.emailAddress || "User";
+  const userName = currentUser?.name || currentUser?.email || "User";
   const userInitial = userName.charAt(0).toUpperCase();
   const userRole = currentUser?.role ?? "—";
   const dotColor = ROLE_DOT[userRole] ?? "var(--text-muted)";
