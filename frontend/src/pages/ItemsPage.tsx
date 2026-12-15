@@ -22,7 +22,8 @@ import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button, KPI } from "../components/ui";
 import { getDomainConfig, getStatusMeta } from "../config/domain";
-import { CustomFieldsInput, formatCustomFieldValue } from "../components/CustomFieldsInput";
+import { CustomFieldsInput } from "../components/CustomFieldsInput";
+import { formatCustomFieldValue } from "../hooks/useCustomFields";
 import { SavedViewsBar } from "../components/SavedViewsBar";
 import type { Crop, CropStatus, Resource, CropResource, CustomFieldDef, CustomFieldValue } from "../types";
 

@@ -19,7 +19,7 @@ describe("salesOrders lifecycle, reservations, pick list, and ledger conservatio
       status: "READY",
     });
 
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId,
       warehouseId: whId,
       binId,

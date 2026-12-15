@@ -29,7 +29,7 @@ describe("lots/serials & configurable alert rules", () => {
       binId,
     });
 
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId,
       lotId: activeLotId,
       warehouseId: whId,
@@ -44,7 +44,7 @@ describe("lots/serials & configurable alert rules", () => {
       status: "QA_HOLD",
     });
     await expectConvexError(
-      a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+      a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
         itemId,
         lotId: activeLotId,
         warehouseId: whId,
@@ -91,7 +91,7 @@ describe("lots/serials & configurable alert rules", () => {
     });
 
     // Allocation expiring in 25 days (within 30-day rule)
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId,
       warehouseId: whId,
       quantity: 20,

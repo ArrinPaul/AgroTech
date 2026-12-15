@@ -145,7 +145,7 @@ describe("tenancyGuard: parameterized cross-org isolation", () => {
       name: "Item A",
       quantity: 50,
     });
-    const allocA = await a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, {
+    const allocA = await a.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, {
       organizationId: a.orgId,
       itemId: itemA,
       warehouseId: whA,
@@ -254,7 +254,7 @@ describe("tenancyGuard: warehouse-restricted user isolation", () => {
       name: "Pallets",
       quantity: 100,
     });
-    const allocB = await a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, {
+    const allocB = await a.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, {
       organizationId: a.orgId,
       itemId,
       warehouseId: whB,
@@ -290,7 +290,7 @@ describe("tenancyGuard: warehouse-restricted user isolation", () => {
 
     // Direct writes on whB fail
     await expectConvexError(
-      a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+      a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
         organizationId: a.orgId,
         itemId,
         warehouseId: whB,

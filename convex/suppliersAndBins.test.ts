@@ -81,7 +81,7 @@ describe("suppliers and storage bins", () => {
     });
 
     // Partial fit (60 into 100)
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       organizationId: a.orgId,
       itemId,
       warehouseId: wh1,
@@ -90,7 +90,7 @@ describe("suppliers and storage bins", () => {
     });
 
     // Exact remaining fit (40 into 40 remaining -> full bin)
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       organizationId: a.orgId,
       itemId,
       warehouseId: wh1,
@@ -100,7 +100,7 @@ describe("suppliers and storage bins", () => {
 
     // Overflow on full bin -> rejected
     await expectConvexError(
-      a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+      a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
         organizationId: a.orgId,
         itemId,
         warehouseId: wh1,
@@ -111,7 +111,7 @@ describe("suppliers and storage bins", () => {
     );
 
     // Fill bin2 to capacity (50), then attempt transfer into full bin2 -> rejected
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       organizationId: a.orgId,
       itemId,
       warehouseId: wh2,

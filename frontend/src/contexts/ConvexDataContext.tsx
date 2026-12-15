@@ -132,7 +132,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const linkResourceMutation = useMutation(api.resources.linkResourceToItem);
   const unlinkResourceMutation = useMutation(api.resources.unlinkResourceFromItem);
   
-  const allocateMutation = useMutation(api.allocations.allocateCropToWarehouse);
+  const allocateMutation = useMutation(api.allocations.allocateItemToWarehouse);
   const deallocateMutation = useMutation(api.allocations.deallocate);
 
   // Warehouse operations

@@ -68,7 +68,7 @@ describe("OPERATOR role", () => {
   it("may allocate, deallocate and adjust stock (ALL_ROLES)", async () => {
     const w = await world();
     await linkResource(w.t, w.cropId, w.resourceId, 1);
-    const id = await w.a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    const id = await w.a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId: w.cropId, warehouseId: w.warehouseId, quantity: 5, organizationId: w.a.orgId,
     });
     await w.a.as.OPERATOR.mutation(api.resources.adjustStock, { id: w.resourceId, delta: 3 });

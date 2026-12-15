@@ -23,7 +23,7 @@ describe("per-warehouse permissions & custom roles", () => {
     });
 
     // Allowed on whA
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId,
       warehouseId: whA,
       quantity: 20,
@@ -32,7 +32,7 @@ describe("per-warehouse permissions & custom roles", () => {
 
     // Blocked on whB
     await expectConvexError(
-      a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+      a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
         itemId,
         warehouseId: whB,
         quantity: 20,
@@ -42,7 +42,7 @@ describe("per-warehouse permissions & custom roles", () => {
     );
 
     // ADMIN still has access to whB
-    await a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, {
       itemId,
       warehouseId: whB,
       quantity: 20,
@@ -55,7 +55,7 @@ describe("per-warehouse permissions & custom roles", () => {
       userId: a.userIds.OPERATOR,
       warehouseId: whA,
     });
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId,
       warehouseId: whB,
       quantity: 10,

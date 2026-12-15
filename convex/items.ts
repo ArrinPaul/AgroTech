@@ -87,7 +87,7 @@ export const createItem = orgMutation({
   },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    await enforceRateLimit(ctx, ctx.user._id, "create_crop");
+    await enforceRateLimit(ctx, ctx.user._id, "create_item");
     if (!Number.isFinite(args.quantity) || args.quantity < 0) {
       throw new ConvexError("Quantity cannot be negative");
     }
@@ -338,7 +338,7 @@ export const deleteItem = orgMutation({
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     const item = await ctx.getOrgDoc("items", args.id, "Item");
-    await enforceRateLimit(ctx, ctx.user._id, "delete_crop");
+    await enforceRateLimit(ctx, ctx.user._id, "delete_item");
     const allocation = await ctx.db
       .query("allocations")
       .withIndex("by_item", (q) => q.eq("itemId", args.id))

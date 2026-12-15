@@ -38,7 +38,7 @@ describe("stockMovements ledger & conservation", () => {
     await a.as.OPERATOR.mutation(api.resources.adjustStock, { id: resourceId, delta: -10 });
 
     // Allocate 30 units of crop -> consumes 60 resource
-    const allocId = await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    const allocId = await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId: cropId,
       warehouseId,
       quantity: 30,
@@ -49,7 +49,7 @@ describe("stockMovements ledger & conservation", () => {
     await a.as.OPERATOR.mutation(api.allocations.deallocate, { id: allocId });
 
     // Re-allocate 20 and transfer 10 to wh2
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId: cropId,
       warehouseId,
       quantity: 20,

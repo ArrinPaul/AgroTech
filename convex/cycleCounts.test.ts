@@ -13,7 +13,7 @@ describe("cycleCounts & stock adjustments with approval", () => {
     });
     const resId = await insertResource(t, a.orgId, { stockQuantity: 60 });
 
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId,
       warehouseId: whId,
       quantity: 50,

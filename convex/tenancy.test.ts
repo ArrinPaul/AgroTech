@@ -19,7 +19,7 @@ async function world() {
   const cropId = await insertCrop(t, a.orgId, { quantity: 500 });
   const resourceId = await insertResource(t, a.orgId, { stockQuantity: 1000 });
   await linkResource(t, cropId, resourceId, 1);
-  const allocationId = await a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, {
+  const allocationId = await a.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, {
     itemId: cropId, warehouseId, quantity: 10, organizationId: a.orgId,
   });
   const itemId = await a.as.ADMIN.mutation(api.items.createItem, {
@@ -137,7 +137,7 @@ const cases: Case[] = [
   ["resources.unlinkResourceFromItem", (b, c) => b.mutation(api.resources.unlinkResourceFromItem, { itemId: c.itemId, resourceId: c.resourceId })],
   ["resources.getResourcesForItem", (b, c) => b.query(api.resources.getResourcesForItem, { itemId: c.itemId })],
   // allocations
-  ["allocations.allocateCropToWarehouse", (b, c) => b.mutation(api.allocations.allocateCropToWarehouse, { itemId: c.cropId, warehouseId: c.warehouseId, quantity: 1, organizationId: c.a.orgId })],
+  ["allocations.allocateItemToWarehouse", (b, c) => b.mutation(api.allocations.allocateItemToWarehouse, { itemId: c.cropId, warehouseId: c.warehouseId, quantity: 1, organizationId: c.a.orgId })],
   ["allocations.deallocate", (b, c) => b.mutation(api.allocations.deallocate, { id: c.allocationId })],
   ["allocations.listAllocations", (b, c) => b.query(api.allocations.listAllocations, { organizationId: c.a.orgId })],
   ["allocations.getAllocationsForWarehouse", (b, c) => b.query(api.allocations.getAllocationsForWarehouse, { warehouseId: c.warehouseId })],
@@ -244,11 +244,11 @@ describe("cross-organization isolation (org B user, org A ids)", () => {
     const bCrop = await insertCrop(c.t, c.b.orgId);
     const before = await snapshot(c.t);
     await expectConvexError(
-      c.b.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { itemId: c.cropId, warehouseId: bWarehouse, quantity: 1, organizationId: c.b.orgId }),
+      c.b.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, { itemId: c.cropId, warehouseId: bWarehouse, quantity: 1, organizationId: c.b.orgId }),
       /Item not found/
     );
     await expectConvexError(
-      c.b.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { itemId: bCrop, warehouseId: c.warehouseId, quantity: 1, organizationId: c.b.orgId }),
+      c.b.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, { itemId: bCrop, warehouseId: c.warehouseId, quantity: 1, organizationId: c.b.orgId }),
       /Warehouse not found/
     );
     expect(await snapshot(c.t)).toEqual(before);

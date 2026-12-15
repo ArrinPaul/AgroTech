@@ -9,7 +9,7 @@ describe("batch/expiry tracking and custom reorder thresholds", () => {
     const cropId = await insertCrop(t, a.orgId, { name: "Vaccine Batch", quantity: 200 });
     const expiresAt = Date.now() + 30 * 86400000;
 
-    const allocId = await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    const allocId = await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId: cropId,
       warehouseId: whId,
       quantity: 50,

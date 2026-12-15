@@ -170,7 +170,7 @@ describe("aiCache.getCachedDemandForecast", () => {
       resourceId: resId,
       requiredQuantity: 1,
     });
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId,
       warehouseId: whId,
       quantity: 60,

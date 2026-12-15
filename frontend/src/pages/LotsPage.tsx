@@ -14,7 +14,8 @@ import SearchBar from "../components/SearchBar";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button, KPI } from "../components/ui";
-import { CustomFieldsInput, formatCustomFieldValue, useCustomFieldsForEntity } from "../components/CustomFieldsInput";
+import { CustomFieldsInput } from "../components/CustomFieldsInput";
+import { formatCustomFieldValue, useCustomFieldsForEntity } from "../hooks/useCustomFields";
 import type { CustomFieldValue } from "../types";
 import { getDomainConfig } from "../config/domain";
 

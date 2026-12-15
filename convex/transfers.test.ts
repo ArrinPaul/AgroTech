@@ -9,7 +9,7 @@ describe("transfers", () => {
     const toId = await insertWarehouse(t, a.orgId, { name: "Destination", totalCapacity: 500 });
     const cropId = await insertCrop(t, a.orgId, { name: "Steel Bolts", quantity: 300 });
 
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId: cropId,
       warehouseId: fromId,
       quantity: 200,
@@ -47,7 +47,7 @@ describe("transfers", () => {
     const toId = await insertWarehouse(t, a.orgId, { name: "Destination", totalCapacity: 500 });
     const cropId = await insertCrop(t, a.orgId, { name: "Copper Wire", quantity: 200 });
 
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId: cropId,
       warehouseId: fromId,
       quantity: 100,
@@ -78,7 +78,7 @@ describe("transfers", () => {
     const smallToId = await insertWarehouse(t, a.orgId, { name: "Small Dest", totalCapacity: 30 });
     const cropId = await insertCrop(t, a.orgId, { name: "Pallets", quantity: 200 });
 
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId: cropId,
       warehouseId: fromId,
       quantity: 100,
@@ -130,7 +130,7 @@ describe("transfers", () => {
       capacity: 50,
     });
 
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId: cropId,
       warehouseId: fromId,
       quantity: 120,

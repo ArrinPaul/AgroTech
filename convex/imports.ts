@@ -94,7 +94,7 @@ export const bulkImportItems = orgMutation({
   },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    await enforceRateLimit(ctx, ctx.user._id, "create_crop");
+    await enforceRateLimit(ctx, ctx.user._id, "create_item");
 
     if (args.rows.length === 0) throw new ConvexError("No rows provided");
     if (args.rows.length > MAX_IMPORT_ROWS) {

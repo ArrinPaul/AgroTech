@@ -53,7 +53,7 @@ describe("WMS upgrades: purchase orders, valuation, expiry alerts, thresholds, a
     const whId = await insertWarehouse(t, a.orgId, { name: "Zone B", totalCapacity: 100 });
     const cropId = await insertCrop(t, a.orgId, { name: "Perishable Lot", quantity: 100 });
 
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId: cropId,
       warehouseId: whId,
       quantity: 65,

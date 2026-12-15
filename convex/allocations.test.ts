@@ -22,10 +22,10 @@ async function setup() {
   return { ...w, warehouseId, cropId, fertilizer, pesticide };
 }
 
-describe("allocations.allocateCropToWarehouse", () => {
+describe("allocations.allocateItemToWarehouse", () => {
   it("succeeds: raises usage, drops stock, writes allocation, usage history and audit log", async () => {
     const { t, a, warehouseId, cropId, fertilizer, pesticide } = await setup();
-    const allocationId = await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    const allocationId = await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId: cropId, warehouseId, quantity: 100, organizationId: a.orgId,
     });
     const state = await t.run(async (ctx) => ({
@@ -50,7 +50,7 @@ describe("allocations.allocateCropToWarehouse", () => {
     const { t, a, warehouseId, cropId } = await setup();
     const before = await snapshot(t);
     await expectConvexError(
-      a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { itemId: cropId, warehouseId, quantity: 901, organizationId: a.orgId }),
+      a.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, { itemId: cropId, warehouseId, quantity: 901, organizationId: a.orgId }),
       /Insufficient warehouse capacity/
     );
     expect(await snapshot(t)).toEqual(before);
@@ -58,10 +58,10 @@ describe("allocations.allocateCropToWarehouse", () => {
 
   it("rejects quantity above the crop's unallocated amount and leaves data unchanged", async () => {
     const { t, a, warehouseId, cropId } = await setup();
-    await a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { itemId: cropId, warehouseId, quantity: 450, organizationId: a.orgId });
+    await a.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, { itemId: cropId, warehouseId, quantity: 450, organizationId: a.orgId });
     const before = await snapshot(t);
     await expectConvexError(
-      a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { itemId: cropId, warehouseId, quantity: 51, organizationId: a.orgId }),
+      a.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, { itemId: cropId, warehouseId, quantity: 51, organizationId: a.orgId }),
       /Not enough/
     );
     expect(await snapshot(t)).toEqual(before);
@@ -72,7 +72,7 @@ describe("allocations.allocateCropToWarehouse", () => {
     await t.run(async (ctx) => ctx.db.patch(pesticide, { stockQuantity: 10 }));
     const before = await snapshot(t);
     await expectConvexError(
-      a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { itemId: cropId, warehouseId, quantity: 100, organizationId: a.orgId }),
+      a.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, { itemId: cropId, warehouseId, quantity: 100, organizationId: a.orgId }),
       /Insufficient resources/
     );
     expect(await snapshot(t)).toEqual(before);
@@ -84,7 +84,7 @@ describe("allocations.allocateCropToWarehouse", () => {
       const { t, a, warehouseId, cropId } = await setup();
       const before = await snapshot(t);
       await expectConvexError(
-        a.as.ADMIN.mutation(api.allocations.allocateCropToWarehouse, { itemId: cropId, warehouseId, quantity, organizationId: a.orgId }),
+        a.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, { itemId: cropId, warehouseId, quantity, organizationId: a.orgId }),
         /greater than 0/
       );
       expect(await snapshot(t)).toEqual(before);
@@ -102,7 +102,7 @@ describe("allocations.deallocate", () => {
         pest: (await ctx.db.get(pesticide))?.stockQuantity,
       }));
     const pre = await read();
-    const allocationId = await a.as.MANAGER.mutation(api.allocations.allocateCropToWarehouse, {
+    const allocationId = await a.as.MANAGER.mutation(api.allocations.allocateItemToWarehouse, {
       itemId: cropId, warehouseId, quantity: 137, organizationId: a.orgId,
     });
     expect(await read()).not.toEqual(pre);
@@ -126,7 +126,7 @@ describe("allocations.deallocate", () => {
       capacity: 60,
     });
 
-    await a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId: cropId,
       warehouseId,
       binId,
@@ -135,7 +135,7 @@ describe("allocations.deallocate", () => {
     });
 
     await expectConvexError(
-      a.as.OPERATOR.mutation(api.allocations.allocateCropToWarehouse, {
+      a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
         itemId: cropId,
         warehouseId,
         binId,

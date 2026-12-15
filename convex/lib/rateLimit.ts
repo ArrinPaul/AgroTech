@@ -17,10 +17,10 @@ export const RATE_LIMITS: Record<string, RateLimitConfig> = {
   allocate: { maxAttempts: 60, windowMs: MINUTE },
   deallocate: { maxAttempts: 60, windowMs: MINUTE },
   create_warehouse: { maxAttempts: 30, windowMs: MINUTE },
-  create_crop: { maxAttempts: 60, windowMs: MINUTE },
+  create_item: { maxAttempts: 60, windowMs: MINUTE },
   create_resource: { maxAttempts: 60, windowMs: MINUTE },
   delete_warehouse: { maxAttempts: 30, windowMs: MINUTE },
-  delete_crop: { maxAttempts: 30, windowMs: MINUTE },
+  delete_item: { maxAttempts: 30, windowMs: MINUTE },
   delete_resource: { maxAttempts: 30, windowMs: MINUTE },
 };
 

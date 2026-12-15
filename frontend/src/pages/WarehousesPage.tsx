@@ -19,7 +19,8 @@ import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button, ProgressMeter, Input, Tabs, KPI } from "../components/ui";
 import { usePagination } from "../hooks/usePagination";
 import { usePermissions } from "../hooks/usePermissions";
-import { CustomFieldsInput, formatCustomFieldValue, useCustomFieldsForEntity } from "../components/CustomFieldsInput";
+import { CustomFieldsInput } from "../components/CustomFieldsInput";
+import { formatCustomFieldValue, useCustomFieldsForEntity } from "../hooks/useCustomFields";
 import type { Warehouse, CustomFieldDef, CustomFieldValue } from "../types";
 
 const WarehouseHeatmap = lazy(() => import("../components/WarehouseHeatmap"));

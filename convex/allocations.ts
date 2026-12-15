@@ -26,7 +26,7 @@ async function resolveItem(
 // Allocate item quantity to a warehouse (any member).
 // Runs as one transaction: validate -> deduct resources -> fill warehouse ->
 // record allocation + usage history -> audit -> alerts.
-export const allocateCropToWarehouse = orgMutation({
+export const allocateItemToWarehouse = orgMutation({
   args: {
     itemId: v.optional(v.id("items")),
     lotId: v.optional(v.id("lots")),
