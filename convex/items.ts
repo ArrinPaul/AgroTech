@@ -272,7 +272,10 @@ export const updateItem = orgMutation({
     if (args.customFields !== undefined || args.category !== undefined) {
       const nextCategory = args.category !== undefined ? updates.category : item.category;
       const nextCustomFields = args.customFields !== undefined ? args.customFields : item.customFields;
-      updates.customFields = await validateItemCustomFields(ctx, item.organizationId, nextCategory, nextCustomFields);
+      updates.customFields = await validateItemCustomFields(ctx, item.organizationId, nextCategory, nextCustomFields, {
+        excludeId: args.id,
+        existingValues: item.customFields,
+      });
     }
     if (args.quantity !== undefined) {
       if (!Number.isFinite(args.quantity) || args.quantity < 0) {

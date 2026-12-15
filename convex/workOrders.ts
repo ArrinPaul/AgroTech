@@ -5,6 +5,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { checkResourceAlert, checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyItemQuantityChange, applyResourceStockChange } from "./lib/stockLedger";
+import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
 async function consumeBomComponents(
   ctx: MutationCtx,
@@ -116,6 +117,7 @@ export const createWorkOrder = orgMutation({
     targetQuantity: v.number(),
     warehouseId: v.optional(v.id("warehouses")),
     notes: v.optional(v.string()),
+    customFields: v.optional(customFieldValuesValidator),
   },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
@@ -135,6 +137,7 @@ export const createWorkOrder = orgMutation({
       }
     }
 
+    const customFields = await validateCustomFields(ctx, args.organizationId, "workOrder", args.customFields);
     const now = Date.now();
     const id = await ctx.db.insert("workOrders", {
       organizationId: args.organizationId,
@@ -144,6 +147,7 @@ export const createWorkOrder = orgMutation({
       warehouseId: args.warehouseId,
       status: "PLANNED",
       notes: args.notes?.trim() || undefined,
+      customFields,
       createdBy: ctx.user._id,
       createdAt: now,
       updatedAt: now,

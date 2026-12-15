@@ -29,6 +29,7 @@ import LandingPage from "./pages/LandingPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import UnauthorizedPage from "./pages/UnauthorizedPage";
 const TeamPage = lazy(() => import("./pages/TeamPage"));
+const CustomFieldsPage = lazy(() => import("./pages/CustomFieldsPage"));
 
 function LoadingFallback() {
   return (
@@ -172,6 +173,7 @@ function App() {
                 <Route path="audit-log" element={page(<AuditLogPage />)} />
                 <Route path="reports" element={page(<ReportsPage />)} />
                 <Route path="team" element={page(<TeamPage />)} />
+                <Route path="custom-fields" element={page(<CustomFieldsPage />)} />
               </Route>
             </Route>
 

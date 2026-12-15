@@ -19,19 +19,26 @@ import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button, ProgressMeter, Input, Tabs, KPI } from "../components/ui";
 import { usePagination } from "../hooks/usePagination";
 import { usePermissions } from "../hooks/usePermissions";
-import type { Warehouse } from "../types";
+import { CustomFieldsInput, formatCustomFieldValue, useCustomFieldsForEntity } from "../components/CustomFieldsInput";
+import type { Warehouse, CustomFieldDef, CustomFieldValue } from "../types";
 
 const WarehouseHeatmap = lazy(() => import("../components/WarehouseHeatmap"));
 
-type FormData = { name: string; location: string; totalCapacity: string };
+type FormData = { name: string; location: string; totalCapacity: string; customFields?: Record<string, CustomFieldValue> };
 
-function WarehouseForm({ initial, onSubmit, onClose }: {
+function WarehouseForm({ initial, customFieldDefs, onSubmit, onClose }: {
   initial?: Partial<FormData>;
+  customFieldDefs?: CustomFieldDef[];
   onSubmit: (d: FormData) => Promise<void> | void;
   onClose: () => void;
 }) {
   const uid = useId();
-  const [form, setForm] = useState<FormData>({ name: initial?.name ?? "", location: initial?.location ?? "", totalCapacity: initial?.totalCapacity ?? "" });
+  const [form, setForm] = useState<FormData>({
+    name: initial?.name ?? "",
+    location: initial?.location ?? "",
+    totalCapacity: initial?.totalCapacity ?? "",
+    customFields: initial?.customFields ?? {},
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -89,6 +96,11 @@ function WarehouseForm({ initial, onSubmit, onClose }: {
         onChange={(e) => set("totalCapacity", e.target.value)}
         error={errors.totalCapacity}
         placeholder="e.g. 1200"
+      />
+      <CustomFieldsInput
+        defs={customFieldDefs ?? []}
+        values={form.customFields ?? {}}
+        onChange={(next) => setForm((p) => ({ ...p, customFields: next }))}
       />
       <div className="flex justify-end gap-2 pt-3">
         <Button variant="secondary" onClick={onClose}>Cancel</Button>
@@ -200,6 +212,8 @@ export default function WarehousesPage() {
   const [bulkSelectMode, setBulkSelectMode] = useState(false);
   const [selectedWarehouses, setSelectedWarehouses] = useState<Set<string>>(new Set());
   const [viewMode, setViewMode] = useState<"list" | "heatmap">("list");
+  const customFieldDefs = useCustomFieldsForEntity("warehouse");
+  const listCustomFields = useMemo(() => customFieldDefs.filter((f) => f.showInList), [customFieldDefs]);
 
   // Memoize filtered data to avoid recalculation on every render
   const filtered = useMemo(() => {
@@ -223,7 +237,12 @@ export default function WarehousesPage() {
   async function handleCreate(form: FormData) {
     const cap = Number(form.totalCapacity);
     if (cap <= 0) { addToast("Capacity must be > 0", "error"); return; }
-    const err = await createWarehouse({ name: form.name.trim(), location: form.location.trim(), totalCapacity: cap });
+    const err = await createWarehouse({
+      name: form.name.trim(),
+      location: form.location.trim(),
+      totalCapacity: cap,
+      customFields: form.customFields && Object.keys(form.customFields).length > 0 ? form.customFields : undefined,
+    });
     if (err) { addToast(err, "error"); return; }
     addToast("Warehouse created", "success");
     setCreateOpen(false);
@@ -234,7 +253,12 @@ export default function WarehousesPage() {
     const cap = Number(form.totalCapacity);
     if (cap <= 0) { addToast("Capacity must be > 0", "error"); return; }
     if (cap < editTarget.usedCapacity) { addToast(`Capacity cannot be less than current usage (${editTarget.usedCapacity})`, "error"); return; }
-    const err = await updateWarehouse(editTarget._id, { name: form.name.trim(), location: form.location.trim(), totalCapacity: cap });
+    const err = await updateWarehouse(editTarget._id, {
+      name: form.name.trim(),
+      location: form.location.trim(),
+      totalCapacity: cap,
+      customFields: form.customFields,
+    });
     if (err) { addToast(err, "error"); return; }
     addToast("Warehouse updated", "success");
     setEditTarget(null);
@@ -282,14 +306,15 @@ export default function WarehousesPage() {
 
   // CSV Export
   function handleExport() {
-    const headers = ["Name", "Location", "Total Capacity", "Used Capacity", "Utilization %", "Created"];
+    const headers = ["Name", "Location", "Total Capacity", "Used Capacity", "Utilization %", "Created", ...listCustomFields.map((f) => f.name)];
     const rows = filtered.map(w => [
       w.name,
       w.location,
       w.totalCapacity.toString(),
       w.usedCapacity.toString(),
       (w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0).toString(),
-      new Date(w.createdAt).toLocaleDateString()
+      new Date(w.createdAt).toLocaleDateString(),
+      ...listCustomFields.map((f) => formatCustomFieldValue(w.customFields?.[f.key])),
     ]);
     const csvContent = [headers, ...rows]
       .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
@@ -438,6 +463,11 @@ export default function WarehousesPage() {
               <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
               <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Location</th>
               <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider w-64" style={{ color: "var(--text-muted)" }}>Capacity</th>
+              {listCustomFields.map((f) => (
+                <th key={f._id} scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                  {f.name}
+                </th>
+              ))}
               <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Created</th>
               <th scope="col" className="px-5 py-3.5"><span className="sr-only">Actions</span></th>
             </tr>
@@ -466,6 +496,11 @@ export default function WarehousesPage() {
                 <td className="px-5 py-4 w-64">
                   <ProgressMeter value={w.usedCapacity} max={w.totalCapacity} />
                 </td>
+                {listCustomFields.map((f) => (
+                  <td key={f._id} className="px-5 py-4 text-[13px] text-[var(--text-secondary)]">
+                    {formatCustomFieldValue(w.customFields?.[f.key])}
+                  </td>
+                ))}
                 <td className="px-5 py-4 text-[13px]" style={{ color: "var(--text-muted)" }}>{new Date(w.createdAt).toLocaleDateString()}</td>
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-0.5 justify-end">
@@ -499,13 +534,14 @@ export default function WarehousesPage() {
 
       {/* Modals */}
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Add Warehouse">
-        <WarehouseForm onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
+        <WarehouseForm customFieldDefs={customFieldDefs} onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
       </Modal>
 
       <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title="Edit Warehouse">
         {editTarget && (
           <WarehouseForm
-            initial={{ name: editTarget.name, location: editTarget.location, totalCapacity: String(editTarget.totalCapacity) }}
+            initial={{ name: editTarget.name, location: editTarget.location, totalCapacity: String(editTarget.totalCapacity), customFields: editTarget.customFields }}
+            customFieldDefs={customFieldDefs}
             onSubmit={handleEdit}
             onClose={() => setEditTarget(null)}
           />

@@ -5,7 +5,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { useOrganization } from "./OrganizationContext";
 import type { 
   Warehouse, Crop, Resource, Allocation, AuditLog, 
-  CropResource, Suggestion, CropStatus, ResourceType 
+  CropResource, Suggestion, CropStatus, ResourceType, CustomFieldValue 
 } from "../types";
 
 // Smart warehouse recommendation type
@@ -23,15 +23,15 @@ interface DataContextType {
   
   // Warehouses
   warehouses: Warehouse[] | undefined;
-  createWarehouse: (data: { name: string; location: string; totalCapacity: number }) => Promise<void>;
-  updateWarehouse: (id: Id<"warehouses">, data: { name?: string; location?: string; totalCapacity?: number }) => Promise<void>;
+  createWarehouse: (data: { name: string; location: string; totalCapacity: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
+  updateWarehouse: (id: Id<"warehouses">, data: { name?: string; location?: string; totalCapacity?: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
   deleteWarehouse: (id: Id<"warehouses">) => Promise<void>;
   getWarehouse: (id: Id<"warehouses">) => Warehouse | undefined;
   
   // Crops / Items
   crops: Crop[] | undefined;
-  createCrop: (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; parentItemId?: Id<"items">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => Promise<void>;
-  updateCrop: (id: Id<"crops">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => Promise<void>;
+  createCrop: (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; parentItemId?: Id<"items">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
+  updateCrop: (id: Id<"crops">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
   deleteCrop: (id: Id<"crops">) => Promise<void>;
   getCrop: (id: Id<"crops">) => Crop | undefined;
   
@@ -136,7 +136,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const deallocateMutation = useMutation(api.allocations.deallocate);
 
   // Warehouse operations
-  const createWarehouse = useCallback(async (data: { name: string; location: string; totalCapacity: number }) => {
+  const createWarehouse = useCallback(async (data: { name: string; location: string; totalCapacity: number; customFields?: Record<string, CustomFieldValue> }) => {
     if (!currentOrgId) throw new Error("No organization selected");
     await createWarehouseMutation({
       ...data,
@@ -144,7 +144,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   }, [currentOrgId, createWarehouseMutation]);
 
-  const updateWarehouse = useCallback(async (id: Id<"warehouses">, data: { name?: string; location?: string; totalCapacity?: number }) => {
+  const updateWarehouse = useCallback(async (id: Id<"warehouses">, data: { name?: string; location?: string; totalCapacity?: number; customFields?: Record<string, CustomFieldValue> }) => {
     await updateWarehouseMutation({ id, ...data });
   }, [updateWarehouseMutation]);
 
@@ -157,7 +157,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [warehouses]);
 
   // Crop operations
-  const createCrop = useCallback(async (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; parentItemId?: Id<"items">; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: Id<"unitDefinitions">; purchaseUnitId?: Id<"unitDefinitions">; salesUnitId?: Id<"unitDefinitions">; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => {
+  const createCrop = useCallback(async (data: { name: string; quantity: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; parentItemId?: Id<"items">; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: Id<"unitDefinitions">; purchaseUnitId?: Id<"unitDefinitions">; salesUnitId?: Id<"unitDefinitions">; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => {
     if (!currentOrgId) throw new Error("No organization selected");
     await createCropMutation({
       ...data,
@@ -165,7 +165,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   }, [currentOrgId, createCropMutation]);
 
-  const updateCrop = useCallback(async (id: Id<"crops">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: Id<"unitDefinitions">; purchaseUnitId?: Id<"unitDefinitions">; salesUnitId?: Id<"unitDefinitions">; unitCost?: number; customFields?: Record<string, string | number | boolean> }) => {
+  const updateCrop = useCallback(async (id: Id<"crops">, data: { name?: string; quantity?: number; status?: CropStatus; sku?: string; barcode?: string; category?: string; categoryId?: Id<"itemCategories">; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: Id<"unitDefinitions">; purchaseUnitId?: Id<"unitDefinitions">; salesUnitId?: Id<"unitDefinitions">; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => {
     await updateCropMutation({ id: id as unknown as Id<"items">, ...data });
   }, [updateCropMutation]);
 

@@ -6,6 +6,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
 function cleanText(value: string, label: string, max: number) {
   const t = value.trim();
@@ -20,6 +21,7 @@ export const createWarehouse = orgMutation({
     name: v.string(),
     location: v.string(),
     totalCapacity: v.number(),
+    customFields: v.optional(customFieldValuesValidator),
     organizationId: v.id("organizations"),
   },
   roles: MANAGE_ROLES,
@@ -30,12 +32,14 @@ export const createWarehouse = orgMutation({
     }
     const name = cleanText(args.name, "Warehouse name", 100);
     const location = cleanText(args.location, "Location", 200);
+    const customFields = await validateCustomFields(ctx, args.organizationId, "warehouse", args.customFields);
 
     const warehouseId = await ctx.db.insert("warehouses", {
       name,
       location,
       totalCapacity: args.totalCapacity,
       usedCapacity: 0,
+      customFields,
       organizationId: args.organizationId,
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -78,15 +82,31 @@ export const updateWarehouse = orgMutation({
     name: v.optional(v.string()),
     location: v.optional(v.string()),
     totalCapacity: v.optional(v.number()),
+    customFields: v.optional(customFieldValuesValidator),
   },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     ctx.requireWarehouse(args.id, "write");
     const warehouse = await ctx.getOrgDoc("warehouses", args.id, "Warehouse");
 
-    const updates: { name?: string; location?: string; totalCapacity?: number; updatedAt: number } = {
+    const updates: {
+      name?: string;
+      location?: string;
+      totalCapacity?: number;
+      customFields?: typeof warehouse.customFields;
+      updatedAt: number;
+    } = {
       updatedAt: Date.now(),
     };
+    if (args.customFields !== undefined) {
+      updates.customFields = await validateCustomFields(
+        ctx,
+        warehouse.organizationId,
+        "warehouse",
+        args.customFields,
+        { excludeId: args.id, existingValues: warehouse.customFields }
+      );
+    }
     if (args.name !== undefined) updates.name = cleanText(args.name, "Warehouse name", 100);
     if (args.location !== undefined) updates.location = cleanText(args.location, "Location", 200);
     if (args.totalCapacity !== undefined) {

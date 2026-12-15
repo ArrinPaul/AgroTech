@@ -62,6 +62,9 @@ export default defineSchema({
     phone: v.optional(v.string()),
     leadTimeDays: v.optional(v.number()),
     notes: v.optional(v.string()),
+    customFields: v.optional(
+      v.record(v.string(), v.union(v.string(), v.number(), v.boolean(), v.array(v.string())))
+    ),
     organizationId: v.id("organizations"),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -87,6 +90,9 @@ export default defineSchema({
     location: v.string(),
     totalCapacity: v.number(),
     usedCapacity: v.number(),
+    customFields: v.optional(
+      v.record(v.string(), v.union(v.string(), v.number(), v.boolean(), v.array(v.string())))
+    ),
     deletedAt: v.optional(v.number()),
     organizationId: v.id("organizations"),
     createdAt: v.number(),
@@ -110,7 +116,9 @@ export default defineSchema({
     baseUnitId: v.optional(v.id("unitDefinitions")),
     purchaseUnitId: v.optional(v.id("unitDefinitions")),
     salesUnitId: v.optional(v.id("unitDefinitions")),
-    customFields: v.optional(v.record(v.string(), v.union(v.string(), v.number(), v.boolean()))),
+    customFields: v.optional(
+      v.record(v.string(), v.union(v.string(), v.number(), v.boolean(), v.array(v.string())))
+    ),
     deletedAt: v.optional(v.number()),
     migratedFromCropId: v.optional(v.id("crops")),
     organizationId: v.id("organizations"),
@@ -217,6 +225,9 @@ export default defineSchema({
     quantity: v.number(),
     status: v.union(v.literal("IN_TRANSIT"), v.literal("RECEIVED"), v.literal("CANCELLED")),
     notes: v.optional(v.string()),
+    customFields: v.optional(
+      v.record(v.string(), v.union(v.string(), v.number(), v.boolean(), v.array(v.string())))
+    ),
     createdBy: v.id("users"),
     receivedBy: v.optional(v.id("users")),
     createdAt: v.number(),
@@ -310,6 +321,9 @@ export default defineSchema({
       v.literal("CANCELLED")
     ),
     notes: v.optional(v.string()),
+    customFields: v.optional(
+      v.record(v.string(), v.union(v.string(), v.number(), v.boolean(), v.array(v.string())))
+    ),
     createdBy: v.id("users"),
     receivedBy: v.optional(v.id("users")),
     createdAt: v.number(),
@@ -353,26 +367,59 @@ export default defineSchema({
     .index("by_entity", ["entityType", "entityId"])
     .index("by_warehouse", ["warehouseId"]),
 
-  // Org-defined custom fields per item category
+  // Org-defined custom fields per entity type (and optional item category)
   customFieldDefinitions: defineTable({
     organizationId: v.id("organizations"),
+    entityType: v.optional(
+      v.union(
+        v.literal("item"),
+        v.literal("warehouse"),
+        v.literal("supplier"),
+        v.literal("lot"),
+        v.literal("salesOrder"),
+        v.literal("purchaseOrder"),
+        v.literal("workOrder")
+      )
+    ),
     name: v.string(),
     key: v.string(),
     fieldType: v.union(
       v.literal("text"),
+      v.literal("longtext"),
       v.literal("number"),
+      v.literal("currency"),
       v.literal("boolean"),
       v.literal("select"),
-      v.literal("date")
+      v.literal("multiselect"),
+      v.literal("date"),
+      v.literal("reference")
     ),
     options: v.optional(v.array(v.string())),
+    referenceEntityType: v.optional(
+      v.union(
+        v.literal("item"),
+        v.literal("warehouse"),
+        v.literal("supplier"),
+        v.literal("lot")
+      )
+    ),
     required: v.boolean(),
+    defaultValue: v.optional(v.union(v.string(), v.number(), v.boolean(), v.array(v.string()))),
+    unique: v.optional(v.boolean()),
+    min: v.optional(v.number()),
+    max: v.optional(v.number()),
+    pattern: v.optional(v.string()),
+    showInList: v.optional(v.boolean()),
+    searchable: v.optional(v.boolean()),
+    archived: v.optional(v.boolean()),
+    version: v.optional(v.number()),
     category: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_org_key", ["organizationId", "key"]),
+    .index("by_org_key", ["organizationId", "key"])
+    .index("by_org_entity", ["organizationId", "entityType"]),
 
   // Hierarchical item categories
   itemCategories: defineTable({
@@ -416,6 +463,9 @@ export default defineSchema({
     warehouseId: v.optional(v.id("warehouses")),
     binId: v.optional(v.id("storageBins")),
     notes: v.optional(v.string()),
+    customFields: v.optional(
+      v.record(v.string(), v.union(v.string(), v.number(), v.boolean(), v.array(v.string())))
+    ),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -454,6 +504,9 @@ export default defineSchema({
       v.literal("CANCELLED")
     ),
     notes: v.optional(v.string()),
+    customFields: v.optional(
+      v.record(v.string(), v.union(v.string(), v.number(), v.boolean(), v.array(v.string())))
+    ),
     createdBy: v.id("users"),
     shippedBy: v.optional(v.id("users")),
     createdAt: v.number(),
@@ -538,6 +591,9 @@ export default defineSchema({
       v.literal("CANCELLED")
     ),
     notes: v.optional(v.string()),
+    customFields: v.optional(
+      v.record(v.string(), v.union(v.string(), v.number(), v.boolean(), v.array(v.string())))
+    ),
     createdBy: v.id("users"),
     completedBy: v.optional(v.id("users")),
     createdAt: v.number(),

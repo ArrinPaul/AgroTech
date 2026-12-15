@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Warehouse, Sprout, FlaskConical,
   GitMerge, Layers, ShoppingCart, ClipboardCheck, Factory, BrainCircuit, ClipboardList, FileBarChart2,
   Menu, X, LogOut, ChevronRight, Sprout as BrandIcon, Sun, Moon, Keyboard,
-  PanelLeftClose, PanelLeft, Users,
+  PanelLeftClose, PanelLeft, Users, SlidersHorizontal,
 } from "lucide-react";
 import { useClerk, useUser } from "@clerk/clerk-react";
 import { useQuery } from "convex/react";
@@ -39,6 +39,7 @@ const NAV = [
   { to: "/audit-log", label: "Audit Log", icon: ClipboardList, section: "Intelligence" },
   { to: "/reports", label: "Reports", icon: FileBarChart2, section: "Intelligence" },
   { to: "/team", label: "Team", icon: Users, section: "Settings" },
+  { to: "/custom-fields", label: "Custom Fields", icon: SlidersHorizontal, section: "Settings" },
 ];
 
 const SECTIONS = ["Overview", "Operations", "Intelligence", "Settings"] as const;

@@ -14,6 +14,8 @@ import SearchBar from "../components/SearchBar";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button, KPI } from "../components/ui";
+import { CustomFieldsInput, formatCustomFieldValue, useCustomFieldsForEntity } from "../components/CustomFieldsInput";
+import type { CustomFieldValue } from "../types";
 import { getDomainConfig } from "../config/domain";
 
 type LotStatus = "ACTIVE" | "QA_HOLD" | "RECALLED" | "EXPIRED";
@@ -74,7 +76,11 @@ export default function LotsPage() {
   const [binId, setBinId] = useState("");
   const [serialsText, setSerialsText] = useState("");
   const [notes, setNotes] = useState("");
+  const [lotCustomFields, setLotCustomFields] = useState<Record<string, CustomFieldValue>>({});
   const [creating, setCreating] = useState(false);
+
+  const customFieldDefs = useCustomFieldsForEntity("lot");
+  const listCustomFields = useMemo(() => customFieldDefs.filter((f) => f.showInList), [customFieldDefs]);
 
   const filteredLots = useMemo(() => {
     const list = lots ?? [];
@@ -134,6 +140,7 @@ export default function LotsPage() {
         binId: binId ? (binId as Id<"storageBins">) : undefined,
         serialNumbers: serialNumbers.length > 0 ? serialNumbers : undefined,
         notes: notes.trim() || undefined,
+        customFields: Object.keys(lotCustomFields).length > 0 ? lotCustomFields : undefined,
       });
       addToast(`Lot ${lotNumber.trim()} created`, "success");
       setCreateOpen(false);
@@ -143,6 +150,7 @@ export default function LotsPage() {
       setLotStatus("ACTIVE");
       setExpiresAtDate("");
       setWarehouseId("");
+      setLotCustomFields({});
       setBinId("");
       setSerialsText("");
       setNotes("");
@@ -352,6 +360,9 @@ export default function LotsPage() {
                 <th className="py-3 px-4">Location</th>
                 <th className="py-3 px-4">Expiry</th>
                 <th className="py-3 px-4">Status</th>
+                {listCustomFields.map((f) => (
+                  <th key={f._id} className="py-3 px-4">{f.name}</th>
+                ))}
                 {canManage && <th className="py-3 px-4 text-right">QA / Recall</th>}
               </tr>
             </thead>
@@ -396,6 +407,13 @@ export default function LotsPage() {
                         {meta.label}
                       </span>
                     </td>
+                    {listCustomFields.map((f) => (
+                      <td key={f._id} className="py-3 px-4 text-xs text-[var(--text-secondary)]">
+                        {formatCustomFieldValue(
+                          (lot as { customFields?: Record<string, CustomFieldValue> }).customFields?.[f.key]
+                        )}
+                      </td>
+                    ))}
                     {canManage && (
                       <td className="py-3 px-4 text-right">
                         <select
@@ -568,6 +586,12 @@ export default function LotsPage() {
               placeholder="Optional QA or batch notes"
             />
           </div>
+
+          <CustomFieldsInput
+            defs={customFieldDefs}
+            values={lotCustomFields}
+            onChange={setLotCustomFields}
+          />
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>

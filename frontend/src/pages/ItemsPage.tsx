@@ -22,7 +22,8 @@ import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button, KPI } from "../components/ui";
 import { getDomainConfig, getStatusMeta } from "../config/domain";
-import type { Crop, CropStatus, Resource, CropResource } from "../types";
+import { CustomFieldsInput, formatCustomFieldValue } from "../components/CustomFieldsInput";
+import type { Crop, CropStatus, Resource, CropResource, CustomFieldDef, CustomFieldValue } from "../types";
 
 const STATUS_STYLE: Record<CropStatus, { bg: string; text: string; border: string }> = {
   PLANTED: { bg: "var(--accent-subtle)", text: "var(--accent-text)", border: "var(--border)" },
@@ -51,18 +52,8 @@ type FormData = {
   purchaseUnitId: string;
   salesUnitId: string;
   unitCost: string;
-  customFields?: Record<string, string | number | boolean>;
+  customFields?: Record<string, CustomFieldValue>;
 };
-
-interface CustomFieldDef {
-  _id: string;
-  name: string;
-  key: string;
-  fieldType: "text" | "number" | "boolean" | "select" | "date";
-  options?: string[];
-  required: boolean;
-  category?: string;
-}
 
 interface CategoryOption {
   _id: string;
@@ -291,62 +282,12 @@ function CropForm({ initial, itemLabel, customFieldDefs, categories, units, pare
           placeholder="e.g. 500" />
         {errors.quantity && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.quantity}</p>}
       </div>
-      {(() => {
-        const applicable = (customFieldDefs ?? []).filter(
-          (d) => !d.category || (form.category.trim() && d.category.toLowerCase() === form.category.trim().toLowerCase())
-        );
-        if (applicable.length === 0) return null;
-        return (
-          <div className="space-y-2 pt-2 border-t border-[var(--border)]">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Custom Fields</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {applicable.map((f) => {
-                const val = form.customFields?.[f.key];
-                const setCf = (v: string | number | boolean | undefined) => {
-                  setForm((p) => {
-                    const next = { ...(p.customFields ?? {}) };
-                    if (v === undefined || v === "") delete next[f.key];
-                    else next[f.key] = v;
-                    return { ...p, customFields: next };
-                  });
-                };
-                return (
-                  <div key={f._id}>
-                    <label className="block text-[12px] font-medium mb-1" style={{ color: "var(--text-secondary)" }}>
-                      {f.name}{f.required ? " *" : ""}
-                    </label>
-                    {f.fieldType === "boolean" ? (
-                      <label className="flex items-center gap-2 text-xs py-1.5">
-                        <input type="checkbox" checked={Boolean(val)} onChange={(e) => setCf(e.target.checked)} />
-                        <span>{f.name}</span>
-                      </label>
-                    ) : f.fieldType === "select" ? (
-                      <select required={f.required} value={String(val ?? "")} onChange={(e) => setCf(e.target.value)} className="input text-xs">
-                        <option value="">Select…</option>
-                        {(f.options ?? []).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-                      </select>
-                    ) : (
-                      <input
-                        type={f.fieldType === "number" ? "number" : f.fieldType === "date" ? "date" : "text"}
-                        required={f.required}
-                        value={val === undefined ? "" : String(val)}
-                        onChange={(e) =>
-                          setCf(
-                            f.fieldType === "number"
-                              ? e.target.value === "" ? undefined : Number(e.target.value)
-                              : e.target.value
-                          )
-                        }
-                        className="input text-xs"
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })()}
+      <CustomFieldsInput
+        defs={customFieldDefs ?? []}
+        values={form.customFields ?? {}}
+        onChange={(next) => setForm((p) => ({ ...p, customFields: next }))}
+        category={form.category.trim() || undefined}
+      />
       <div className="flex justify-end gap-3 pt-2">
         <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
@@ -423,7 +364,11 @@ export default function CropsPage() {
   const bulkImportItems = useMutation(api.imports.bulkImportItems);
   const customFieldDefs = useQuery(
     api.customFields.listCustomFields,
-    currentOrgId ? { organizationId: currentOrgId } : "skip"
+    currentOrgId ? { organizationId: currentOrgId, entityType: "item" } : "skip"
+  ) as CustomFieldDef[] | undefined;
+  const listCustomFields = useMemo(
+    () => (customFieldDefs ?? []).filter((f) => f.showInList),
+    [customFieldDefs]
   );
   const categories = useQuery(
     api.itemCategories.listCategories,
@@ -616,14 +561,15 @@ export default function CropsPage() {
 
   // CSV Export
   function handleExport() {
-    const headers = ["Name", "Quantity", "Allocated", "Status", "Created", "Resources"];
+    const headers = ["Name", "Quantity", "Allocated", "Status", "Created", "Resources", ...listCustomFields.map((f) => f.name)];
     const rows = filtered.map(c => [
       c.name,
       c.quantity.toString(),
       allocations.filter(a => a.cropId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0).toString(),
       c.status,
       new Date(c.createdAt).toLocaleDateString(),
-      cropResources.filter(cr => cr.cropId === c._id).length.toString()
+      cropResources.filter(cr => cr.cropId === c._id).length.toString(),
+      ...listCustomFields.map((f) => formatCustomFieldValue(c.customFields?.[f.key])),
     ]);
     
     const csvContent = [headers, ...rows]
@@ -641,7 +587,7 @@ export default function CropsPage() {
   }
 
   function handleExportExcel() {
-    const headers = ["Name", "Quantity", "Allocated", "Status", "Created", "Resources"];
+    const headers = ["Name", "Quantity", "Allocated", "Status", "Created", "Resources", ...listCustomFields.map((f) => f.name)];
     const rows = filtered.map((c) => [
       c.name,
       c.quantity,
@@ -649,6 +595,7 @@ export default function CropsPage() {
       c.status,
       new Date(c.createdAt).toLocaleDateString(),
       cropResources.filter((cr) => cr.cropId === c._id).length,
+      ...listCustomFields.map((f) => formatCustomFieldValue(c.customFields?.[f.key])),
     ]);
     exportToExcel(headers, rows, `items_${new Date().toISOString().split("T")[0]}`);
     addToast(`${domain.terms.items} exported to Excel`, "success");
@@ -669,11 +616,22 @@ export default function CropsPage() {
               variant="secondary"
               onClick={() =>
                 exportBarcodeLabels(
-                  filtered.map((c) => ({
-                    title: c.name,
-                    code: c.barcode || c.sku || c._id,
-                    subtitle: `${c.quantity} ${c.unit ?? "units"} • ${c.status}`,
-                  })),
+                  filtered.map((c) => {
+                    const cfParts = listCustomFields
+                      .map((f) => {
+                        const v = c.customFields?.[f.key];
+                        return v !== undefined ? `${f.name}: ${formatCustomFieldValue(v)}` : null;
+                      })
+                      .filter(Boolean);
+                    return {
+                      title: c.name,
+                      code: c.barcode || c.sku || c._id,
+                      subtitle: [
+                        `${c.quantity} ${c.unit ?? "units"} • ${c.status}`,
+                        ...cfParts,
+                      ].join(" • "),
+                    };
+                  }),
                   "item_labels.pdf"
                 )
               }
@@ -808,6 +766,11 @@ export default function CropsPage() {
               <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Quantity</th>
               <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Status</th>
               <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Resources</th>
+              {listCustomFields.map((f) => (
+                <th key={f._id} scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                  {f.name}
+                </th>
+              ))}
               <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Created</th>
               <th scope="col" className="px-5 py-3.5"><span className="sr-only">Actions</span></th>
             </tr>
@@ -870,6 +833,11 @@ export default function CropsPage() {
                       {linkedCount} linked
                     </button>
                   </td>
+                  {listCustomFields.map((f) => (
+                    <td key={f._id} className="px-5 py-4 text-xs text-[var(--text-secondary)]">
+                      {formatCustomFieldValue(c.customFields?.[f.key])}
+                    </td>
+                  ))}
                   <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{new Date(c.createdAt).toLocaleDateString()}</td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1 justify-end">
@@ -968,7 +936,26 @@ export default function CropsPage() {
           if (!name.trim()) return { error: "Missing name" };
           if (!Number.isFinite(quantity) || quantity < 0) return { error: "Quantity must be >= 0" };
           const validStatus = domain.statuses.find((s) => s.value === statusRaw)?.value ?? domain.statuses[0]?.value;
-          return { row: { name: name.trim(), quantity, status: validStatus, sku, unit } };
+          const customFields: Record<string, string | number | boolean | string[]> = {};
+          for (const def of customFieldDefs ?? []) {
+            const colIdx = headers.indexOf(def.key) >= 0 ? headers.indexOf(def.key) : headers.indexOf(`cf_${def.key}`);
+            if (colIdx < 0 || cells[colIdx] === undefined || cells[colIdx] === "") continue;
+            const raw = cells[colIdx];
+            if (def.fieldType === "number" || def.fieldType === "currency") customFields[def.key] = Number(raw);
+            else if (def.fieldType === "boolean") customFields[def.key] = raw.toLowerCase() === "true" || raw.toLowerCase() === "yes" || raw === "1";
+            else if (def.fieldType === "multiselect") customFields[def.key] = raw.split(";").map((s) => s.trim()).filter(Boolean);
+            else customFields[def.key] = raw;
+          }
+          return {
+            row: {
+              name: name.trim(),
+              quantity,
+              status: validStatus,
+              sku,
+              unit,
+              customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
+            },
+          };
         }}
         onImport={async (rows) => {
           if (!currentOrgId) throw new Error("No organization selected");

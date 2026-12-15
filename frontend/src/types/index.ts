@@ -62,12 +62,56 @@ export interface Organization {
   createdAt: number;
 }
 
+export type CustomFieldEntityType =
+  | "item"
+  | "warehouse"
+  | "supplier"
+  | "lot"
+  | "salesOrder"
+  | "purchaseOrder"
+  | "workOrder";
+
+export type CustomFieldType =
+  | "text"
+  | "longtext"
+  | "number"
+  | "currency"
+  | "boolean"
+  | "select"
+  | "multiselect"
+  | "date"
+  | "reference";
+
+export type CustomFieldValue = string | number | boolean | string[];
+
+export interface CustomFieldDef {
+  _id: string;
+  entityType?: CustomFieldEntityType;
+  name: string;
+  key: string;
+  fieldType: CustomFieldType;
+  options?: string[];
+  referenceEntityType?: "item" | "warehouse" | "supplier" | "lot";
+  required: boolean;
+  defaultValue?: CustomFieldValue;
+  unique?: boolean;
+  min?: number;
+  max?: number;
+  pattern?: string;
+  showInList?: boolean;
+  searchable?: boolean;
+  archived?: boolean;
+  version?: number;
+  category?: string;
+}
+
 export interface Warehouse {
   _id: string;
   name: string;
   location: string;
   totalCapacity: number;
   usedCapacity: number;
+  customFields?: Record<string, CustomFieldValue>;
   organizationId: string;
   createdAt: number;
 }
@@ -88,7 +132,7 @@ export interface Crop {
   unitCost?: number;
   quantity: number;
   status: CropStatus;
-  customFields?: Record<string, string | number | boolean>;
+  customFields?: Record<string, CustomFieldValue>;
   organizationId: string;
   createdAt: number;
 }

@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
+import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
 export const lotStatusValidator = v.union(
   v.literal("ACTIVE"),
@@ -47,6 +48,7 @@ export const createLot = orgMutation({
     warehouseId: v.optional(v.id("warehouses")),
     binId: v.optional(v.id("storageBins")),
     notes: v.optional(v.string()),
+    customFields: v.optional(customFieldValuesValidator),
   },
   handler: async (ctx, args) => {
     const lotNumber = args.lotNumber.trim();
@@ -86,6 +88,7 @@ export const createLot = orgMutation({
     const serialNumbers = args.serialNumbers
       ? Array.from(new Set(args.serialNumbers.map((s) => s.trim()).filter(Boolean)))
       : undefined;
+    const customFields = await validateCustomFields(ctx, args.organizationId, "lot", args.customFields);
 
     const now = Date.now();
     const lotId = await ctx.db.insert("lots", {
@@ -99,6 +102,7 @@ export const createLot = orgMutation({
       warehouseId: args.warehouseId,
       binId: args.binId,
       notes: args.notes?.trim() || undefined,
+      customFields,
       createdAt: now,
       updatedAt: now,
     });

@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
+import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
 export const createSupplier = orgMutation({
   args: {
@@ -10,6 +11,7 @@ export const createSupplier = orgMutation({
     phone: v.optional(v.string()),
     leadTimeDays: v.optional(v.number()),
     notes: v.optional(v.string()),
+    customFields: v.optional(customFieldValuesValidator),
     organizationId: v.id("organizations"),
   },
   roles: MANAGE_ROLES,
@@ -21,6 +23,7 @@ export const createSupplier = orgMutation({
     if (args.leadTimeDays !== undefined && (!Number.isFinite(args.leadTimeDays) || args.leadTimeDays < 0)) {
       throw new ConvexError("Lead time cannot be negative");
     }
+    const customFields = await validateCustomFields(ctx, args.organizationId, "supplier", args.customFields);
     const now = Date.now();
     const id = await ctx.db.insert("suppliers", {
       name,
@@ -28,6 +31,7 @@ export const createSupplier = orgMutation({
       phone: args.phone?.trim() || undefined,
       leadTimeDays: args.leadTimeDays,
       notes: args.notes?.trim() || undefined,
+      customFields,
       organizationId: args.organizationId,
       createdAt: now,
       updatedAt: now,
@@ -51,6 +55,56 @@ export const listSuppliers = orgQuery({
       .query("suppliers")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
+  },
+});
+
+export const updateSupplier = orgMutation({
+  args: {
+    id: v.id("suppliers"),
+    name: v.optional(v.string()),
+    contactEmail: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    leadTimeDays: v.optional(v.number()),
+    notes: v.optional(v.string()),
+    customFields: v.optional(customFieldValuesValidator),
+  },
+  roles: MANAGE_ROLES,
+  handler: async (ctx, args) => {
+    const doc = await ctx.getOrgDoc("suppliers", args.id, "Supplier");
+    const updates: Record<string, unknown> = { updatedAt: Date.now() };
+    if (args.name !== undefined) {
+      const name = args.name.trim();
+      if (!name || name.length > 100) throw new ConvexError("Supplier name must be 1–100 characters");
+      updates.name = name;
+    }
+    if (args.contactEmail !== undefined) updates.contactEmail = args.contactEmail.trim() || undefined;
+    if (args.phone !== undefined) updates.phone = args.phone.trim() || undefined;
+    if (args.leadTimeDays !== undefined) {
+      if (!Number.isFinite(args.leadTimeDays) || args.leadTimeDays < 0) {
+        throw new ConvexError("Lead time cannot be negative");
+      }
+      updates.leadTimeDays = args.leadTimeDays;
+    }
+    if (args.notes !== undefined) updates.notes = args.notes.trim() || undefined;
+    if (args.customFields !== undefined) {
+      updates.customFields = await validateCustomFields(
+        ctx,
+        doc.organizationId,
+        "supplier",
+        args.customFields,
+        { excludeId: args.id, existingValues: doc.customFields }
+      );
+    }
+    await ctx.db.patch(args.id, updates);
+    await logAudit(ctx, {
+      action: "UPDATE_SUPPLIER",
+      entityType: "supplier",
+      entityId: args.id,
+      performedBy: ctx.user._id,
+      organizationId: doc.organizationId,
+      details: updates,
+    });
+    return args.id;
   },
 });
 

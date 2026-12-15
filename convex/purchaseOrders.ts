@@ -5,6 +5,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { LOW_STOCK_THRESHOLD, checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyResourceStockChange } from "./lib/stockLedger";
+import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
 const getResource = async (ctx: QueryCtx, id?: Id<"resources">): Promise<Doc<"resources"> | null> =>
   id ? await ctx.db.get(id) : null;
@@ -19,6 +20,7 @@ export const createPurchaseOrder = orgMutation({
     quantity: v.number(),
     unitCost: v.optional(v.number()),
     notes: v.optional(v.string()),
+    customFields: v.optional(customFieldValuesValidator),
   },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
@@ -41,6 +43,7 @@ export const createPurchaseOrder = orgMutation({
       }
     }
 
+    const customFields = await validateCustomFields(ctx, args.organizationId, "purchaseOrder", args.customFields);
     const poId = await ctx.db.insert("purchaseOrders", {
       organizationId: args.organizationId,
       resourceId: args.resourceId,
@@ -50,6 +53,7 @@ export const createPurchaseOrder = orgMutation({
       unitCost: args.unitCost ?? resource.unitCost,
       status: "DRAFT",
       notes: args.notes?.trim() || undefined,
+      customFields,
       createdBy: ctx.user._id,
       createdAt: Date.now(),
     });

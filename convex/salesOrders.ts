@@ -5,6 +5,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyItemQuantityChange } from "./lib/stockLedger";
+import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
 async function getReservedQuantity(
   ctx: QueryCtx,
@@ -82,6 +83,7 @@ export const createSalesOrder = orgMutation({
     customerName: v.string(),
     customerEmail: v.optional(v.string()),
     notes: v.optional(v.string()),
+    customFields: v.optional(customFieldValuesValidator),
     lines: v.array(
       v.object({
         itemId: v.id("items"),
@@ -130,6 +132,7 @@ export const createSalesOrder = orgMutation({
       }
     }
 
+    const customFields = await validateCustomFields(ctx, args.organizationId, "salesOrder", args.customFields);
     const now = Date.now();
     const salesOrderId = await ctx.db.insert("salesOrders", {
       organizationId: args.organizationId,
@@ -138,6 +141,7 @@ export const createSalesOrder = orgMutation({
       customerEmail: args.customerEmail?.trim() || undefined,
       status: "DRAFT",
       notes: args.notes?.trim() || undefined,
+      customFields,
       createdBy: ctx.user._id,
       createdAt: now,
       updatedAt: now,

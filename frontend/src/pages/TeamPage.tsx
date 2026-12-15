@@ -784,7 +784,14 @@ export default function TeamPage() {
               Custom Item Fields
             </h2>
           </div>
-          <span className="text-xs text-[var(--text-muted)]">{customFields?.length ?? 0} defined</span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-[var(--text-muted)]">{customFields?.length ?? 0} defined</span>
+            {isAdmin && (
+              <a href="/custom-fields" className="text-xs text-[var(--accent-text)] hover:underline">
+                Manage all entities →
+              </a>
+            )}
+          </div>
         </div>
         {isAdmin && (
           <form onSubmit={handleCreateCustomField} className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2.5">
