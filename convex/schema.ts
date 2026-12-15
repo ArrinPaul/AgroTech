@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import { industryValidator, itemStatusValidator, resourceTypeValidator } from "./lib/domain";
 
 export default defineSchema({
-  // Users table - synced from Clerk
+  // Users table - accounts of the custom auth system (convex/authApi.ts)
   users: defineTable({
     // Legacy Clerk subject. Kept optional so existing documents stay valid; no longer used for sign-in.
     clerkId: v.optional(v.string()),

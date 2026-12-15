@@ -10,13 +10,14 @@ The platform is multi-tenant. Every signed-in user belongs to an organization, a
 
 - **Frontend:** React 19, Vite 7, Tailwind CSS 4, React Router, Recharts, jsPDF
 - **Backend:** Convex (database, server functions, HTTP actions)
-- **Auth:** Clerk (sign-in, JWT tokens that Convex verifies)
+- **Auth:** Built-in email and password accounts (PBKDF2 password hashes, short-lived RS256 access tokens that Convex verifies, rotating single-use refresh tokens, email verification and password reset)
 - **Tests:** Vitest with convex-test (backend), ESLint and TypeScript (static checks), Playwright (end-to-end)
 
 ## Prerequisites
 
 - Node.js and npm
-- A Convex account and a Clerk account (both created by you; the project does not create them)
+- A Convex account (created by you; the project does not create it)
+- A Resend account and a verified sending domain, to email verification and password-reset links
 
 ## Setup
 
@@ -28,20 +29,19 @@ The platform is multi-tenant. Every signed-in user belongs to an organization, a
 
 2. **Create the Convex deployment.** Run `npx convex dev`. This creates the deployment and regenerates `convex/_generated`. Leave it running while you develop.
 
-3. **Create the Clerk JWT template.** In the Clerk dashboard, go to JWT Templates, create a new template using the Convex preset, and name it exactly `convex`. The frontend requests a token with that name. Copy the template's Issuer URL.
+3. **Create the token signing key.** Run `node scripts/generate-auth-keys.mjs` and set the printed value on the deployment: `npx convex env set JWT_PRIVATE_KEY "<printed value>"`. Keep it secret and never commit it. Convex verifies access tokens with the public key served at `<deployment>.convex.site/.well-known/jwks.json`.
 
-4. **Set the Clerk issuer in Convex.** In the Convex dashboard, open Settings, then Environment Variables, and set `CLERK_JWT_ISSUER_DOMAIN` to the Issuer URL from step 3. Restart `npx convex dev` if it was already running.
+4. **Set the email and link settings.** `npx convex env set SITE_URL http://localhost:5173` (your frontend origin, used in emailed links), `npx convex env set RESEND_API_KEY <key>` and `npx convex env set RESEND_FROM_EMAIL "StockLedger <no-reply@your-domain>"`. For local development without email you can set `AUTH_REQUIRE_EMAIL_VERIFICATION=false`, or `AUTH_LOG_LINKS=true` to print the links in the Convex logs. Never set the first one on production.
 
-5. **(Optional) Enable the Clerk webhook.** To sync user changes from Clerk, add a Clerk webhook that sends `POST` requests to the Convex HTTP route `/clerk-webhook` (the route is defined in `convex/http.ts`). Copy the webhook's signing secret (it starts with `whsec_`) and set it as `CLERK_WEBHOOK_SECRET` in the Convex dashboard environment variables. Users are also synced when they sign in, so the webhook is optional.
+5. **Existing users from the old Clerk sign-in.** Their organizations and data are kept, matched by email. They have no password yet, so they open "Forgot your password?" on the sign-in page and set one through the emailed link.
 
 6. **Configure the frontend.** Create `frontend/.env.local` (see `frontend/.env.example`) with:
 
    ```
-   VITE_CLERK_PUBLISHABLE_KEY=
    VITE_CONVEX_URL=
    ```
 
-   Use your own Clerk publishable key and the Convex deployment URL. Do not commit this file.
+   Use the Convex deployment URL. Do not commit this file.
 
 7. **Start the app.** From the `frontend/` folder, run:
 
@@ -50,7 +50,7 @@ The platform is multi-tenant. Every signed-in user belongs to an organization, a
    npm run dev
    ```
 
-If the Clerk JWT template is missing or `CLERK_JWT_ISSUER_DOMAIN` is not set, the app shows an "auth setup" screen after about 8 seconds instead of loading.
+If `JWT_PRIVATE_KEY` is missing, signing in succeeds but Convex rejects the token, and the app shows an "auth setup" screen after about 8 seconds instead of loading.
 
 ## Environment variables
 
@@ -58,22 +58,26 @@ No real values belong in this repository. The root `.env.example` and `frontend/
 
 | Name | Where it is set | Required | Purpose |
 | --- | --- | --- | --- |
-| `CLERK_JWT_ISSUER_DOMAIN` | Convex dashboard environment variables | Required | Clerk issuer URL. `convex/auth.config.ts` uses it to trust Clerk JWTs. |
-| `CLERK_WEBHOOK_SECRET` | Convex dashboard environment variables | Optional | Svix signing secret (`whsec_...`). `convex/http.ts` uses it to verify `/clerk-webhook` requests. |
+| `JWT_PRIVATE_KEY` | Convex dashboard environment variables | Required | PKCS8 RSA private key that signs access tokens. Generate with `scripts/generate-auth-keys.mjs`. |
+| `SITE_URL` | Convex dashboard environment variables | Required in production | Frontend origin used in verification and reset links (defaults to `http://localhost:5173`). |
+| `RESEND_API_KEY` | Convex dashboard environment variables | Required for email | Resend key used for account and alert emails. |
+| `RESEND_FROM_EMAIL` | Convex dashboard environment variables | Recommended | Sender address on a domain verified with Resend. |
+| `AUTH_REQUIRE_EMAIL_VERIFICATION` | Convex dashboard environment variables | Optional | Defaults to required. `false` skips verification (development only). |
+| `AUTH_LOG_LINKS` | Convex dashboard environment variables | Optional | `true` prints emailed links in the Convex logs (development only). |
 | `CONVEX_DEPLOYMENT` | Root `.env.local`, written by `npx convex dev` | Optional (CLI) | Identifies the Convex deployment for the CLI. |
 | `CONVEX_URL` | Root `.env.local` | Optional (CLI) | Convex deployment URL for CLI tooling. |
 | `VITE_CONVEX_URL` | `frontend/.env.local` | Required | Convex deployment URL used by the React app. |
-| `VITE_CLERK_PUBLISHABLE_KEY` | `frontend/.env.local` | Required | Clerk publishable key used by the React app. |
-| `CLERK_TEST_EMAIL` | `frontend/.env.local` | Optional (e2e only) | Email of a Clerk test user for Playwright specs. |
-| `CLERK_TEST_PASSWORD` | `frontend/.env.local` | Optional (e2e only) | Password of that Clerk test user. |
+| `E2E_TEST_EMAIL` | `frontend/.env.local` | Optional (e2e only) | Email of a verified test account on the dev deployment, for Playwright specs. |
+| `E2E_TEST_PASSWORD` | `frontend/.env.local` | Optional (e2e only) | Password of that test account. |
 
 ## Architecture
 
 ```
 convex/            Backend: schema, server functions, auth helpers, HTTP routes, tests
   schema.ts        All tables (every business table has organizationId)
-  auth.config.ts   Clerk JWT provider configuration
-  http.ts          HTTP routes (Clerk webhook + /api/v1/* API key endpoints)
+  auth.config.ts   Custom JWT provider configuration (public keys served from http.ts)
+  authApi.ts       Sign-up, sign-in, refresh, sign-out, verify, reset, change password
+  http.ts          HTTP routes (JWKS for token verification + /api/v1/* API key endpoints)
   lib/auth.ts      Identity, organization isolation, warehouse access, and role checks
   lib/activity.ts  Audit log, alerts, AI cache invalidation
   lib/stockLedger.ts  Transactional stock movement ledger & bin capacity checks
@@ -107,7 +111,7 @@ Run from the repo root unless noted.
 | --- | --- |
 | `npm run verify` | Full check: Convex typecheck, frontend lint, `tsc -b`, `vite build`, and Vitest. Run this before calling a change done. |
 | `npm test` | Runs the Vitest backend tests (`vitest run`). |
-| `npx playwright test` | Runs the end-to-end specs. Run from `frontend/`. Needs `CLERK_TEST_EMAIL` and `CLERK_TEST_PASSWORD`. |
+| `npx playwright test` | Runs the end-to-end specs. Run from `frontend/`. Needs `E2E_TEST_EMAIL` and `E2E_TEST_PASSWORD` for the authenticated specs. |
 | `npm run dev` | Starts the Vite dev server. Run from `frontend/`. |
 
 Backend tests live in `convex/*.test.ts` (29 files, 488 tests) and cover auth, tenancy isolation, role & per-warehouse permissions, stock ledger conservation, migrations, custom fields, categories/units, lots/serials, barcodes, allocations, transfers, sales orders, cycle counts, PO workflows, work orders/BOM, valuation, integrations, notifications, governance, rate limiting, reports, and forecasting.
@@ -123,15 +127,15 @@ Backend tests live in `convex/*.test.ts` (29 files, 488 tests) and cover auth, t
 ## Known limitations
 
 - **Rate limits are fixed per-user quotas** (for example 60 allocations and 30 warehouse creations per minute, see `convex/lib/rateLimit.ts`). They are not configurable per organization.
-- **End-to-end specs:** Public Playwright specs (`public-pages.spec.ts`, `accessibility-perf.spec.ts`) run against `npm run dev`. Authenticated specs (`authenticated.spec.ts`, `operations-and-admin.spec.ts`) require `CLERK_TEST_EMAIL` and `CLERK_TEST_PASSWORD`.
+- **End-to-end specs:** Public Playwright specs (`public-pages.spec.ts`, `accessibility-perf.spec.ts`) run against `npm run dev`. Authenticated specs (`authenticated.spec.ts`, `operations-and-admin.spec.ts`) require `E2E_TEST_EMAIL` and `E2E_TEST_PASSWORD`.
 
 ## Deploying to production
 
-Development and production use separate Convex deployments and separate Clerk instances. Do not reuse dev keys or issuer URLs.
+Development and production use separate Convex deployments. Generate a different `JWT_PRIVATE_KEY` for each; never reuse a development key in production.
 
-1. **Convex production deployment.** Run `npx convex deploy` (or use the Vercel build command below). Set `CLERK_JWT_ISSUER_DOMAIN` (and optionally `CLERK_WEBHOOK_SECRET`) on the production deployment in the Convex dashboard; environment variables are per deployment.
-2. **Clerk production instance.** Create or promote a production instance in Clerk, add your domain, and create the JWT template named exactly `convex` again in that instance. Its issuer URL is different from the development one. Use its publishable key (`pk_live_...`) in the frontend. If you use the webhook, point the production Clerk webhook at `https://<your-deployment>.convex.site/clerk-webhook`.
-3. **Frontend on Vercel.** Set `VITE_CONVEX_URL` (production deployment URL) and `VITE_CLERK_PUBLISHABLE_KEY` in the Vercel project's environment variables. The root `vercel.json` builds `frontend/` and serves `frontend/dist` with a single-page-app rewrite and long-lived caching for `/assets`. If you set the Vercel project root to `frontend/`, `frontend/vercel.json` is used instead.
+1. **Convex production deployment.** Run `npx convex deploy` (or use the Vercel build command below). Set `JWT_PRIVATE_KEY`, `SITE_URL`, `RESEND_API_KEY` and `RESEND_FROM_EMAIL` on the production deployment; environment variables are per deployment. Leave `AUTH_REQUIRE_EMAIL_VERIFICATION` unset.
+2. **Verify the public key.** Open `https://<your-deployment>.convex.site/.well-known/jwks.json`; it must return a key.
+3. **Frontend on Vercel.** Set `VITE_CONVEX_URL` (production deployment URL) in the Vercel project's environment variables. The root `vercel.json` builds `frontend/` and serves `frontend/dist` with a single-page-app rewrite and long-lived caching for `/assets`. If you set the Vercel project root to `frontend/`, `frontend/vercel.json` is used instead.
 4. **Optional: deploy backend and frontend together.** Create a Convex deploy key for the production deployment, add it to Vercel as `CONVEX_DEPLOY_KEY`, and set the Vercel build command to `npx convex deploy --cmd "npm run build"`. Convex then injects the production `VITE_CONVEX_URL` at build time.
 5. **After deploying,** sign in once and confirm the app does not show the "auth setup" screen (that screen means the JWT template or issuer is wrong), then run through allocate and deallocate once.
 

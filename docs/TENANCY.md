@@ -9,7 +9,7 @@ Every business table in `convex/schema.ts` must carry:
 - `.index("by_organization", ["organizationId"])`
 
 **Allowlist** (enforced by `convex/tenancyGuard.test.ts`):
-- `users`: root user directory (`organizationId` is optional during initial Clerk sign-up onboarding; indexed by `by_organization`).
+- `users`: root user directory (`organizationId` is optional on legacy records; new sign-ups always get a personal organization; indexed by `by_organization`).
 - `organizations`: root tenant table.
 - `rateLimits`: global per-user/action rate-limit buckets (`by_key`).
 
@@ -18,7 +18,7 @@ Every business table in `convex/schema.ts` must carry:
 All business Convex queries and mutations use `orgQuery` and `orgMutation` instead of raw `query` / `mutation`.
 
 Before any handler executes, the wrapper:
-1. Verifies the Clerk JWT via `requireUser(ctx)` (rejects unauthenticated callers).
+1. Verifies the signed access token via `requireUser(ctx)` (the token subject is the Convex user id) (rejects unauthenticated callers).
 2. Verifies `user.organizationId` is present (rejects users without an organization).
 3. If `args.organizationId` is supplied, verifies `args.organizationId === user.organizationId` (never trusts client-supplied `organizationId` alone).
 4. Checks `roles` (default `ALL_ROLES`, or `MANAGE_ROLES` / `["ADMIN"]`).
@@ -28,10 +28,11 @@ Before any handler executes, the wrapper:
    - `ctx.canAccessWarehouse(warehouseId, mode)` / `ctx.requireWarehouse(warehouseId, mode)`
 
 **Allowlist for raw `query`/`mutation`:**
-- `convex/auth.ts` (Clerk sign-in & onboarding `createOrGetUser`)
+- `convex/auth.ts` (current-user and role queries; credentials are never returned)
+- `convex/authApi.ts` (public sign-up, sign-in, refresh, reset actions; run before any organization exists)
 - `convex/organizations.ts` (`createOrganization`, `listOrganizations`)
 - `convex/rateLimiting.ts` (`getRateLimitStatus`)
-- `convex/http.ts` (Svix-signed Clerk webhook & Bearer API key HTTP endpoints)
+- `convex/http.ts` (public JWKS route & Bearer API key HTTP endpoints)
 
 ## 3. Automated Verification
 
@@ -41,3 +42,7 @@ Before any handler executes, the wrapper:
 - Unauthenticated and no-org callers are rejected.
 - Cross-organization `get`, `list`, `update`, and `delete` calls never leak data or counts.
 - Warehouse-restricted users cannot read or write unauthorized warehouses.
+
+## Credential tables
+
+`authSessions` and `authTokens` hold hashed refresh, verification and reset tokens keyed by `userId`. They are not tenant data: only the internal functions in `convex/authInternal.ts` read or write them, they are never returned to a client, and `tenancyGuard.test.ts` allowlists them explicitly. Any query that returns user documents must pass them through `toPublicUser` (`convex/lib/auth.ts`) so `passwordHash`, `failedLoginCount` and `lockedUntil` never leave the server.
