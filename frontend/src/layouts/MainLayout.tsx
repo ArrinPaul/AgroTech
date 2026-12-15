@@ -4,8 +4,10 @@ import {
   LayoutDashboard, Warehouse, Sprout, FlaskConical,
   GitMerge, Layers, ShoppingCart, ClipboardCheck, Factory, BrainCircuit, ClipboardList, FileBarChart2,
   Menu, X, LogOut, ChevronRight, Sprout as BrandIcon, Sun, Moon, Keyboard,
-  PanelLeftClose, PanelLeft, Users, SlidersHorizontal,
+  PanelLeftClose, PanelLeft, Users, SlidersHorizontal, Globe,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { setAppLocale, type SupportedLocale } from "../i18n";
 import { useClerk, useUser } from "@clerk/clerk-react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -64,6 +66,7 @@ export default function MainLayout() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const { t, i18n } = useTranslation();
   const currentUser = useQuery(api.auth.getCurrentUser);
 
   useGlobalKeyboardShortcuts({
@@ -106,10 +109,20 @@ export default function MainLayout() {
   }
 
   const navItems = NAV.map((item) => {
+    if (item.to === "/") return { ...item, label: t("nav.dashboard") };
     if (item.to === "/warehouses") return { ...item, label: domain.terms.warehouses };
     if (item.to === "/items") return { ...item, label: domain.terms.items };
     if (item.to === "/resources") return { ...item, label: domain.terms.resources };
     if (item.to === "/allocations") return { ...item, label: domain.terms.allocations };
+    if (item.to === "/lots") return { ...item, label: t("nav.lots") };
+    if (item.to === "/sales-orders") return { ...item, label: t("nav.salesOrders") };
+    if (item.to === "/cycle-counts") return { ...item, label: t("nav.cycleCounts") };
+    if (item.to === "/work-orders") return { ...item, label: t("nav.workOrders") };
+    if (item.to === "/ai-insights") return { ...item, label: t("nav.aiInsights") };
+    if (item.to === "/audit-log") return { ...item, label: t("nav.auditLog") };
+    if (item.to === "/reports") return { ...item, label: t("nav.reports") };
+    if (item.to === "/team") return { ...item, label: t("nav.team") };
+    if (item.to === "/custom-fields") return { ...item, label: t("nav.customFields") };
     return item;
   });
 
@@ -213,6 +226,21 @@ export default function MainLayout() {
 
         {/* Footer */}
         <div className="p-3 space-y-2" style={{ borderTop: "1px solid var(--rail-border)" }}>
+          <button
+            type="button"
+            onClick={() => setAppLocale(i18n.language === "hi" ? "en" : "hi")}
+            aria-label={t("common.language")}
+            className={`flex items-center gap-2.5 w-full px-2.5 py-2 text-xs font-medium rounded-md transition-colors hover:bg-white/5 ${
+              !expanded ? "justify-center" : ""
+            }`}
+            style={{ color: "var(--rail-text-muted)" }}
+          >
+            <Globe size={15} aria-hidden="true" />
+            {expanded && (
+              <span>{((i18n.language as SupportedLocale) === "hi" ? "हिन्दी (HI)" : "English (EN)")}</span>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={toggleTheme}

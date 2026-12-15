@@ -6,6 +6,8 @@ import {
   SlidersHorizontal, ArrowUp, ArrowDown, Trash2, RotateCcw, Save, Columns2,
 } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
+import { useTranslation } from "react-i18next";
+import { formatDate, formatNumber } from "../i18n";
 import { api } from "../../../convex/_generated/api";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
@@ -69,6 +71,7 @@ export default function DashboardPage() {
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const navigate = useNavigate();
   const { canManage, role } = usePermissions();
+  const { t } = useTranslation();
   const { addToast } = useToast();
   const loadSampleData = useMutation(api.seed.setupTestEnvironment);
   const saveLayout = useMutation(api.dashboardLayouts.saveDashboardLayout);
@@ -615,11 +618,11 @@ export default function DashboardPage() {
                               {al.cropName ?? "Unknown crop"} → {al.warehouseName ?? "Unknown warehouse"}
                             </p>
                             <p className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
-                              {new Date(al.createdAt).toLocaleDateString()}
+                              {formatDate(al.createdAt)}
                             </p>
                           </div>
                           <span className="text-xs font-mono font-semibold tabular-nums text-[var(--text-primary)] flex-shrink-0">
-                            {(al.allocatedQuantity ?? 0).toLocaleString()} units
+                            {formatNumber(al.allocatedQuantity ?? 0)} units
                           </span>
                         </button>
                       </li>
@@ -693,7 +696,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
+        title={t("dashboard.title")}
         description={`Real-time overview of ${domain.terms.warehouses.toLowerCase()}, ${domain.terms.items.toLowerCase()}, and ${domain.terms.resources.toLowerCase()}.`}
         actions={
           <>
@@ -706,18 +709,18 @@ export default function DashboardPage() {
                 }}
               >
                 <SlidersHorizontal size={15} aria-hidden="true" />
-                {editMode ? "Done editing" : "Customize"}
+                {editMode ? t("dashboard.doneEditing") : t("dashboard.customize")}
               </Button>
             )}
             {canManage && (
               <Button variant="secondary" onClick={() => navigate("/warehouses")}>
                 <Plus size={15} aria-hidden="true" />
-                New warehouse
+                {t("dashboard.newWarehouse")}
               </Button>
             )}
             <Button variant="primary" onClick={() => navigate("/allocations")}>
               <Plus size={15} aria-hidden="true" />
-              New allocation
+              {t("dashboard.newAllocation")}
             </Button>
           </>
         }

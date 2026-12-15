@@ -6,6 +6,7 @@ import { ConvexReactClient } from 'convex/react'
 import { ThemeProvider } from './contexts/ThemeContext.tsx'
 import { UserSync } from './components/UserSync.tsx'
 import './index.css'
+import './i18n'
 import App from './App.tsx'
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
