@@ -1,8 +1,10 @@
-# Universal Inventory & Warehouse Platform (AgroTech)
+# StockLedger — Universal Inventory & Warehouse Platform
 
-A multi-tenant, industry-configurable inventory and warehouse management platform. Organizations choose an industry profile (**Agriculture**, **General**, **Retail**, **Manufacturing**, or **Cold Chain**) to track items (`items`) through their lifecycle, manage warehouses and storage bins (`warehouses`, `storageBins`), allocate inventory, record immutable stock ledger movements (`stockMovements`), transfer stock between facilities, manage suppliers and purchase orders, and receive automated capacity/expiry/depletion alerts.
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-The platform is multi-tenant. Every signed-in user belongs to an organization, and all business data (warehouses, storage bins, items, supplies/resources, allocations, stock movements, transfers, purchase orders, suppliers, alerts, audit logs) is scoped to that organization. Users never see another organization's data.
+A multi-tenant, industry-configurable inventory and warehouse management platform. Organizations choose an industry profile (**Agriculture / AgroTech**, **General**, **Retail**, **Manufacturing**, or **Cold Chain**) to track items (`items`) through their lifecycle, manage warehouses and storage bins (`warehouses`, `storageBins`), allocate inventory, record immutable stock ledger movements (`stockMovements`), transfer stock between facilities, manage suppliers, purchase orders, sales orders, cycle counts, and work orders/BOM, and receive automated capacity/expiry/depletion alerts.
+
+The platform is multi-tenant. Every signed-in user belongs to an organization, and all business data (warehouses, storage bins, items, supplies/resources, allocations, stock movements, transfers, purchase orders, sales orders, cycle counts, work orders, lots, suppliers, alerts, audit logs) is scoped to that organization. Users never see another organization's data.
 
 ## Stack
 
@@ -71,9 +73,10 @@ No real values belong in this repository. The root `.env.example` and `frontend/
 convex/            Backend: schema, server functions, auth helpers, HTTP routes, tests
   schema.ts        All tables (every business table has organizationId)
   auth.config.ts   Clerk JWT provider configuration
-  http.ts          HTTP routes (Clerk webhook)
-  lib/auth.ts      Identity, organization isolation and role checks
+  http.ts          HTTP routes (Clerk webhook + /api/v1/* API key endpoints)
+  lib/auth.ts      Identity, organization isolation, warehouse access, and role checks
   lib/activity.ts  Audit log, alerts, AI cache invalidation
+  lib/stockLedger.ts  Transactional stock movement ledger & bin capacity checks
   *.test.ts        Backend tests
 frontend/src/      React app (pages, components, contexts, hooks)
 ```
@@ -84,15 +87,15 @@ frontend/src/      React app (pages, components, contexts, hooks)
 2. `ConvexDataContext` wraps the raw Convex queries and mutations.
 3. `DataContext` is the null-safe layer the pages use. Its mutations return `string | null` (an error message, or `null` on success).
 
-**Tenant isolation.** Every table has an `organizationId`. Every Convex function authenticates through the helpers in `convex/lib/auth.ts` (`requireOrganization`, `requireOrgDoc` or `requireRole`). These helpers throw if the caller is not signed in, has no user record, belongs to a different organization, or lacks the required role.
+**Tenant isolation.** Every business table has an `organizationId`. Every Convex function authenticates through the helpers in `convex/lib/auth.ts` (`requireOrganization`, `requireOrgDoc`, `requireWarehouseAccess`, or `requireRole`). These helpers throw if the caller is not signed in, has no user record, belongs to a different organization, or lacks the required role.
 
 ## Roles
 
 | Role | Permissions |
 | --- | --- |
-| `ADMIN` | Everything, including managing members on the Team page (`/team`) and changing roles. |
-| `MANAGER` | Create, edit and delete master data (warehouses, crops, resources) and allocations. |
-| `OPERATOR` | Read all data, update crop status, allocate and deallocate crops, and adjust resource stock. |
+| `ADMIN` | Everything, including managing members on the Team page (`/team`), roles, API keys, webhooks, and org governance. |
+| `MANAGER` | Create, edit and delete master data (warehouses, items, resources), approve cycle counts, and manage allocations. |
+| `OPERATOR` | Read all data, update item status, allocate and deallocate items, transfer stock, pick/ship orders, and adjust resource stock. |
 
 Every new user gets their own organization and is its `ADMIN`. An `ADMIN` can add an existing user to their organization by email on the Team page. Only users who are alone in an unused organization can be added this way.
 
@@ -107,18 +110,18 @@ Run from the repo root unless noted.
 | `npx playwright test` | Runs the end-to-end specs. Run from `frontend/`. Needs `CLERK_TEST_EMAIL` and `CLERK_TEST_PASSWORD`. |
 | `npm run dev` | Starts the Vite dev server. Run from `frontend/`. |
 
-Backend tests live in `convex/*.test.ts` (13 files, 235 tests) and cover auth, tenancy isolation, role permissions, allocations, transfers, bulk CSV imports, universal domain profiles, batch/expiry & reorder thresholds, suppliers & storage bins, users, rate limiting, reports, and AI cache.
+Backend tests live in `convex/*.test.ts` (29 files, 488 tests) and cover auth, tenancy isolation, role & per-warehouse permissions, stock ledger conservation, migrations, custom fields, categories/units, lots/serials, barcodes, allocations, transfers, sales orders, cycle counts, PO workflows, work orders/BOM, valuation, integrations, notifications, governance, rate limiting, reports, and forecasting.
 
 ## Rebranding & design system
 
 - **Brand configuration:** Edit `frontend/src/config/brand.ts` to change the application name, short name, tagline, support email, or accent color.
-- **Design tokens:** See `docs/DESIGN.md` and `frontend/src/index.css` for the Tailwind 4 `@theme` palette, typography (`Plus Jakarta Sans` + `IBM Plex Mono`), spacing, and light/dark mode variables.
+- **Design tokens:** See [docs/DESIGN.md](docs/DESIGN.md) and `frontend/src/index.css` for the Tailwind 4 `@theme` palette, typography (`Plus Jakarta Sans` + `IBM Plex Mono`), spacing, and light/dark mode variables.
+- **Methodology:** See [METHODOLOGY.md](./METHODOLOGY.md) for details on allocation transactions, forecasts, and alert thresholds.
 
 ## Known limitations
 
 - **Rate limits are fixed per-user quotas** (for example 60 allocations and 30 warehouse creations per minute, see `convex/lib/rateLimit.ts`). They are not configurable per organization.
 - **End-to-end specs:** Public Playwright specs (`public-pages.spec.ts`, `accessibility-perf.spec.ts`) run against `npm run dev`. Authenticated specs (`authenticated.spec.ts`) require `CLERK_TEST_EMAIL` and `CLERK_TEST_PASSWORD`.
-- The core flow (sign-in, create resource and crop, allocate, deallocate, audit log, AI insights tabs) has been exercised by hand against a live dev deployment. Fresh sign-up, sample data, alerts and PDF reports have not.
 
 ## Deploying to production
 
@@ -131,3 +134,7 @@ Development and production use separate Convex deployments and separate Clerk in
 5. **After deploying,** sign in once and confirm the app does not show the "auth setup" screen (that screen means the JWT template or issuer is wrong), then run through allocate and deallocate once.
 
 Not covered yet: uptime monitoring and backups beyond Convex's own.
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE).

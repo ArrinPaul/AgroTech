@@ -1,0 +1,140 @@
+# Methodology
+
+How AgroTech decides whether an allocation can go ahead, how it estimates when a resource will run out, how it projects crop demand, and when it raises alerts. Everything here is implemented in `convex/`.
+
+There is no machine learning in this project. The "AI Insights" are simple statistics with fixed constants, and this document says exactly which ones, so you can judge how far to trust them.
+
+[← Back to README](./README.md)
+
+## Contents
+
+1. [Allocation transaction](#1-allocation-transaction)
+2. [Warehouse optimization](#2-warehouse-optimization)
+3. [Resource depletion forecast](#3-resource-depletion-forecast)
+4. [Crop demand forecast](#4-crop-demand-forecast)
+5. [Confidence labels](#5-confidence-labels)
+6. [Alert thresholds](#6-alert-thresholds)
+7. [Caching and rate limiting](#7-caching-and-rate-limiting)
+8. [Limitations](#8-limitations)
+
+---
+
+## 1. Allocation transaction
+
+Allocating a quantity $q$ of a crop to a warehouse runs as one Convex mutation, which Convex executes as a single transaction: either every change happens or none does.
+
+1. **Warehouse check.** The warehouse must exist and belong to the organization.
+2. **Capacity check.** The remaining capacity must cover the quantity:
+
+$$q \le C_{\text{total}} - C_{\text{used}}$$
+
+3. **Crop check.** The crop must exist and belong to the organization.
+4. **Resource check.** For every resource $r$ linked to the crop, with $n_r$ units required per crop unit, the stock must cover the need:
+
+$$S_r \ge n_r \cdot q$$
+
+   If any resource falls short, the whole allocation is refused with a message listing each shortfall.
+5. **Apply.** For each linked resource, $S_r \leftarrow S_r - n_r q$. The warehouse's used capacity becomes $C_{\text{used}} + q$. An allocation record and resource-usage history rows are written.
+
+**Deallocation** reverses it: used capacity drops by the allocated quantity (never below 0) and each resource's stock is restored by $n_r \cdot q$, using the *current* per-unit requirement. If a crop's requirement was edited after the allocation was made, the restored amount can differ from what was originally consumed.
+
+## 2. Warehouse optimization
+
+The optimization suggestions are threshold rules over current utilization $u = 100 \cdot C_{\text{used}} / C_{\text{total}}$:
+
+| Condition | Result |
+| :--- | :--- |
+| $u > 90$ | The warehouse is "overloaded" and a critical suggestion is created |
+| $u < 20$ and something is stored | The warehouse is "underutilized" |
+| At least one of each | A redistribution suggestion names up to 3 of the least-utilized warehouses as targets |
+
+**Capacity forecast.** Allocated quantity over the last 30 days gives a daily growth rate, and the free capacity across all warehouses gives the time left:
+
+$$g = \frac{\sum_{\text{last 30 days}} q}{30},\qquad D_{\text{full}} = \left\lfloor \frac{\sum (C_{\text{total}} - C_{\text{used}})}{g} \right\rfloor$$
+
+A forecast suggestion appears when $D_{\text{full}} < 30$ days, and it is marked critical below 7 days. This uses *allocations created* as the growth rate, not net change in stock, so deallocations are not subtracted.
+
+## 3. Resource depletion forecast
+
+For each resource, the app estimates how many days of stock remain from recent usage.
+
+**Usage.** Over the last 30 days, each allocation of a linked crop consumes $n_r \cdot q$ of the resource. The average daily usage is:
+
+$$\bar{u} = \frac{\text{total usage over 30 days}}{30},\qquad D_{\text{deplete}} = \left\lfloor \frac{S_r}{\bar{u}} \right\rfloor$$
+
+If there was no usage, no depletion date is given.
+
+**Weighted weekly projection.** Usage is also bucketed into the last four weeks, newest first, $w_0 \dots w_3$, and combined with fixed weights that favour recent weeks:
+
+$$\hat{w} = 0.4\,w_0 + 0.3\,w_1 + 0.2\,w_2 + 0.1\,w_3,\qquad \hat{m} = 4.3\,\hat{w}$$
+
+The weights sum to 1, so this is a weighted average rather than a true exponentially smoothed series, even though the code comment calls it exponential.
+
+**Trend.** The two newest weeks are compared with the two oldest:
+
+$$\text{trend} = \begin{cases} \text{increasing} & \bar{w}_{\text{new}} > 1.15\,\bar{w}_{\text{old}} \\ \text{decreasing} & \bar{w}_{\text{new}} < 0.85\,\bar{w}_{\text{old}} \\ \text{stable} & \text{otherwise} \end{cases}$$
+
+If the older weeks had no usage, the label is `new_usage` when there is recent usage and `no_data` otherwise.
+
+**Severity.** `critical` if $D_{\text{deplete}} < 7$ days, `warning` if below 30 days, otherwise `healthy`.
+
+A separate query in `resourceTracking.ts` (`predictResourceDepletion`) does a related calculation over a resource's whole usage history, with its own half-versus-half trend comparison using a 10% band.
+
+## 4. Crop demand forecast
+
+For each crop with at least two allocations, a six-month demand projection is built in two steps.
+
+**Base daily rate.** Total allocated quantity divided by the days between the first and last allocation (at least 1 day):
+
+$$b = \frac{\sum q}{\max\bigl(1,\ \text{days between first and last allocation}\bigr)}$$
+
+**Seasonal adjustment.** For each of the next six calendar months, the rate is multiplied by a fixed seasonal factor $s_m$ and by the number of days in the month:
+
+$$\text{demand}_m = \mathrm{round}\bigl(b \cdot s_m \cdot \text{days}_m\bigr)$$
+
+The factors are hard-coded for four crops (Wheat, Rice, Corn and Soybean) with a default curve for anything else. They are rough guesses based on Indian cropping seasons, not fitted to data. For example, Rice peaks at 1.5 in July.
+
+**Trend.** The allocations are split in half by order. The second half is *increasing* if its total exceeds the first by more than 10%, *decreasing* if it is more than 10% lower, otherwise *stable*.
+
+**Two inconsistent seasonal tables.** The demand forecast above (`aiCache.ts`) and the separate seasonal forecast in `resourceTracking.ts` use **different multipliers for the same crops**. For example, Wheat's January factor is 0.3 in one and 0.5 in the other. The two pages can therefore show different seasonal shapes for the same crop. They should be unified.
+
+**Double counting seasonality.** The base rate is measured from past allocations, which already contain whatever seasonality those months had, and then a seasonal factor is applied on top. Treat the projections as illustrative.
+
+## 5. Confidence labels
+
+Confidence is simply the amount of history, not a statistical interval:
+
+| Recent allocations | Label |
+| :--- | :--- |
+| 10 or more | high |
+| 5 to 9 | medium |
+| fewer than 5 | low |
+
+Crops with fewer than 2 allocations get `insufficient_data` and no forecast.
+
+## 6. Alert thresholds
+
+`checkAndGenerateAlerts` defines these rules per organization:
+
+| Condition | Alert |
+| :--- | :--- |
+| Warehouse utilization $\ge 95\%$ | Capacity warning, critical |
+| Warehouse utilization $\ge 85\%$ | Capacity warning, warning |
+| Resource stock $\le 0$ | Depletion alert, critical |
+| Resource stock $< 50$ units | Low-stock alert, warning |
+
+An identical alert is not created again within one hour (two hours for low stock). **Nothing currently runs this function**: it is not scheduled and no code calls it, so these alerts are never produced automatically.
+
+## 7. Caching and rate limiting
+
+- **Insight cache.** Results can be stored per organization with a default time-to-live of 10 minutes, and expired entries can be cleaned up. The "cached" insight queries read this table first. However, Convex queries cannot write, and no code calls the write function, so the table stays empty and every request recomputes.
+- **Rate limits.** `checkRateLimit` is a fixed-window counter per operation and user (for example 10 allocations per minute, 5 warehouse creations per minute, and 1 seed run per 10 minutes). It is not called by any mutation, so it has no effect.
+
+## 8. Limitations
+
+- **Statistics, not learning.** All constants (weights 0.4/0.3/0.2/0.1, the 90%/20%/95%/85% thresholds, the seasonal tables) are fixed by hand and have never been validated against real farm data.
+- **Short memory.** Forecasts use the last 30 days of allocations. A quiet month produces a flat forecast.
+- **Allocations drive everything.** Usage is inferred from allocations, not from measured consumption.
+- **Inconsistent seasonality** (§4) and **double counting** of seasonal effects.
+- **Concurrency.** The allocation mutation is a transaction, but the capacity and stock numbers are plain fields, so the correctness of totals depends on every change going through these mutations.
+- **No access control on the server** means any caller could change stock and capacity. See the README's Security section.
