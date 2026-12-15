@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Warehouse, Sprout, FlaskConical,
-  GitMerge, Layers, ShoppingCart, ClipboardCheck, BrainCircuit, ClipboardList, FileBarChart2,
+  GitMerge, Layers, ShoppingCart, ClipboardCheck, Factory, BrainCircuit, ClipboardList, FileBarChart2,
   Menu, X, LogOut, ChevronRight, Sprout as BrandIcon, Sun, Moon, Keyboard,
   PanelLeftClose, PanelLeft, Users,
 } from "lucide-react";
@@ -34,6 +34,7 @@ const NAV = [
   { to: "/lots", label: "Lots & Serials", icon: Layers, section: "Operations" },
   { to: "/sales-orders", label: "Sales Orders", icon: ShoppingCart, section: "Operations" },
   { to: "/cycle-counts", label: "Cycle Counts", icon: ClipboardCheck, section: "Operations" },
+  { to: "/work-orders", label: "Work Orders", icon: Factory, section: "Operations" },
   { to: "/ai-insights", label: "AI Insights", icon: BrainCircuit, section: "Intelligence" },
   { to: "/audit-log", label: "Audit Log", icon: ClipboardList, section: "Intelligence" },
   { to: "/reports", label: "Reports", icon: FileBarChart2, section: "Intelligence" },
@@ -120,6 +121,7 @@ export default function MainLayout() {
     lots: "Lots & Serials",
     "sales-orders": "Sales Orders",
     "cycle-counts": "Cycle Counts",
+    "work-orders": "Work Orders",
     "ai-insights": "AI Insights",
     "audit-log": "Audit Log",
     reports: "Reports",

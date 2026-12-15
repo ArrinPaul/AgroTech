@@ -1,0 +1,504 @@
+import { useState, useMemo, useId } from "react";
+import { Factory, Plus, Play, CheckCircle2, XCircle, Clock, Boxes } from "lucide-react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { useData } from "../contexts/DataContext";
+import { useOrganization } from "../contexts/OrganizationContext";
+import { usePermissions } from "../hooks/usePermissions";
+import { useToast } from "../components/Toast";
+import { getFriendlyErrorMessage } from "../utils/errors";
+import Modal from "../components/Modal";
+import SearchBar from "../components/SearchBar";
+import EmptyState from "../components/EmptyState";
+import { SkeletonTable } from "../components/Skeleton";
+import { PageHeader, Button, KPI } from "../components/ui";
+import { getDomainConfig } from "../config/domain";
+
+type WorkOrderStatus = "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+
+const WO_STATUS_META: Record<WorkOrderStatus, { label: string; badgeClass: string }> = {
+  PLANNED: { label: "Planned", badgeClass: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30" },
+  IN_PROGRESS: { label: "In Progress", badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+  COMPLETED: { label: "Completed", badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+  CANCELLED: { label: "Cancelled", badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
+};
+
+export default function WorkOrdersPage() {
+  const { crops, warehouses, isLoading } = useData();
+  const { currentOrgId, selectedOrganization } = useOrganization();
+  const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
+  const { canManage } = usePermissions();
+  const { addToast } = useToast();
+  const uid = useId();
+
+  const workOrders = useQuery(
+    api.workOrders.listWorkOrders,
+    currentOrgId ? { organizationId: currentOrgId } : "skip"
+  );
+  const createWorkOrder = useMutation(api.workOrders.createWorkOrder);
+  const startWorkOrder = useMutation(api.workOrders.startWorkOrder);
+  const completeWorkOrder = useMutation(api.workOrders.completeWorkOrder);
+  const cancelWorkOrder = useMutation(api.workOrders.cancelWorkOrder);
+
+  const [bomItemId, setBomItemId] = useState("");
+  const bom = useQuery(
+    api.workOrders.getBomForItem,
+    bomItemId ? { itemId: bomItemId as Id<"items"> } : "skip"
+  );
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<WorkOrderStatus | "ALL">("ALL");
+  const [createOpen, setCreateOpen] = useState(false);
+
+  // Create modal state
+  const [orderNumber, setOrderNumber] = useState("");
+  const [outputItemId, setOutputItemId] = useState("");
+  const [targetQuantity, setTargetQuantity] = useState("");
+  const [warehouseId, setWarehouseId] = useState("");
+  const [notes, setNotes] = useState("");
+  const [creating, setCreating] = useState(false);
+
+  // Complete modal state
+  const [completeTargetId, setCompleteTargetId] = useState<Id<"workOrders"> | null>(null);
+  const [producedQty, setProducedQty] = useState("");
+  const [completing, setCompleting] = useState(false);
+
+  const completeTarget = useMemo(
+    () => workOrders?.find((w) => w._id === completeTargetId) ?? null,
+    [workOrders, completeTargetId]
+  );
+
+  const filteredOrders = useMemo(() => {
+    const list = workOrders ?? [];
+    const q = searchQuery.trim().toLowerCase();
+    return list.filter((w) => {
+      if (statusFilter !== "ALL" && w.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        w.orderNumber.toLowerCase().includes(q) ||
+        w.outputItemName.toLowerCase().includes(q) ||
+        (w.warehouseName ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [workOrders, searchQuery, statusFilter]);
+
+  const counts = useMemo(() => {
+    const list = workOrders ?? [];
+    return {
+      total: list.length,
+      planned: list.filter((w) => w.status === "PLANNED").length,
+      inProgress: list.filter((w) => w.status === "IN_PROGRESS").length,
+      completed: list.filter((w) => w.status === "COMPLETED").length,
+    };
+  }, [workOrders]);
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentOrgId || !orderNumber.trim() || !outputItemId) return;
+    const qty = Number(targetQuantity);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      addToast("Target quantity must be greater than 0", "error");
+      return;
+    }
+
+    setCreating(true);
+    try {
+      await createWorkOrder({
+        organizationId: currentOrgId,
+        orderNumber: orderNumber.trim(),
+        outputItemId: outputItemId as Id<"items">,
+        targetQuantity: qty,
+        warehouseId: warehouseId ? (warehouseId as Id<"warehouses">) : undefined,
+        notes: notes.trim() || undefined,
+      });
+      addToast(`Work order ${orderNumber.trim()} created`, "success");
+      setCreateOpen(false);
+      setOrderNumber("");
+      setOutputItemId("");
+      setTargetQuantity("");
+      setWarehouseId("");
+      setNotes("");
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleComplete(e: React.FormEvent) {
+    e.preventDefault();
+    if (!completeTarget) return;
+    const qty = Number(producedQty);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      addToast("Produced quantity must be greater than 0", "error");
+      return;
+    }
+
+    setCompleting(true);
+    try {
+      await completeWorkOrder({ id: completeTarget._id, producedQuantity: qty });
+      addToast(`Work order ${completeTarget.orderNumber} completed`, "success");
+      setCompleteTargetId(null);
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    } finally {
+      setCompleting(false);
+    }
+  }
+
+  async function runAction(label: string, fn: () => Promise<unknown>) {
+    try {
+      await fn();
+      addToast(label, "success");
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Work Orders & Bill of Materials"
+        description={`Inspect BOM component availability and manage production runs for ${domain.terms.items.toLowerCase()}`}
+        actions={
+          canManage ? (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus size={15} /> New Work Order
+            </Button>
+          ) : undefined
+        }
+      />
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <KPI label="Total Work Orders" value={counts.total} icon={<Factory size={18} />} />
+        <KPI label="Planned" value={counts.planned} icon={<Clock size={18} />} />
+        <KPI label="In Progress" value={counts.inProgress} icon={<Play size={18} />} />
+        <KPI label="Completed" value={counts.completed} icon={<CheckCircle2 size={18} />} />
+      </div>
+
+      {/* Bill of Materials Inspector */}
+      <div className="card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Boxes size={16} style={{ color: "var(--accent)" }} aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+              Bill of Materials (BOM) & Producibility
+            </h2>
+          </div>
+          <select
+            aria-label="Inspect BOM for item"
+            value={bomItemId}
+            onChange={(e) => setBomItemId(e.target.value)}
+            className="input text-xs w-64"
+          >
+            <option value="">Select {domain.terms.item.toLowerCase()} to inspect BOM...</option>
+            {crops.map((c) => (
+              <option key={c._id} value={c._id}>{c.name}</option>
+            ))}
+          </select>
+        </div>
+
+        {bomItemId && bom !== undefined && (
+          bom.components.length === 0 ? (
+            <p className="text-xs text-[var(--text-muted)]">
+              No {domain.terms.resources.toLowerCase()} linked in the BOM for this {domain.terms.item.toLowerCase()}. Link components from the {domain.terms.items} page.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[var(--text-secondary)]">
+                  {bom.components.length} component{bom.components.length === 1 ? "" : "s"} required per unit
+                </span>
+                <span className="font-semibold text-[var(--text-primary)]">
+                  Max Producible Units:{" "}
+                  <span className="tabular-nums" style={{ color: "var(--accent)" }}>
+                    {bom.maxProducibleUnits !== null ? bom.maxProducibleUnits.toLocaleString() : "—"}
+                  </span>
+                </span>
+              </div>
+              <div className="overflow-x-auto border border-[var(--border)] rounded-lg">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)] text-[11px] uppercase text-[var(--text-muted)]">
+                      <th className="py-2 px-3">{domain.terms.resource}</th>
+                      <th className="py-2 px-3 text-right">Required / Unit</th>
+                      <th className="py-2 px-3 text-right">Available Stock</th>
+                      <th className="py-2 px-3 text-right">Max Units</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {bom.components.map((comp) => (
+                      <tr key={comp.linkId}>
+                        <td className="py-2 px-3 font-medium text-[var(--text-primary)]">{comp.resourceName}</td>
+                        <td className="py-2 px-3 text-right tabular-nums text-[var(--text-secondary)]">
+                          {comp.requiredPerUnit} {comp.unit ?? ""}
+                        </td>
+                        <td className="py-2 px-3 text-right tabular-nums text-[var(--text-secondary)]">
+                          {comp.availableStock.toLocaleString()} {comp.unit ?? ""}
+                        </td>
+                        <td className="py-2 px-3 text-right tabular-nums font-medium text-[var(--text-primary)]">
+                          {comp.maxUnits.toLocaleString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )
+        )}
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SearchBar
+          value={searchQuery}
+          onSearch={setSearchQuery}
+          placeholder={`Search work order #, ${domain.terms.item.toLowerCase()}, or ${domain.terms.warehouse.toLowerCase()}...`}
+        />
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(["ALL", "PLANNED", "IN_PROGRESS", "COMPLETED", "CANCELLED"] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                statusFilter === st
+                  ? "bg-[var(--accent)] text-white"
+                  : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+              }`}
+            >
+              {st === "ALL" ? "All" : WO_STATUS_META[st].label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Work Orders Table */}
+      {isLoading || workOrders === undefined ? (
+        <SkeletonTable rows={5} cols={6} />
+      ) : filteredOrders.length === 0 ? (
+        <EmptyState
+          icon={<Factory size={36} />}
+          title="No work orders found"
+          description={searchQuery || statusFilter !== "ALL" ? "Try clearing your search or status filter." : "Create a work order to consume BOM components and produce finished goods."}
+          action={
+            canManage && !searchQuery && statusFilter === "ALL" ? (
+              <Button onClick={() => setCreateOpen(true)}>
+                <Plus size={14} /> New Work Order
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="card overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <th className="py-3 px-4">Order #</th>
+                <th className="py-3 px-4">Output {domain.terms.item}</th>
+                <th className="py-3 px-4 text-right">Target</th>
+                <th className="py-3 px-4 text-right">Produced</th>
+                <th className="py-3 px-4">{domain.terms.warehouse}</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)] text-sm">
+              {filteredOrders.map((wo) => {
+                const meta = WO_STATUS_META[wo.status];
+                return (
+                  <tr key={wo._id} className="hover:bg-[var(--bg-hover)]/50">
+                    <td className="py-3 px-4 font-mono text-xs font-semibold text-[var(--text-primary)]">
+                      {wo.orderNumber}
+                    </td>
+                    <td className="py-3 px-4 text-xs font-medium text-[var(--text-primary)]">
+                      {wo.outputItemName}
+                    </td>
+                    <td className="py-3 px-4 text-right text-xs tabular-nums text-[var(--text-secondary)]">
+                      {wo.targetQuantity.toLocaleString()}
+                    </td>
+                    <td className="py-3 px-4 text-right text-xs tabular-nums text-[var(--text-primary)]">
+                      {wo.producedQuantity !== undefined ? wo.producedQuantity.toLocaleString() : "—"}
+                    </td>
+                    <td className="py-3 px-4 text-xs text-[var(--text-secondary)]">
+                      {wo.warehouseName ?? "—"}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded border ${meta.badgeClass}`}>
+                        {meta.label}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        {wo.status === "PLANNED" && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => runAction(`Work order ${wo.orderNumber} started`, () => startWorkOrder({ id: wo._id }))}
+                          >
+                            Start
+                          </Button>
+                        )}
+                        {(wo.status === "PLANNED" || wo.status === "IN_PROGRESS") && (
+                          <Button
+                            type="button"
+                            onClick={() => {
+                              setCompleteTargetId(wo._id);
+                              setProducedQty(String(wo.targetQuantity));
+                            }}
+                          >
+                            Complete
+                          </Button>
+                        )}
+                        {canManage && wo.status !== "COMPLETED" && wo.status !== "CANCELLED" && (
+                          <button
+                            type="button"
+                            onClick={() => runAction(`Work order ${wo.orderNumber} cancelled`, () => cancelWorkOrder({ id: wo._id }))}
+                            className="text-xs text-rose-600 hover:underline inline-flex items-center gap-1 px-2 py-1"
+                          >
+                            <XCircle size={13} /> Cancel
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Create Work Order Modal */}
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New Work Order">
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor={`${uid}-wo-num`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Work Order # *
+              </label>
+              <input
+                id={`${uid}-wo-num`}
+                required
+                value={orderNumber}
+                onChange={(e) => setOrderNumber(e.target.value)}
+                className="input font-mono"
+                placeholder="WO-2026-001"
+              />
+            </div>
+            <div>
+              <label htmlFor={`${uid}-wo-qty`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Target Quantity *
+              </label>
+              <input
+                id={`${uid}-wo-qty`}
+                type="number"
+                min={1}
+                step="any"
+                required
+                value={targetQuantity}
+                onChange={(e) => setTargetQuantity(e.target.value)}
+                className="input"
+                placeholder="50"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor={`${uid}-wo-item`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+              Output {domain.terms.item} *
+            </label>
+            <select
+              id={`${uid}-wo-item`}
+              required
+              value={outputItemId}
+              onChange={(e) => setOutputItemId(e.target.value)}
+              className="input"
+            >
+              <option value="">Select {domain.terms.item.toLowerCase()}...</option>
+              {crops.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor={`${uid}-wo-wh`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Destination {domain.terms.warehouse}
+              </label>
+              <select
+                id={`${uid}-wo-wh`}
+                value={warehouseId}
+                onChange={(e) => setWarehouseId(e.target.value)}
+                className="input"
+              >
+                <option value="">Unassigned</option>
+                {warehouses.map((w) => <option key={w._id} value={w._id}>{w.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor={`${uid}-wo-notes`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Notes
+              </label>
+              <input
+                id={`${uid}-wo-notes`}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="input"
+                placeholder="Production batch notes"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={creating}>
+              Create Work Order
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Complete Work Order Modal */}
+      <Modal
+        open={!!completeTarget}
+        onClose={() => setCompleteTargetId(null)}
+        title={completeTarget ? `Complete ${completeTarget.orderNumber}` : "Complete Work Order"}
+      >
+        {completeTarget && (
+          <form onSubmit={handleComplete} className="space-y-4">
+            <p className="text-xs text-[var(--text-secondary)]">
+              Output: <strong className="text-[var(--text-primary)]">{completeTarget.outputItemName}</strong> (Target: {completeTarget.targetQuantity})
+            </p>
+            <div>
+              <label htmlFor={`${uid}-prod-qty`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Produced Quantity *
+              </label>
+              <input
+                id={`${uid}-prod-qty`}
+                type="number"
+                min={1}
+                step="any"
+                required
+                value={producedQty}
+                onChange={(e) => setProducedQty(e.target.value)}
+                className="input"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="secondary" onClick={() => setCompleteTargetId(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={completing}>
+                Complete Production
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+    </div>
+  );
+}

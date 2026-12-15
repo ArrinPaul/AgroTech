@@ -19,6 +19,7 @@ const AllocationDetailPage = lazy(() => import("./pages/AllocationDetailPage"));
 const LotsPage = lazy(() => import("./pages/LotsPage"));
 const SalesOrdersPage = lazy(() => import("./pages/SalesOrdersPage"));
 const CycleCountsPage = lazy(() => import("./pages/CycleCountsPage"));
+const WorkOrdersPage = lazy(() => import("./pages/WorkOrdersPage"));
 const AIInsightsPage = lazy(() => import("./pages/AIInsightsPage"));
 const AuditLogPage = lazy(() => import("./pages/AuditLogPage"));
 const ReportsPage = lazy(() => import("./pages/ReportsPage"));
@@ -166,6 +167,7 @@ function App() {
                 <Route path="lots" element={page(<LotsPage />)} />
                 <Route path="sales-orders" element={page(<SalesOrdersPage />)} />
                 <Route path="cycle-counts" element={page(<CycleCountsPage />)} />
+                <Route path="work-orders" element={page(<WorkOrdersPage />)} />
                 <Route path="ai-insights" element={page(<AIInsightsPage />)} />
                 <Route path="audit-log" element={page(<AuditLogPage />)} />
                 <Route path="reports" element={page(<ReportsPage />)} />
