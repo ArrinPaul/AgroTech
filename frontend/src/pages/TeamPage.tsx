@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { Users, UserPlus, Shield, Building2, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Users, UserPlus, Shield, Building2, SlidersHorizontal, Trash2, Bell } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useOrganization } from "../contexts/OrganizationContext";
@@ -24,7 +24,7 @@ const ROLE_HELP: Record<Role, string> = {
 
 export default function TeamPage() {
   const { currentOrgId, selectedOrganization } = useOrganization();
-  const { isAdmin, role: myRole } = usePermissions();
+  const { isAdmin, canManage, role: myRole } = usePermissions();
   const me = useQuery(api.auth.getCurrentUser);
   const members = useQuery(api.users.listUsers, currentOrgId ? { organizationId: currentOrgId } : "skip");
   const updateRole = useMutation(api.users.updateUserRole);
@@ -40,6 +40,8 @@ export default function TeamPage() {
   const units = useQuery(api.units.listUnits, currentOrgId ? { organizationId: currentOrgId } : "skip");
   const createUnit = useMutation(api.units.createUnit);
   const deleteUnit = useMutation(api.units.deleteUnit);
+  const alertRules = useQuery(api.alerts.listAlertRules, currentOrgId ? { organizationId: currentOrgId } : "skip");
+  const upsertAlertRule = useMutation(api.alerts.upsertAlertRule);
   const { addToast } = useToast();
 
   const [savingIndustry, setSavingIndustry] = useState(false);
@@ -69,6 +71,9 @@ export default function TeamPage() {
   const [unitBaseSymbol, setUnitBaseSymbol] = useState("");
   const [unitFactor, setUnitFactor] = useState("1");
   const [creatingUnit, setCreatingUnit] = useState(false);
+
+  const [ruleDrafts, setRuleDrafts] = useState<Record<string, { enabled?: boolean; threshold?: string }>>({});
+  const [savingRule, setSavingRule] = useState<string | null>(null);
 
   const [locale, setLocale] = useState(() => selectedOrganization?.locale ?? "en");
   const [currency, setCurrency] = useState(() => selectedOrganization?.currency ?? "USD");
@@ -477,6 +482,107 @@ export default function TeamPage() {
             ))}
           </div>
         )}
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Bell size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Alert Rules
+            </h2>
+          </div>
+          <span className="text-xs text-[var(--text-muted)]">
+            {canManage ? "Managers & Admins can configure" : "Read-only"}
+          </span>
+        </div>
+        <div className="divide-y divide-[var(--border)]">
+          {(
+            [
+              { type: "EXPIRY_WINDOW", label: "Expiry Window (days)", defaultThreshold: 14 },
+              { type: "OVERDUE_PO", label: "Overdue Purchase Order (days)", defaultThreshold: 7 },
+              { type: "LOW_STOCK", label: "Low Stock Threshold (%)", defaultThreshold: 100 },
+              { type: "CAPACITY", label: "Capacity Warning (%)", defaultThreshold: 85 },
+            ] as const
+          ).map((def) => {
+            const existing = alertRules?.find((r) => r.ruleType === def.type);
+            const draft = ruleDrafts[def.type];
+            const enabled = draft?.enabled ?? existing?.enabled ?? true;
+            const thresholdStr = draft?.threshold ?? String(existing?.thresholdValue ?? def.defaultThreshold);
+            return (
+              <div key={def.type} className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-3 min-w-[200px]">
+                  <input
+                    type="checkbox"
+                    checked={enabled}
+                    disabled={!canManage}
+                    onChange={(e) =>
+                      setRuleDrafts((p) => ({
+                        ...p,
+                        [def.type]: { ...p[def.type], enabled: e.target.checked },
+                      }))
+                    }
+                    aria-label={`Enable ${def.label}`}
+                  />
+                  <div>
+                    <p className="font-medium text-[var(--text-primary)]">{def.label}</p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      {existing ? "Configured" : `Default (${def.defaultThreshold})`}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    step="any"
+                    disabled={!canManage}
+                    value={thresholdStr}
+                    onChange={(e) =>
+                      setRuleDrafts((p) => ({
+                        ...p,
+                        [def.type]: { ...p[def.type], threshold: e.target.value },
+                      }))
+                    }
+                    className="input text-xs w-24 py-1"
+                    aria-label={`${def.label} threshold`}
+                  />
+                  {canManage && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      loading={savingRule === def.type}
+                      onClick={async () => {
+                        if (!currentOrgId) return;
+                        const val = Number(thresholdStr);
+                        if (!Number.isFinite(val) || val <= 0) {
+                          addToast("Threshold must be greater than 0", "error");
+                          return;
+                        }
+                        setSavingRule(def.type);
+                        try {
+                          await upsertAlertRule({
+                            organizationId: currentOrgId,
+                            ruleType: def.type,
+                            enabled,
+                            thresholdValue: val,
+                          });
+                          addToast(`${def.label} rule saved`, "success");
+                        } catch (err) {
+                          addToast(getFriendlyErrorMessage(err), "error");
+                        } finally {
+                          setSavingRule(null);
+                        }
+                      }}
+                    >
+                      Save
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <div className="card overflow-hidden">
