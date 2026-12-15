@@ -1,0 +1,584 @@
+import { useState, useMemo, useId } from "react";
+import { Link } from "react-router-dom";
+import { Layers, Plus, Search, ShieldAlert, AlertTriangle, CheckCircle2, Clock } from "lucide-react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { useData } from "../contexts/DataContext";
+import { useOrganization } from "../contexts/OrganizationContext";
+import { usePermissions } from "../hooks/usePermissions";
+import { useToast } from "../components/Toast";
+import { getFriendlyErrorMessage } from "../utils/errors";
+import Modal from "../components/Modal";
+import SearchBar from "../components/SearchBar";
+import EmptyState from "../components/EmptyState";
+import { SkeletonTable } from "../components/Skeleton";
+import { PageHeader, Button, KPI } from "../components/ui";
+import { getDomainConfig } from "../config/domain";
+
+type LotStatus = "ACTIVE" | "QA_HOLD" | "RECALLED" | "EXPIRED";
+
+const LOT_STATUS_META: Record<LotStatus, { label: string; badgeClass: string }> = {
+  ACTIVE: { label: "Active", badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+  QA_HOLD: { label: "QA Hold", badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+  RECALLED: { label: "Recalled", badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
+  EXPIRED: { label: "Expired", badgeClass: "bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30" },
+};
+
+export default function LotsPage() {
+  const { crops, warehouses, isLoading } = useData();
+  const { currentOrgId, selectedOrganization } = useOrganization();
+  const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
+  const { canManage } = usePermissions();
+  const { addToast } = useToast();
+  const uid = useId();
+
+  const lots = useQuery(
+    api.lots.listLots,
+    currentOrgId ? { organizationId: currentOrgId } : "skip"
+  );
+  const bins = useQuery(
+    api.storageBins.listBins,
+    currentOrgId ? { organizationId: currentOrgId } : "skip"
+  );
+  const createLot = useMutation(api.lots.createLot);
+  const updateLotStatus = useMutation(api.lots.updateLotStatus);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<LotStatus | "ALL">("ALL");
+  const [createOpen, setCreateOpen] = useState(false);
+
+  // Recall Lookup state
+  const [lookupMode, setLookupMode] = useState<"lot" | "serial">("lot");
+  const [lookupInput, setLookupInput] = useState("");
+  const [submittedLookup, setSubmittedLookup] = useState<{ mode: "lot" | "serial"; query: string } | null>(null);
+
+  const recallResults = useQuery(
+    api.lots.recallLookup,
+    currentOrgId && submittedLookup
+      ? {
+          organizationId: currentOrgId,
+          lotNumber: submittedLookup.mode === "lot" ? submittedLookup.query : undefined,
+          serialNumber: submittedLookup.mode === "serial" ? submittedLookup.query : undefined,
+        }
+      : "skip"
+  );
+
+  // Create form state
+  const [itemId, setItemId] = useState("");
+  const [lotNumber, setLotNumber] = useState("");
+  const [quantity, setQuantity] = useState("");
+  const [lotStatus, setLotStatus] = useState<LotStatus>("ACTIVE");
+  const [expiresAtDate, setExpiresAtDate] = useState("");
+  const [warehouseId, setWarehouseId] = useState("");
+  const [binId, setBinId] = useState("");
+  const [serialsText, setSerialsText] = useState("");
+  const [notes, setNotes] = useState("");
+  const [creating, setCreating] = useState(false);
+
+  const filteredLots = useMemo(() => {
+    const list = lots ?? [];
+    const q = searchQuery.trim().toLowerCase();
+    return list.filter((lot) => {
+      if (statusFilter !== "ALL" && lot.status !== statusFilter) return false;
+      if (!q) return true;
+      const itemName = crops.find((c) => c._id === lot.itemId)?.name.toLowerCase() ?? "";
+      const serialMatch = lot.serialNumbers?.some((s) => s.toLowerCase().includes(q));
+      return (
+        lot.lotNumber.toLowerCase().includes(q) ||
+        itemName.includes(q) ||
+        Boolean(serialMatch)
+      );
+    });
+  }, [lots, crops, searchQuery, statusFilter]);
+
+  const counts = useMemo(() => {
+    const list = lots ?? [];
+    return {
+      total: list.length,
+      active: list.filter((l) => l.status === "ACTIVE").length,
+      qaHold: list.filter((l) => l.status === "QA_HOLD").length,
+      recalledOrExpired: list.filter((l) => l.status === "RECALLED" || l.status === "EXPIRED").length,
+    };
+  }, [lots]);
+
+  const warehouseBins = useMemo(() => {
+    if (!bins) return [];
+    if (!warehouseId) return bins;
+    return bins.filter((b) => b.warehouseId === warehouseId);
+  }, [bins, warehouseId]);
+
+  async function handleCreateLot(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentOrgId || !itemId || !lotNumber.trim()) return;
+    const qty = Number(quantity);
+    if (!Number.isFinite(qty) || qty < 0) {
+      addToast("Quantity must be 0 or greater", "error");
+      return;
+    }
+    const serialNumbers = serialsText
+      .split(/[\n,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    setCreating(true);
+    try {
+      await createLot({
+        organizationId: currentOrgId,
+        itemId: itemId as Id<"items">,
+        lotNumber: lotNumber.trim(),
+        quantity: qty,
+        status: lotStatus,
+        expiresAt: expiresAtDate ? new Date(`${expiresAtDate}T00:00:00Z`).getTime() : undefined,
+        warehouseId: warehouseId ? (warehouseId as Id<"warehouses">) : undefined,
+        binId: binId ? (binId as Id<"storageBins">) : undefined,
+        serialNumbers: serialNumbers.length > 0 ? serialNumbers : undefined,
+        notes: notes.trim() || undefined,
+      });
+      addToast(`Lot ${lotNumber.trim()} created`, "success");
+      setCreateOpen(false);
+      setItemId("");
+      setLotNumber("");
+      setQuantity("");
+      setLotStatus("ACTIVE");
+      setExpiresAtDate("");
+      setWarehouseId("");
+      setBinId("");
+      setSerialsText("");
+      setNotes("");
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleStatusChange(id: Id<"lots">, status: LotStatus) {
+    try {
+      await updateLotStatus({ id, status });
+      addToast(`Lot status updated to ${LOT_STATUS_META[status].label}`, "success");
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    }
+  }
+
+  function handleRecallSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const q = lookupInput.trim();
+    if (!q) {
+      setSubmittedLookup(null);
+      return;
+    }
+    setSubmittedLookup({ mode: lookupMode, query: q });
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Lots & Serials"
+        description={`Track ${domain.terms.item.toLowerCase()} batches, serial numbers, QA holds, and recall traceability`}
+        actions={
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus size={15} /> New Lot
+          </Button>
+        }
+      />
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <KPI label="Total Lots" value={counts.total} icon={<Layers size={18} />} />
+        <KPI label="Active" value={counts.active} icon={<CheckCircle2 size={18} />} />
+        <KPI label="QA Hold" value={counts.qaHold} icon={<Clock size={18} />} />
+        <KPI label="Recalled / Expired" value={counts.recalledOrExpired} icon={<AlertTriangle size={18} />} />
+      </div>
+
+      {/* Recall & Traceability Lookup */}
+      <div className="card p-5 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldAlert size={16} style={{ color: "var(--accent)" }} aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+              Recall & Serial Traceability Lookup
+            </h2>
+          </div>
+          <span className="text-xs text-[var(--text-muted)]">
+            Trace affected {domain.terms.warehouses.toLowerCase()}, bins, and {domain.terms.allocations.toLowerCase()}
+          </span>
+        </div>
+
+        <form onSubmit={handleRecallSearch} className="flex flex-wrap items-center gap-2">
+          <select
+            value={lookupMode}
+            onChange={(e) => setLookupMode(e.target.value as "lot" | "serial")}
+            className="input w-40 text-xs"
+            aria-label="Lookup mode"
+          >
+            <option value="lot">Lot Number</option>
+            <option value="serial">Serial Number</option>
+          </select>
+          <input
+            type="text"
+            value={lookupInput}
+            onChange={(e) => setLookupInput(e.target.value)}
+            placeholder={lookupMode === "lot" ? "Exact lot number (e.g. LOT-2026-01)" : "Exact serial number (e.g. SN-0042)"}
+            className="input flex-1 min-w-[220px] text-xs"
+            aria-label="Recall lookup query"
+          />
+          <Button type="submit" variant="secondary">
+            <Search size={14} /> Trace
+          </Button>
+          {submittedLookup && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setLookupInput("");
+                setSubmittedLookup(null);
+              }}
+            >
+              Clear
+            </Button>
+          )}
+        </form>
+
+        {submittedLookup && recallResults !== undefined && (
+          <div className="space-y-3 pt-2 border-t border-[var(--border)]">
+            {recallResults.length === 0 ? (
+              <p className="text-xs text-[var(--text-muted)]">
+                No lots matched {submittedLookup.mode === "lot" ? "lot" : "serial"} "{submittedLookup.query}".
+              </p>
+            ) : (
+              recallResults.map(({ lot, itemName, locations }) => (
+                <div
+                  key={lot._id}
+                  className="p-3.5 rounded-lg border space-y-2"
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">{lot.lotNumber}</span>
+                      <span className="text-xs text-[var(--text-secondary)]">· {itemName}</span>
+                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded border ${LOT_STATUS_META[lot.status].badgeClass}`}>
+                        {LOT_STATUS_META[lot.status].label}
+                      </span>
+                    </div>
+                    <span className="text-xs tabular-nums text-[var(--text-muted)]">
+                      Qty: {lot.quantity.toLocaleString()}
+                    </span>
+                  </div>
+                  {lot.serialNumbers && lot.serialNumbers.length > 0 && (
+                    <p className="text-[11px] font-mono text-[var(--text-muted)]">
+                      Serials: {lot.serialNumbers.join(", ")}
+                    </p>
+                  )}
+                  {locations.length === 0 ? (
+                    <p className="text-xs text-[var(--text-muted)]">No active allocations linked to this lot.</p>
+                  ) : (
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                        Traced Locations ({locations.length})
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {locations.map((loc) => (
+                          <Link
+                            key={loc.allocationId}
+                            to={`/allocations/${loc.allocationId}`}
+                            className="text-xs px-2.5 py-1 rounded border hover:bg-[var(--bg-hover)]"
+                            style={{ borderColor: "var(--border)" }}
+                          >
+                            {loc.warehouseName}
+                            {loc.binCode ? ` (${loc.binCode})` : ""} · {loc.quantity}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SearchBar
+          value={searchQuery}
+          onSearch={setSearchQuery}
+          placeholder={`Search lots, ${domain.terms.items.toLowerCase()}, or serials...`}
+        />
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(["ALL", "ACTIVE", "QA_HOLD", "RECALLED", "EXPIRED"] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                statusFilter === st
+                  ? "bg-[var(--accent)] text-white"
+                  : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+              }`}
+            >
+              {st === "ALL" ? "All" : LOT_STATUS_META[st].label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Lots Table */}
+      {isLoading || lots === undefined ? (
+        <SkeletonTable rows={5} cols={6} />
+      ) : filteredLots.length === 0 ? (
+        <EmptyState
+          icon={<Layers size={36} />}
+          title="No lots found"
+          description={searchQuery || statusFilter !== "ALL" ? "Try clearing your search or status filter." : "Create your first lot to track batch numbers, serials, and QA holds."}
+          action={
+            !searchQuery && statusFilter === "ALL" ? (
+              <Button onClick={() => setCreateOpen(true)}>
+                <Plus size={14} /> New Lot
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="card overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <th className="py-3 px-4">Lot #</th>
+                <th className="py-3 px-4">{domain.terms.item}</th>
+                <th className="py-3 px-4">Qty</th>
+                <th className="py-3 px-4">Serials</th>
+                <th className="py-3 px-4">Location</th>
+                <th className="py-3 px-4">Expiry</th>
+                <th className="py-3 px-4">Status</th>
+                {canManage && <th className="py-3 px-4 text-right">QA / Recall</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)] text-sm">
+              {filteredLots.map((lot) => {
+                const item = crops.find((c) => c._id === lot.itemId);
+                const wh = lot.warehouseId ? warehouses.find((w) => w._id === lot.warehouseId) : undefined;
+                const bin = lot.binId ? bins?.find((b) => b._id === lot.binId) : undefined;
+                const meta = LOT_STATUS_META[lot.status];
+                return (
+                  <tr key={lot._id} className="hover:bg-[var(--bg-hover)]/50">
+                    <td className="py-3 px-4 font-mono text-xs font-semibold text-[var(--text-primary)]">
+                      {lot.lotNumber}
+                    </td>
+                    <td className="py-3 px-4 text-xs text-[var(--text-primary)]">
+                      {item ? (
+                        <Link to={`/items/${item._id}`} className="hover:underline" style={{ color: "var(--accent)" }}>
+                          {item.name}
+                        </Link>
+                      ) : (
+                        "Unknown"
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-xs tabular-nums text-[var(--text-secondary)]">
+                      {lot.quantity.toLocaleString()} {item?.unit || ""}
+                    </td>
+                    <td className="py-3 px-4 text-xs font-mono text-[var(--text-muted)]">
+                      {lot.serialNumbers && lot.serialNumbers.length > 0
+                        ? lot.serialNumbers.length <= 2
+                          ? lot.serialNumbers.join(", ")
+                          : `${lot.serialNumbers.slice(0, 2).join(", ")} +${lot.serialNumbers.length - 2}`
+                        : "—"}
+                    </td>
+                    <td className="py-3 px-4 text-xs text-[var(--text-secondary)]">
+                      {wh ? `${wh.name}${bin ? ` (${bin.code})` : ""}` : "—"}
+                    </td>
+                    <td className="py-3 px-4 text-xs text-[var(--text-secondary)]">
+                      {lot.expiresAt ? new Date(lot.expiresAt).toLocaleDateString() : "—"}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded border ${meta.badgeClass}`}>
+                        {meta.label}
+                      </span>
+                    </td>
+                    {canManage && (
+                      <td className="py-3 px-4 text-right">
+                        <select
+                          aria-label={`Change status for ${lot.lotNumber}`}
+                          value={lot.status}
+                          onChange={(e) => handleStatusChange(lot._id, e.target.value as LotStatus)}
+                          className="input text-xs py-1 px-2 w-32 inline-block"
+                        >
+                          <option value="ACTIVE">Active</option>
+                          <option value="QA_HOLD">QA Hold</option>
+                          <option value="RECALLED">Recalled</option>
+                          <option value="EXPIRED">Expired</option>
+                        </select>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Create Lot Modal */}
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Create Lot">
+        <form onSubmit={handleCreateLot} className="space-y-4">
+          <div>
+            <label htmlFor={`${uid}-item`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+              {domain.terms.item} *
+            </label>
+            <select
+              id={`${uid}-item`}
+              required
+              value={itemId}
+              onChange={(e) => setItemId(e.target.value)}
+              className="input"
+            >
+              <option value="">Select {domain.terms.item.toLowerCase()}...</option>
+              {crops.map((c) => (
+                <option key={c._id} value={c._id}>{c.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor={`${uid}-lot`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Lot Number *
+              </label>
+              <input
+                id={`${uid}-lot`}
+                required
+                value={lotNumber}
+                onChange={(e) => setLotNumber(e.target.value)}
+                className="input font-mono"
+                placeholder="LOT-2026-001"
+              />
+            </div>
+            <div>
+              <label htmlFor={`${uid}-qty`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Quantity *
+              </label>
+              <input
+                id={`${uid}-qty`}
+                required
+                type="number"
+                min={0}
+                step="any"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                className="input"
+                placeholder="100"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor={`${uid}-status`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Initial Status
+              </label>
+              <select
+                id={`${uid}-status`}
+                value={lotStatus}
+                onChange={(e) => setLotStatus(e.target.value as LotStatus)}
+                className="input"
+              >
+                <option value="ACTIVE">Active</option>
+                <option value="QA_HOLD">QA Hold</option>
+                <option value="RECALLED">Recalled</option>
+                <option value="EXPIRED">Expired</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor={`${uid}-exp`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Expiry Date
+              </label>
+              <input
+                id={`${uid}-exp`}
+                type="date"
+                value={expiresAtDate}
+                onChange={(e) => setExpiresAtDate(e.target.value)}
+                className="input"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor={`${uid}-wh`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                {domain.terms.warehouse}
+              </label>
+              <select
+                id={`${uid}-wh`}
+                value={warehouseId}
+                onChange={(e) => {
+                  setWarehouseId(e.target.value);
+                  setBinId("");
+                }}
+                className="input"
+              >
+                <option value="">Unassigned</option>
+                {warehouses.map((w) => (
+                  <option key={w._id} value={w._id}>{w.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor={`${uid}-bin`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+                Storage Bin
+              </label>
+              <select
+                id={`${uid}-bin`}
+                value={binId}
+                onChange={(e) => setBinId(e.target.value)}
+                className="input"
+                disabled={warehouseBins.length === 0}
+              >
+                <option value="">None</option>
+                {warehouseBins.map((b) => (
+                  <option key={b._id} value={b._id}>{b.code}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor={`${uid}-serials`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+              Serial Numbers (comma or newline separated)
+            </label>
+            <textarea
+              id={`${uid}-serials`}
+              rows={2}
+              value={serialsText}
+              onChange={(e) => setSerialsText(e.target.value)}
+              className="input font-mono text-xs"
+              placeholder="SN-001, SN-002, SN-003"
+            />
+          </div>
+
+          <div>
+            <label htmlFor={`${uid}-notes`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
+              Notes
+            </label>
+            <input
+              id={`${uid}-notes`}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="input"
+              placeholder="Optional QA or batch notes"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={creating}>
+              Create Lot
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

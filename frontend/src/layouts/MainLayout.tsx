@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Warehouse, Sprout, FlaskConical,
-  GitMerge, BrainCircuit, ClipboardList, FileBarChart2,
+  GitMerge, Layers, BrainCircuit, ClipboardList, FileBarChart2,
   Menu, X, LogOut, ChevronRight, Sprout as BrandIcon, Sun, Moon, Keyboard,
   PanelLeftClose, PanelLeft, Users,
 } from "lucide-react";
@@ -31,6 +31,7 @@ const NAV = [
   { to: "/items", label: "Items", icon: Sprout, section: "Operations" },
   { to: "/resources", label: "Resources", icon: FlaskConical, section: "Operations" },
   { to: "/allocations", label: "Allocations", icon: GitMerge, section: "Operations" },
+  { to: "/lots", label: "Lots & Serials", icon: Layers, section: "Operations" },
   { to: "/ai-insights", label: "AI Insights", icon: BrainCircuit, section: "Intelligence" },
   { to: "/audit-log", label: "Audit Log", icon: ClipboardList, section: "Intelligence" },
   { to: "/reports", label: "Reports", icon: FileBarChart2, section: "Intelligence" },
@@ -114,6 +115,7 @@ export default function MainLayout() {
     crops: domain.terms.items,
     resources: domain.terms.resources,
     allocations: domain.terms.allocations,
+    lots: "Lots & Serials",
     "ai-insights": "AI Insights",
     "audit-log": "Audit Log",
     reports: "Reports",
