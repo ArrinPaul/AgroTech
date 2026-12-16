@@ -39,7 +39,7 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
         </div>
 
         <div className="space-y-3 max-w-md my-auto py-8">
-          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "#5EEAD4" }}>{eyebrow}</p>
+          <p className="text-xs font-mono uppercase tracking-wider" style={{ color: "var(--highlight)" }}>{eyebrow}</p>
           <h1 className="font-display text-3xl xl:text-4xl font-bold tracking-tight leading-[1.15]" style={{ color: "var(--rail-text)" }}>
             {headline}
           </h1>

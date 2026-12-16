@@ -105,3 +105,8 @@ input:focus,select:focus,textarea:focus,a:focus-visible,.btn:focus-visible{outli
 .feat.alt{grid-template-columns:1fr 1.1fr 96px}
 .feat.alt>.sheet{order:1}.feat.alt>div:nth-child(2){order:2}.feat.alt>.no{order:3;text-align:right}
 @media(max-width:1000px){.feat.alt{grid-template-columns:1fr}.feat.alt>.no{text-align:left}}
+/* closing band: yellow instead of a second dark band, so the page has a clear end */
+.cta-band{background:var(--highlight)!important;color:var(--ink)}
+.cta-band h2,.cta-band p{color:var(--ink)}
+.cta-band .eyebrow{color:var(--ink)}
+.cta-band .btn,.cta-band a.btn{background:var(--ink);color:var(--paper)}
