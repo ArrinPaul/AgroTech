@@ -14,12 +14,12 @@ function Sheet({ title, children, tilt, stamp }: { title: string; children: Reac
       className="relative p-6"
       style={{
         background: "var(--surface)",
-        border: `2px solid ${INK}`,
-        boxShadow: `6px 6px 0 ${INK}`,
+        border: "2px solid var(--edge)",
+        boxShadow: "6px 6px 0 var(--edge-shadow)",
         transform: tilt ? "rotate(-1.2deg)" : undefined,
       }}
     >
-      <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] pb-3 mb-2" style={{ borderBottom: `2px solid ${INK}` }}>
+      <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] pb-3 mb-2" style={{ borderBottom: "2px solid var(--edge)" }}>
         {title}
       </h4>
       {children}
@@ -52,7 +52,7 @@ function Meter({ label, text, pct, full }: { label: string; text: string; pct: n
         <span>{label}</span>
         <span>{text}</span>
       </div>
-      <div className="h-4 mt-1" style={{ border: `2px solid ${INK}`, background: "var(--surface)" }}>
+      <div className="h-4 mt-1" style={{ border: "2px solid var(--edge)", background: "var(--surface)" }}>
         <div
           className="h-full"
           style={{
