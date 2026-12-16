@@ -5,7 +5,9 @@
     "test": "vitest run",
     "typecheck": "tsc -p convex/tsconfig.json --noEmit && npm run build --prefix frontend",
     "i18n:check": "node scripts/check-i18n.mjs",
-    "verify": "node scripts/check-i18n.mjs && tsc -p convex/tsconfig.json --noEmit && npm --prefix frontend run lint && cd frontend && npx tsc -b && npx vite build && cd .. && vitest run --passWithNoTests"
+    "palette": "node scripts/sync-palette.mjs",
+    "palette:check": "node scripts/sync-palette.mjs --check",
+    "verify": "node scripts/check-i18n.mjs && node scripts/sync-palette.mjs --check && tsc -p convex/tsconfig.json --noEmit && npm --prefix frontend run lint && cd frontend && npx tsc -b && npx vite build && cd .. && vitest run --passWithNoTests"
   },
   "dependencies": {
     "convex": "^1.31.7",

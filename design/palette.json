@@ -1,0 +1,27 @@
+{
+  "_note": "The one source for StockLedger's core colours. Edit here, then run `npm run palette`. The app (frontend/src/index.css) and the marketing site (marketing-site/site.css) are generated from this; `npm run verify` fails if they drift.",
+  "light": {
+    "paper": "#F3ECD9",
+    "surface": "#FFFDF6",
+    "ink": "#1D1A14",
+    "textSecondary": "#3F3B30",
+    "muted": "#6A6350",
+    "border": "#D8CFB3",
+    "borderStrong": "#B9AE8D",
+    "edge": "#1D1A14",
+    "red": "#C8442B",
+    "highlight": "#F2B84B"
+  },
+  "dark": {
+    "paper": "#131312",
+    "surface": "#1A1A19",
+    "ink": "#F3ECD9",
+    "textSecondary": "#D6D0C2",
+    "muted": "#A8A39A",
+    "border": "#2E2D2A",
+    "borderStrong": "#403E39",
+    "edge": "#5B574D",
+    "red": "#E0644A",
+    "highlight": "#F2B84B"
+  }
+}
