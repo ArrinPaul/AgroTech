@@ -132,4 +132,62 @@ http.route({
   }),
 });
 
+// Browser error reports. The app posts here with a simple (no preflight) request. Set SITE_URL so
+// only the app's origin is allowed to read the reply; reports hold no user data either way.
+function errorHeaders() {
+  const site = process.env.SITE_URL;
+  let origin = "*";
+  try {
+    if (site) origin = new URL(site).origin;
+  } catch {
+    /* keep * */
+  }
+  return {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+  };
+}
+
+http.route({
+  path: "/errors",
+  method: "OPTIONS",
+  handler: httpAction(async () => new Response(null, { status: 204, headers: errorHeaders() })),
+});
+
+http.route({
+  path: "/errors",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const reply = (status: number, body: Record<string, unknown>) =>
+      new Response(JSON.stringify(body), { status, headers: errorHeaders() });
+    const raw = await request.text();
+    if (raw.length > 20000) return reply(413, { error: "Too large." });
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return reply(400, { error: "Invalid request." });
+    }
+    const text = (x: unknown) => (typeof x === "string" ? x : "");
+    const caller = (request.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim() || "unknown";
+    try {
+      await ctx.runMutation(internal.errorReports.record, {
+        message: text(body.message),
+        stack: text(body.stack) || undefined,
+        route: text(body.route) || "/",
+        source: text(body.source) || "unknown",
+        userAgent: text(body.userAgent) || undefined,
+        release: text(body.release) || undefined,
+        caller,
+      });
+      return reply(200, { ok: true });
+    } catch (err) {
+      // Reporting must never be a source of errors: a rate-limited or bad report is simply dropped.
+      return reply(err instanceof ConvexError ? 429 : 500, { ok: false });
+    }
+  }),
+});
+
 export default http;

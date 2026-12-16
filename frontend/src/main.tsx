@@ -6,6 +6,7 @@ import { AuthProvider } from './auth/AuthProvider.tsx'
 import './index.css'
 import './i18n'
 import App from './App.tsx'
+import { installGlobalErrorReporting } from './lib/reportError'
 
 const CONVEX_URL = import.meta.env.VITE_CONVEX_URL;
 
@@ -14,6 +15,8 @@ if (!CONVEX_URL) {
 }
 
 const convex = new ConvexReactClient(CONVEX_URL);
+
+installGlobalErrorReporting();
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {

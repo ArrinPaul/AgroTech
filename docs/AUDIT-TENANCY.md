@@ -26,6 +26,7 @@ Generated as Phase 0.3 baseline prior to Phase 1 (Tenancy Guard Layer).
 | `alerts` | `v.id("organizations")` | Yes | — |
 | `purchaseOrders` | `v.id("organizations")` | Yes | — |
 | `rateLimits` | N/A | N/A | Allowlisted global rate-limit table (`by_key`) |
+| `errorReports` | N/A | N/A | Allowlisted global table: browser error reports (message, stack, route, user agent). No user or organization data. Written only by `errorReports.record` (internal), never readable from clients |
 | `contactMessages` | N/A | N/A | Allowlisted global table: public marketing-site contact form (no signed-in user). Written only by `contact.submit` (internal), never readable from clients |
 | `stockMovements` | `v.id("organizations")` | Yes | — |
 | `customFieldDefinitions` | `v.id("organizations")` | Yes | — |

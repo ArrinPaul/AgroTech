@@ -12,7 +12,7 @@ import {
 
 // authSessions / authTokens hold credentials keyed by userId. They are only touched by
 // internal functions in convex/authInternal.ts and never returned to clients.
-const SCHEMA_TENANCY_ALLOWLIST = new Set(["users", "organizations", "rateLimits", "authSessions", "authTokens", "contactMessages"]);
+const SCHEMA_TENANCY_ALLOWLIST = new Set(["users", "organizations", "rateLimits", "authSessions", "authTokens", "contactMessages", "errorReports"]);
 const RAW_FUNCTION_ALLOWLIST = new Set([
   "auth.ts",
   "authApi.ts", // public sign-in actions run before any organization exists

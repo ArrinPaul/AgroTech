@@ -354,6 +354,24 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_created", ["createdAt"]),
 
+  // Errors reported by the browser (see errorReports.ts). Global, like contactMessages: the
+  // reporter may not be signed in, and no user or organization data is stored in a report.
+  errorReports: defineTable({
+    fingerprint: v.string(),
+    message: v.string(),
+    stack: v.optional(v.string()),
+    route: v.string(),
+    source: v.string(),
+    userAgent: v.optional(v.string()),
+    release: v.optional(v.string()),
+    count: v.number(),
+    firstSeen: v.number(),
+    lastSeen: v.number(),
+    lastEmailedAt: v.optional(v.number()),
+  })
+    .index("by_fingerprint", ["fingerprint"])
+    .index("by_last_seen", ["lastSeen"]),
+
   // Rate limiting table
   rateLimits: defineTable({
     key: v.string(),
