@@ -2,7 +2,6 @@ import { ConvexError, v } from "convex/values";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 import { toPublicUser } from "./lib/auth";
-import { assertCanMoveIntoOrganization } from "./lib/membership";
 
 const roleValidator = v.union(v.literal("ADMIN"), v.literal("MANAGER"), v.literal("OPERATOR"));
 
@@ -73,33 +72,5 @@ export const deleteUser = orgMutation({
   },
 });
 
-// Add an existing StockLedger user (they must have signed up once) to the
-// caller's organization by email (Admin only). They join with the given role.
-//
-// Safety: the target is only moved if their current organization is an unused
-// personal one (they are its only member and it holds no farm data). Otherwise
-// an admin of any org could hijack a user out of a live tenant.
-export const addMemberByEmail = orgMutation({
-  args: { email: v.string(), role: roleValidator },
-  roles: ["ADMIN"],
-  handler: async (ctx, args) => {
-    const me = ctx.user;
-    const email = args.email.trim().toLowerCase();
-    if (!email) throw new ConvexError("Email is required");
-    const target = await ctx.db
-      .query("users")
-      .withIndex("by_email", (q) => q.eq("email", email))
-      .first();
-    if (!target) {
-      throw new ConvexError("No account with that email. Ask them to sign up first, then add them here.");
-    }
-    await assertCanMoveIntoOrganization(ctx, target, ctx.orgId);
-
-    await ctx.db.patch(target._id, { organizationId: ctx.orgId, role: args.role, updatedAt: Date.now() });
-    await logAudit(ctx, {
-      action: "ADD_USER_TO_ORGANIZATION", entityType: "user", entityId: target._id,
-      performedBy: me._id, organizationId: ctx.orgId, details: { email, role: args.role },
-    });
-    return target._id;
-  },
-});
+// Adding people to an organization happens only through invitations (see
+// teamInvites): the invitee must accept, so nobody is moved without consent.

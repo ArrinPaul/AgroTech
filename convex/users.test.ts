@@ -67,74 +67,11 @@ describe("users.deleteUser", () => {
   });
 });
 
-describe("users.addMemberByEmail", () => {
-  async function freshPersonalUser(email: string, subject: string) {
-    const w = await seedWorld();
-    const user = await createPersonalUser(w.t, email, subject);
-    return { ...w, newUserId: user.userId, newOrgId: user.organizationId };
-  }
-
-  it("moves a user whose personal organization is unused", async () => {
-    const w = await freshPersonalUser("fresh@x.test", "fresh");
-    const id = await w.a.as.ADMIN.mutation(api.users.addMemberByEmail, { email: "  Fresh@X.test ", role: "MANAGER" });
-    expect(id).toBe(w.newUserId);
-    const moved = await w.t.run(async (ctx) => ctx.db.get(w.newUserId));
-    expect(moved).toMatchObject({ organizationId: w.a.orgId, role: "MANAGER" });
-  });
-
-  it("rejects a user whose current organization has other members", async () => {
-    const w = await freshPersonalUser("fresh@x.test", "fresh");
-    const now = Date.now();
-    await w.t.run(async (ctx) =>
-      ctx.db.insert("users", { email: "mate@x.test", role: "OPERATOR", organizationId: w.newOrgId, createdAt: now, updatedAt: now })
-    );
-    const before = await snapshot(w.t);
-    await expectConvexError(w.a.as.ADMIN.mutation(api.users.addMemberByEmail, { email: "fresh@x.test", role: "OPERATOR" }), /active organization/);
-    expect(await snapshot(w.t)).toEqual(before);
-  });
-
-  it.each(["warehouse", "crop", "resource"] as const)("rejects a user whose organization holds a %s", async (kind) => {
-    const w = await freshPersonalUser("fresh@x.test", "fresh");
-    const now = Date.now();
-    if (kind === "warehouse") await insertWarehouse(w.t, w.newOrgId);
-    if (kind === "crop") {
-      await w.t.run(async (ctx) => ctx.db.insert("items", { name: "c", quantity: 1, status: "PLANTED", organizationId: w.newOrgId, createdAt: now, updatedAt: now }));
-    }
-    if (kind === "resource") {
-      await w.t.run(async (ctx) => ctx.db.insert("resources", { name: "r", type: "FERTILIZER", stockQuantity: 1, organizationId: w.newOrgId, createdAt: now, updatedAt: now }));
-    }
-    const before = await snapshot(w.t);
-    await expectConvexError(w.a.as.ADMIN.mutation(api.users.addMemberByEmail, { email: "fresh@x.test", role: "OPERATOR" }), /active organization/);
-    expect(await snapshot(w.t)).toEqual(before);
-  });
-
-  it("rejects a non-ADMIN caller", async () => {
-    const w = await freshPersonalUser("fresh@x.test", "fresh");
-    const before = await snapshot(w.t);
-    await expectConvexError(w.a.as.MANAGER.mutation(api.users.addMemberByEmail, { email: "fresh@x.test", role: "OPERATOR" }), /Permission denied/);
-    await expectConvexError(w.a.as.OPERATOR.mutation(api.users.addMemberByEmail, { email: "fresh@x.test", role: "OPERATOR" }), /Permission denied/);
-    expect(await snapshot(w.t)).toEqual(before);
-  });
-
-  it("rejects org A's admin taking org B's admin (live org)", async () => {
-    const { t, a, b } = await seedWorld();
-    const before = await snapshot(t);
-    await expectConvexError(a.as.ADMIN.mutation(api.users.addMemberByEmail, { email: "admin@b.test", role: "ADMIN" }), /active organization/);
-    expect(await snapshot(t)).toEqual(before);
-    expect(b.orgId).toBeDefined();
-  });
-
-  it("rejects unknown emails and existing members", async () => {
-    const { a } = await seedWorld();
-    await expectConvexError(a.as.ADMIN.mutation(api.users.addMemberByEmail, { email: "nobody@x.test", role: "OPERATOR" }), /No account/);
-    await expectConvexError(a.as.ADMIN.mutation(api.users.addMemberByEmail, { email: "operator@a.test", role: "OPERATOR" }), /already in your organization/);
-  });
-});
-
 describe("users removed endpoints", () => {
-  it("no longer exposes createUser / updateUserOrganization", () => {
+  it("no longer exposes createUser / updateUserOrganization / addMemberByEmail", () => {
     const names = Object.keys(api.users);
     expect(names).not.toContain("createUser");
     expect(names).not.toContain("updateUserOrganization");
+    expect(names).not.toContain("addMemberByEmail");
   });
 });
