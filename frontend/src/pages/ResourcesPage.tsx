@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { Plus, Pencil, Trash2, SlidersHorizontal, FlaskConical, AlertTriangle, Download, Upload, CheckSquare, Check, Truck, ShoppingCart, QrCode, Printer } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
@@ -54,6 +55,7 @@ function ResourceForm({ initial, industry, suppliers, onSubmit, onClose }: {
   onSubmit: (d: FormData) => Promise<void> | void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const domain = getDomainConfig(industry);
   const uid = useId();
   const [form, setForm] = useState<FormData>({
@@ -98,7 +100,7 @@ function ResourceForm({ initial, industry, suppliers, onSubmit, onClose }: {
         <label htmlFor={`${uid}-f1`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Name *</label>
         <input id={`${uid}-f1`} required value={form.name} onChange={(e) => set("name", e.target.value)}
           className={`input ${errors.name ? "input-error" : ""}`}
-          placeholder="e.g. NPK Fertilizer" />
+          placeholder={t("resources.eGNpkFertilizer")} />
         {errors.name && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.name}</p>}
       </div>
       <div>
@@ -112,25 +114,25 @@ function ResourceForm({ initial, industry, suppliers, onSubmit, onClose }: {
         <label htmlFor={`${uid}-f3`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Stock Quantity *</label>
         <input id={`${uid}-f3`} required type="number" min={0} value={form.stockQuantity} onChange={(e) => set("stockQuantity", e.target.value)}
           className={`input ${errors.stockQuantity ? "input-error" : ""}`}
-          placeholder="e.g. 100" />
+          placeholder={t("resources.eG100")} />
         {errors.stockQuantity && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.stockQuantity}</p>}
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor={`${uid}-f4`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Min Stock Alert</label>
+          <label htmlFor={`${uid}-f4`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("resources.minStockAlert")}</label>
           <input id={`${uid}-f4`} type="number" min={0} value={form.minStockThreshold} onChange={(e) => set("minStockThreshold", e.target.value)}
-            className="input" placeholder="Default: 50" />
+            className="input" placeholder={t("resources.default50")} />
         </div>
         <div>
-          <label htmlFor={`${uid}-f5`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Reorder Qty</label>
+          <label htmlFor={`${uid}-f5`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("resources.reorderQty")}</label>
           <input id={`${uid}-f5`} type="number" min={0} value={form.reorderQuantity} onChange={(e) => set("reorderQuantity", e.target.value)}
-            className="input" placeholder="e.g. 200" />
+            className="input" placeholder={t("resources.eG200")} />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor={`${uid}-bar`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Barcode / QR</label>
-          <input id={`${uid}-bar`} value={form.barcode} onChange={(e) => set("barcode", e.target.value)} className="input font-mono" placeholder="Scan or enter code" />
+          <label htmlFor={`${uid}-bar`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.barcodeQr")}</label>
+          <input id={`${uid}-bar`} value={form.barcode} onChange={(e) => set("barcode", e.target.value)} className="input font-mono" placeholder={t("items.scanOrEnterCode")} />
         </div>
         <div>
           <label htmlFor={`${uid}-cost`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Unit Cost ($)</label>
@@ -139,15 +141,15 @@ function ResourceForm({ initial, industry, suppliers, onSubmit, onClose }: {
       </div>
       {suppliers && suppliers.length > 0 && (
         <div>
-          <label htmlFor={`${uid}-sup`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Supplier (optional)</label>
+          <label htmlFor={`${uid}-sup`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("resources.supplierOptional")}</label>
           <select id={`${uid}-sup`} value={form.supplierId} onChange={(e) => set("supplierId", e.target.value)} className="input">
-            <option value="">No supplier</option>
+            <option value="">{t("resources.noSupplier")}</option>
             {suppliers.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
           </select>
         </div>
       )}
       <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
+        <button type="button" onClick={onClose} className="btn btn-secondary">{t("common.cancel")}</button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
           {isSubmitting && <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
           Save
@@ -162,6 +164,7 @@ function AdjustStockModal({ resource, onAdjust, onClose }: {
   onAdjust: (delta: number) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const uid = useId();
   const [delta, setDelta] = useState("0");
   const numDelta = Number(delta) || 0;
@@ -169,23 +172,23 @@ function AdjustStockModal({ resource, onAdjust, onClose }: {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Current stock: <strong style={{ color: "var(--text-primary)" }}>{resource.stockQuantity}</strong> units</p>
+      <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{t("resources.currentStock")} <strong style={{ color: "var(--text-primary)" }}>{resource.stockQuantity}</strong> units</p>
       <div>
         <label htmlFor={`${uid}-f4`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Adjustment (+ add / - deduct)</label>
         <input id={`${uid}-f4`} type="number" value={delta} onChange={(e) => setDelta(e.target.value)}
           className="input" />
       </div>
       <p className={`text-sm ${preview < 0 ? "text-rose-600 dark:text-rose-400" : ""}`} style={preview >= 0 ? { color: "var(--text-secondary)" } : undefined}>
-        Result: <strong>{preview}</strong> units {preview < 0 && "(invalid)"}
+        {t("resources.result")} <strong>{preview}</strong> units {preview < 0 && "(invalid)"}
       </p>
       <div className="flex justify-end gap-3">
-        <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
+        <button type="button" onClick={onClose} className="btn btn-secondary">{t("common.cancel")}</button>
         <button
           type="button"
           disabled={preview < 0 || numDelta === 0}
           onClick={() => { onAdjust(numDelta); onClose(); }}
           className="btn btn-primary disabled:opacity-40">
-          Apply
+          {t("resources.apply")}
         </button>
       </div>
     </div>
@@ -201,6 +204,7 @@ function SuppliersModal({
   canManage: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const { addToast } = useToast();
   const suppliers = useQuery(api.suppliers.listSuppliers, { organizationId });
   const createSupplier = useMutation(api.suppliers.createSupplier);
@@ -221,7 +225,7 @@ function SuppliersModal({
         contactEmail: email.trim() || undefined,
         leadTimeDays: leadTime.trim() ? Number(leadTime) : undefined,
       });
-      addToast("Supplier added", "success");
+      addToast(t("resources.supplierAdded"), "success");
       setName("");
       setEmail("");
       setLeadTime("");
@@ -236,10 +240,10 @@ function SuppliersModal({
     <div className="space-y-4">
       {canManage && (
         <form onSubmit={handleAdd} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input required value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder="Supplier name *" />
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" placeholder="Contact email" />
+          <input required value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder={t("resources.supplierName")} />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" placeholder={t("resources.contactEmail")} />
           <div className="flex gap-2">
-            <input type="number" min={0} value={leadTime} onChange={(e) => setLeadTime(e.target.value)} className="input" placeholder="Lead days" />
+            <input type="number" min={0} value={leadTime} onChange={(e) => setLeadTime(e.target.value)} className="input" placeholder={t("resources.leadDays")} />
             <Button type="submit" variant="primary" disabled={saving || !name.trim()}>Add</Button>
           </div>
         </form>
@@ -248,7 +252,7 @@ function SuppliersModal({
         {!suppliers ? (
           <p className="p-4 text-xs text-[var(--text-muted)]">Loading suppliers…</p>
         ) : suppliers.length === 0 ? (
-          <p className="p-4 text-xs text-[var(--text-muted)]">No suppliers yet.</p>
+          <p className="p-4 text-xs text-[var(--text-muted)]">{t("resources.noSuppliersYet")}</p>
         ) : (
           suppliers.map((s) => (
             <div key={s._id} className="px-3.5 py-2.5 flex items-center justify-between text-xs">
@@ -260,10 +264,10 @@ function SuppliersModal({
               {canManage && (
                 <button
                   type="button"
-                  onClick={() => deleteSupplier({ id: s._id }).then(() => addToast("Supplier removed", "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))}
+                  onClick={() => deleteSupplier({ id: s._id }).then(() => addToast(t("resources.supplierRemoved"), "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))}
                   className="text-rose-600 hover:underline"
                 >
-                  Remove
+                  {t("warehouses.remove")}
                 </button>
               )}
             </div>
@@ -271,7 +275,7 @@ function SuppliersModal({
         )}
       </div>
       <div className="flex justify-end">
-        <button type="button" onClick={onClose} className="btn btn-secondary">Close</button>
+        <button type="button" onClick={onClose} className="btn btn-secondary">{t("common.close")}</button>
       </div>
     </div>
   );
@@ -288,6 +292,7 @@ function PurchaseOrdersModal({
   canManage: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const { addToast } = useToast();
   const pos = useQuery(api.purchaseOrders.listPurchaseOrders, { organizationId });
   const suggestions = useQuery(api.purchaseOrders.getReorderSuggestions, { organizationId });
@@ -307,7 +312,7 @@ function PurchaseOrdersModal({
     setSaving(true);
     try {
       await createPO({ organizationId, resourceId: resourceId as Id<"resources">, quantity: Number(qty) });
-      addToast("Purchase order created", "success");
+      addToast(t("resources.purchaseOrderCreated"), "success");
       setResourceId("");
       setQty("");
     } catch (err) {
@@ -346,7 +351,7 @@ function PurchaseOrdersModal({
                     }
                     className="btn btn-secondary text-xs py-0.5 px-2"
                   >
-                    Create PO
+                    {t("resources.createPo")}
                   </button>
                 )}
               </div>
@@ -363,8 +368,8 @@ function PurchaseOrdersModal({
             ))}
           </select>
           <div className="flex gap-2">
-            <input required type="number" min={1} value={qty} onChange={(e) => setQty(e.target.value)} className="input" placeholder="Qty" />
-            <Button type="submit" variant="primary" disabled={saving || !resourceId}>Order</Button>
+            <input required type="number" min={1} value={qty} onChange={(e) => setQty(e.target.value)} className="input" placeholder={t("salesOrders.qty")} />
+            <Button type="submit" variant="primary" disabled={saving || !resourceId}>{t("resources.order")}</Button>
           </div>
         </form>
       )}
@@ -372,7 +377,7 @@ function PurchaseOrdersModal({
         {!pos ? (
           <p className="p-4 text-xs text-[var(--text-muted)]">Loading purchase orders…</p>
         ) : pos.length === 0 ? (
-          <p className="p-4 text-xs text-[var(--text-muted)]">No purchase orders yet.</p>
+          <p className="p-4 text-xs text-[var(--text-muted)]">{t("resources.noPurchaseOrdersYet")}</p>
         ) : (
           pos.map((po) => {
             const received = po.receivedQuantity ?? (po.status === "RECEIVED" ? po.quantity : 0);
@@ -386,14 +391,14 @@ function PurchaseOrdersModal({
                     {po.resourceName} — <span className="font-mono">{received}/{po.quantity}</span> {po.resourceUnit ?? "units"}
                   </p>
                   <p className="text-[var(--text-muted)]">
-                    Status: <span className="font-semibold">{po.status}</span>
+                    {t("resources.status")} <span className="font-semibold">{po.status}</span>
                     {po.supplierName ? ` · ${po.supplierName}` : ""}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
                   {canManage && po.status === "DRAFT" && (
-                    <button type="button" onClick={() => markOrdered({ id: po._id }).then(() => addToast("Marked ordered", "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))} className="btn btn-secondary text-xs py-1 px-2">
-                      Mark Ordered
+                    <button type="button" onClick={() => markOrdered({ id: po._id }).then(() => addToast(t("resources.markedOrdered"), "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))} className="btn btn-secondary text-xs py-1 px-2">
+                      {t("resources.markOrdered")}
                     </button>
                   )}
                   {canReceive && (
@@ -411,18 +416,18 @@ function PurchaseOrdersModal({
                         type="button"
                         onClick={() =>
                           receivePO({ id: po._id, quantity: Number(inputQty) || remaining })
-                            .then(() => addToast("Stock received", "success"))
+                            .then(() => addToast(t("resources.stockReceived"), "success"))
                             .catch((e) => addToast(getFriendlyErrorMessage(e), "error"))
                         }
                         className="btn btn-primary text-xs py-1 px-2"
                       >
-                        Receive
+                        {t("allocations.receive")}
                       </button>
                     </>
                   )}
                   {canManage && canReceive && (
-                    <button type="button" onClick={() => cancelPO({ id: po._id }).then(() => addToast("PO cancelled", "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))} className="text-rose-600 hover:underline px-1">
-                      Cancel
+                    <button type="button" onClick={() => cancelPO({ id: po._id }).then(() => addToast(t("resources.poCancelled"), "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))} className="text-rose-600 hover:underline px-1">
+                      {t("common.cancel")}
                     </button>
                   )}
                 </div>
@@ -434,7 +439,7 @@ function PurchaseOrdersModal({
       {priceHistory && priceHistory.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Recent Supplier Price History
+            {t("resources.recentSupplierPriceHistory")}
           </p>
           <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md max-h-36 overflow-y-auto">
             {priceHistory.slice(0, 10).map((h) => (
@@ -449,13 +454,14 @@ function PurchaseOrdersModal({
         </div>
       )}
       <div className="flex justify-end">
-        <button type="button" onClick={onClose} className="btn btn-secondary">Close</button>
+        <button type="button" onClick={onClose} className="btn btn-secondary">{t("common.close")}</button>
       </div>
     </div>
   );
 }
 
 export default function ResourcesPage() {
+  const { t } = useTranslation();
   const { resources, createResource, updateResource, deleteResource, adjustStock, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const bulkImportResources = useMutation(api.imports.bulkImportResources);
@@ -499,7 +505,7 @@ export default function ResourcesPage() {
 
   async function handleCreate(form: FormData) {
     const qty = Number(form.stockQuantity);
-    if (qty < 0) { addToast("Stock cannot be negative", "error"); return; }
+    if (qty < 0) { addToast(t("resources.stockCannotBeNegative"), "error"); return; }
     const barcode = form.barcode.trim() || undefined;
     const unitCost = form.unitCost.trim() ? Number(form.unitCost) : undefined;
     const minStockThreshold = form.minStockThreshold.trim() ? Number(form.minStockThreshold) : undefined;
@@ -515,7 +521,7 @@ export default function ResourcesPage() {
       supplierId: form.supplierId || undefined,
     });
     if (err) { addToast(err, "error"); return; }
-    addToast("Resource created", "success");
+    addToast(t("resources.resourceCreated"), "success");
     setCreateOpen(false);
   }
 
@@ -540,7 +546,7 @@ export default function ResourcesPage() {
     const err = await updateResource(id, changes);
     setOptimisticUpdates(prev => { const m = new Map(prev); m.delete(id); return m; });
     if (err) { addToast(err, "error"); return; }
-    addToast("Resource updated", "success");
+    addToast(t("resources.resourceUpdated"), "success");
     setEditTarget(null);
   }
 
@@ -548,7 +554,7 @@ export default function ResourcesPage() {
     if (!deleteTarget) return;
     const err = await deleteResource(deleteTarget._id);
     if (err) { addToast(err, "error"); return; }
-    addToast("Resource deleted", "success");
+    addToast(t("resources.resourceDeleted"), "success");
   }
 
   async function handleAdjust(delta: number) {
@@ -610,7 +616,7 @@ export default function ResourcesPage() {
     a.download = `resources_${new Date().toISOString().split("T")[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    addToast("Resources exported to CSV", "success");
+    addToast(t("resources.resourcesExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
@@ -631,13 +637,13 @@ export default function ResourcesPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Resources"
+        title={t("nav.resources")}
         description={`${filtered.length} of ${resources.length} resources${bulkSelectMode && selectedResources.size > 0 ? ` — ${selectedResources.size} selected` : ""}`}
         actions={
           <>
             <Button variant="secondary" onClick={() => setScanOpen(true)}>
               <QrCode size={14} aria-hidden="true" />
-              Scan
+              {t("items.scan")}
             </Button>
             <Button
               variant="secondary"
@@ -653,29 +659,29 @@ export default function ResourcesPage() {
               }
             >
               <Printer size={14} aria-hidden="true" />
-              Labels
+              {t("items.labels")}
             </Button>
             <Button variant="secondary" onClick={() => setPosOpen(true)}>
               <ShoppingCart size={14} aria-hidden="true" />
-              Purchase Orders
+              {t("resources.purchaseOrders")}
             </Button>
             <Button variant="secondary" onClick={() => setSuppliersOpen(true)}>
               <Truck size={14} aria-hidden="true" />
-              Suppliers
+              {t("resources.suppliers")}
             </Button>
             <Button variant="secondary" onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
-              Export CSV
+              {t("auditLog.exportCsv")}
             </Button>
             <Button variant="secondary" onClick={handleExportExcel}>
               <Download size={14} aria-hidden="true" />
-              Export Excel
+              {t("allocations.exportExcel")}
             </Button>
             {canManage && (
               <>
                 <Button variant="secondary" onClick={() => setImportOpen(true)}>
                   <Upload size={14} aria-hidden="true" />
-                  Import CSV
+                  {t("warehouses.importCsv")}
                 </Button>
                 <Button
                   variant={bulkSelectMode ? "primary" : "secondary"}
@@ -686,7 +692,7 @@ export default function ResourcesPage() {
                 </Button>
                 <Button variant="primary" onClick={() => setCreateOpen(true)}>
                   <Plus size={14} aria-hidden="true" />
-                  Add Resource
+                  {t("resources.addResource")}
                 </Button>
               </>
             )}
@@ -719,7 +725,7 @@ export default function ResourcesPage() {
             </span>
             <button onClick={handleBulkDelete}
               className="px-3 py-1 text-xs bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-300 rounded-md hover:bg-red-200 dark:hover:bg-red-700">
-              Delete All
+              {t("items.deleteAll")}
             </button>
           </div>
         </div>
@@ -728,7 +734,7 @@ export default function ResourcesPage() {
       {/* Filters */}
       <div className="flex gap-3 flex-wrap">
         <SearchBar
-          placeholder="Search resources by name..."
+          placeholder={t("resources.searchResourcesByName")}
           onSearch={setSearch}
           delay={300}
           className="flex-1 min-w-48"
@@ -761,9 +767,9 @@ export default function ResourcesPage() {
       ) : resources.length === 0 ? (
         <EmptyState
           icon={<FlaskConical size={28} />}
-          title="No resources yet"
+          title={t("resources.noResourcesYet")}
           description={canManage ? "Add fertilizers and pesticides to track stock." : "Ask an Admin or Manager to add resources."}
-          action={canManage ? <button onClick={() => setCreateOpen(true)} className="btn btn-primary"><Plus size={15} /> Add Resource</button> : undefined}
+          action={canManage ? <button onClick={() => setCreateOpen(true)} className="btn btn-primary"><Plus size={15} /> {t("resources.addResource")}</button> : undefined}
         />
       ) : (
       <div className="card overflow-hidden">
@@ -772,22 +778,22 @@ export default function ResourcesPage() {
             <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
               {bulkSelectMode && (
                 <th scope="col" className="px-5 py-3.5">
-                  <input type="checkbox" aria-label="Select all resources on this page"
+                  <input type="checkbox" aria-label={t("resources.selectAllResourcesOnThis")}
                     checked={selectedResources.size === paginatedData.items.length && paginatedData.items.length > 0}
                     onChange={toggleSelectAll}
                     className="rounded border-gray-300 text-green-600 focus:ring-green-500" />
                 </th>
               )}
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Type</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Stock</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Status</th>
-              <th scope="col" className="px-5 py-3.5"><span className="sr-only">Actions</span></th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.type")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("resources.stock")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</th>
+              <th scope="col" className="px-5 py-3.5"><span className="sr-only">{t("common.actions")}</span></th>
             </tr>
           </thead>
           <tbody>
             {paginatedData.items.length === 0 && (
-              <tr><td colSpan={bulkSelectMode ? 6 : 5} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No resources match your filters</td></tr>
+              <tr><td colSpan={bulkSelectMode ? 6 : 5} className="text-center py-10" style={{ color: "var(--text-muted)" }}>{t("resources.noResourcesMatchYourFilters")}</td></tr>
             )}
             {paginatedData.items.map((r) => {
               const optimistic = optimisticUpdates.get(r._id);
@@ -846,20 +852,20 @@ export default function ResourcesPage() {
                             }
                           }}
                           className="btn btn-secondary text-xs py-1 px-2"
-                          title="Create Purchase Order"
+                          title={t("resources.createPurchaseOrder")}
                         >
                           <ShoppingCart size={12} aria-hidden="true" />
-                          Reorder
+                          {t("resources.reorder")}
                         </button>
                       )}
                       <button
                         onClick={() => setAdjustTarget(r)}
                         className="btn btn-secondary text-xs py-1 px-2.5"
-                        title="Adjust stock"
+                        title={t("resources.adjustStock")}
                         aria-label={`Adjust stock for ${r.name}`}
                       >
                         <SlidersHorizontal size={13} aria-hidden="true" />
-                        Adjust
+                        {t("resources.adjust")}
                       </button>
                       {canManage && <button onClick={() => setEditTarget(r)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-all" aria-label={`Edit ${r.name}`}><Pencil size={15} aria-hidden="true" /></button>}
                       {canManage && <button onClick={() => setDeleteTarget(r)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${r.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
@@ -947,13 +953,13 @@ export default function ResourcesPage() {
         }}
       />
 
-      <Modal open={posOpen} onClose={() => setPosOpen(false)} title="Purchase Orders">
+      <Modal open={posOpen} onClose={() => setPosOpen(false)} title={t("resources.purchaseOrders")}>
         {currentOrgId && (
           <PurchaseOrdersModal organizationId={currentOrgId} resources={resources} canManage={canManage} onClose={() => setPosOpen(false)} />
         )}
       </Modal>
 
-      <Modal open={suppliersOpen} onClose={() => setSuppliersOpen(false)} title="Suppliers">
+      <Modal open={suppliersOpen} onClose={() => setSuppliersOpen(false)} title={t("resources.suppliers")}>
         {currentOrgId && (
           <SuppliersModal organizationId={currentOrgId} canManage={canManage} onClose={() => setSuppliersOpen(false)} />
         )}
@@ -963,7 +969,7 @@ export default function ResourcesPage() {
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
-        title="Delete Resource"
+        title={t("resources.deleteResource")}
         message={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}
       />
 

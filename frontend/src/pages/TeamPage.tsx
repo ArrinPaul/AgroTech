@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { Users, UserPlus, Shield, Building2, SlidersHorizontal, Trash2, Bell, Key, Webhook, Lock } from "lucide-react";
@@ -24,6 +25,7 @@ const ROLE_HELP: Record<Role, string> = {
 };
 
 export default function TeamPage() {
+  const { t } = useTranslation();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const { warehouses } = useData();
   const { isAdmin, canManage, role: myRole } = usePermissions();
@@ -142,7 +144,7 @@ export default function TeamPage() {
   async function handleRoleChange(userId: Id<"users">, role: Role) {
     try {
       await updateRole({ userId, role });
-      addToast("Role updated", "success");
+      addToast(t("team.roleUpdated"), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     }
@@ -152,7 +154,7 @@ export default function TeamPage() {
     if (!removeTarget) return;
     try {
       await removeUser({ userId: removeTarget._id });
-      addToast("Member removed", "success");
+      addToast(t("team.memberRemoved"), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     }
@@ -181,7 +183,7 @@ export default function TeamPage() {
         capacityWarningPct: Number(warnPct),
         capacityCriticalPct: Number(critPct),
       });
-      addToast("Capacity alert thresholds updated", "success");
+      addToast(t("team.capacityAlertThresholdsUpdated"), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     } finally {
@@ -206,7 +208,7 @@ export default function TeamPage() {
           },
         },
       });
-      addToast("Custom terminology saved", "success");
+      addToast(t("team.customTerminologySaved"), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     } finally {
@@ -231,7 +233,7 @@ export default function TeamPage() {
       setCfCategory("");
       setCfOptions("");
       setCfRequired(false);
-      addToast("Custom field created", "success");
+      addToast(t("customFieldsPage.customFieldCreated"), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     } finally {
@@ -242,7 +244,7 @@ export default function TeamPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Team"
+        title={t("nav.team")}
         description={`Members of ${selectedOrganization?.name ?? "your organization"} — your role: ${myRole ?? "…"}`}
       />
 
@@ -251,7 +253,7 @@ export default function TeamPage() {
           <div className="flex items-center gap-2">
             <Building2 size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Industry Profile
+              {t("team.industryProfile")}
             </h2>
           </div>
           <span className="text-xs text-[var(--text-muted)]">
@@ -269,7 +271,7 @@ export default function TeamPage() {
           </div>
           {isAdmin && (
             <select
-              aria-label="Industry profile"
+              aria-label={t("team.industryProfile2")}
               className="input w-full sm:w-64"
               disabled={savingIndustry}
               value={selectedOrganization?.industry ?? "AGRICULTURE"}
@@ -286,7 +288,7 @@ export default function TeamPage() {
         {isAdmin && (
           <form onSubmit={handleSaveThresholds} className="px-5 py-3.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3 bg-[var(--surface-subtle)]">
             <div className="text-xs">
-              <p className="font-medium text-[var(--text-primary)]">Capacity Alert Thresholds</p>
+              <p className="font-medium text-[var(--text-primary)]">{t("team.capacityAlertThresholds")}</p>
               <p className="text-[var(--text-muted)]">Trigger warning and critical alerts per facility utilization %</p>
             </div>
             <div className="flex items-center gap-2">
@@ -314,7 +316,7 @@ export default function TeamPage() {
             setSavingRegional(true);
             try {
               await updateOrganization({ id: currentOrgId, locale, currency, timezone, valuationMethod });
-              addToast("Regional & valuation settings saved", "success");
+              addToast(t("team.regionalValuationSettingsSaved"), "success");
             } catch (err) {
               addToast(getFriendlyErrorMessage(err), "error");
             } finally {
@@ -325,24 +327,24 @@ export default function TeamPage() {
         >
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Language, Currency & Timezone
+              {t("team.languageCurrencyTimezone")}
             </h2>
             <Button type="submit" variant="secondary" disabled={savingRegional}>
               {savingRegional ? "Saving…" : "Save Regional"}
             </Button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <select value={locale} onChange={(e) => setLocale(e.target.value)} className="input text-xs" aria-label="Organization language">
+            <select value={locale} onChange={(e) => setLocale(e.target.value)} className="input text-xs" aria-label={t("team.organizationLanguage")}>
               <option value="en">English (en)</option>
               <option value="hi">हिन्दी (hi)</option>
             </select>
-            <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="input text-xs" aria-label="Organization currency">
+            <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="input text-xs" aria-label={t("team.organizationCurrency")}>
               <option value="USD">USD ($)</option>
               <option value="INR">INR (₹)</option>
               <option value="EUR">EUR (€)</option>
               <option value="GBP">GBP (£)</option>
             </select>
-            <select value={timezone} onChange={(e) => setTimezone(e.target.value)} className="input text-xs" aria-label="Organization timezone">
+            <select value={timezone} onChange={(e) => setTimezone(e.target.value)} className="input text-xs" aria-label={t("team.organizationTimezone")}>
               <option value="UTC">UTC</option>
               <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
               <option value="America/New_York">America/New_York (EST)</option>
@@ -352,7 +354,7 @@ export default function TeamPage() {
               value={valuationMethod}
               onChange={(e) => setValuationMethod(e.target.value as "FIFO" | "FEFO" | "WEIGHTED_AVG")}
               className="input text-xs"
-              aria-label="Inventory valuation method"
+              aria-label={t("team.inventoryValuationMethod")}
             >
               <option value="FIFO">Valuation: FIFO</option>
               <option value="FEFO">Valuation: FEFO</option>
@@ -366,17 +368,17 @@ export default function TeamPage() {
         <form onSubmit={handleSaveTerms} className="card p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Custom Terminology Overrides
+              {t("team.customTerminologyOverrides")}
             </h2>
             <Button type="submit" variant="secondary" disabled={savingTerms}>
               {savingTerms ? "Saving…" : "Save Terms"}
             </Button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <input type="text" value={termItem} onChange={(e) => setTermItem(e.target.value)} placeholder="Item singular (e.g. Lot)" className="input text-xs" aria-label="Custom item singular term" />
-            <input type="text" value={termItems} onChange={(e) => setTermItems(e.target.value)} placeholder="Items plural (e.g. Lots)" className="input text-xs" aria-label="Custom items plural term" />
-            <input type="text" value={termResource} onChange={(e) => setTermResource(e.target.value)} placeholder="Supply singular" className="input text-xs" aria-label="Custom resource singular term" />
-            <input type="text" value={termWarehouse} onChange={(e) => setTermWarehouse(e.target.value)} placeholder="Facility singular" className="input text-xs" aria-label="Custom warehouse singular term" />
+            <input type="text" value={termItem} onChange={(e) => setTermItem(e.target.value)} placeholder={t("team.itemSingularEGLot")} className="input text-xs" aria-label={t("team.customItemSingularTerm")} />
+            <input type="text" value={termItems} onChange={(e) => setTermItems(e.target.value)} placeholder={t("team.itemsPluralEGLots")} className="input text-xs" aria-label={t("team.customItemsPluralTerm")} />
+            <input type="text" value={termResource} onChange={(e) => setTermResource(e.target.value)} placeholder={t("team.supplySingular")} className="input text-xs" aria-label={t("team.customResourceSingularTerm")} />
+            <input type="text" value={termWarehouse} onChange={(e) => setTermWarehouse(e.target.value)} placeholder={t("team.facilitySingular")} className="input text-xs" aria-label={t("team.customWarehouseSingularTerm")} />
           </div>
         </form>
       )}
@@ -386,7 +388,7 @@ export default function TeamPage() {
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Item Categories
+              {t("team.itemCategories")}
             </h2>
           </div>
           <span className="text-xs text-[var(--text-muted)]">{categories?.length ?? 0} categories</span>
@@ -405,7 +407,7 @@ export default function TeamPage() {
                 });
                 setCatName("");
                 setCatParentId("");
-                addToast("Category created", "success");
+                addToast(t("team.categoryCreated"), "success");
               } catch (err) {
                 addToast(getFriendlyErrorMessage(err), "error");
               } finally {
@@ -414,12 +416,12 @@ export default function TeamPage() {
             }}
             className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2.5"
           >
-            <input type="text" required value={catName} onChange={(e) => setCatName(e.target.value)} placeholder="Category name (e.g. Electronics)" className="input text-xs w-48" aria-label="Category name" />
-            <select value={catParentId} onChange={(e) => setCatParentId(e.target.value)} className="input text-xs w-44" aria-label="Parent category">
-              <option value="">Top-level category</option>
+            <input type="text" required value={catName} onChange={(e) => setCatName(e.target.value)} placeholder={t("team.categoryNameEGElectronics")} className="input text-xs w-48" aria-label={t("team.categoryName")} />
+            <select value={catParentId} onChange={(e) => setCatParentId(e.target.value)} className="input text-xs w-44" aria-label={t("team.parentCategory")}>
+              <option value="">{t("team.topLevelCategory")}</option>
               {(categories ?? []).map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
             </select>
-            <Button type="submit" variant="secondary" loading={creatingCat}>Add Category</Button>
+            <Button type="submit" variant="secondary" loading={creatingCat}>{t("team.addCategory")}</Button>
           </form>
         )}
         {categories && categories.length > 0 && (
@@ -435,10 +437,10 @@ export default function TeamPage() {
                   {isAdmin && (
                     <button
                       type="button"
-                      onClick={() => deleteCategory({ id: c._id }).then(() => addToast("Category removed", "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
+                      onClick={() => deleteCategory({ id: c._id }).then(() => addToast(t("team.categoryRemoved"), "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
                       className="text-rose-600 hover:underline flex items-center gap-1"
                     >
-                      <Trash2 size={12} /> Remove
+                      <Trash2 size={12} /> {t("warehouses.remove")}
                     </button>
                   )}
                 </div>
@@ -453,7 +455,7 @@ export default function TeamPage() {
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Units of Measure
+              {t("team.unitsOfMeasure")}
             </h2>
           </div>
           <span className="text-xs text-[var(--text-muted)]">{units?.length ?? 0} units</span>
@@ -465,7 +467,7 @@ export default function TeamPage() {
               if (!currentOrgId || !unitName.trim() || !unitSymbol.trim() || !unitBaseSymbol.trim()) return;
               const factor = Number(unitFactor);
               if (!Number.isFinite(factor) || factor <= 0) {
-                addToast("Conversion factor must be greater than 0", "error");
+                addToast(t("team.conversionFactorMustBeGreater"), "error");
                 return;
               }
               setCreatingUnit(true);
@@ -481,7 +483,7 @@ export default function TeamPage() {
                 setUnitSymbol("");
                 setUnitBaseSymbol("");
                 setUnitFactor("1");
-                addToast("Unit created", "success");
+                addToast(t("team.unitCreated"), "success");
               } catch (err) {
                 addToast(getFriendlyErrorMessage(err), "error");
               } finally {
@@ -490,11 +492,11 @@ export default function TeamPage() {
             }}
             className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2.5"
           >
-            <input type="text" required value={unitName} onChange={(e) => setUnitName(e.target.value)} placeholder="Name (e.g. Tonne)" className="input text-xs w-36" aria-label="Unit name" />
-            <input type="text" required value={unitSymbol} onChange={(e) => setUnitSymbol(e.target.value)} placeholder="Symbol (e.g. t)" className="input text-xs w-28" aria-label="Unit symbol" />
-            <input type="text" required value={unitBaseSymbol} onChange={(e) => setUnitBaseSymbol(e.target.value)} placeholder="Base symbol (e.g. kg)" className="input text-xs w-32" aria-label="Base unit symbol" />
-            <input type="number" step="any" min="0.0001" required value={unitFactor} onChange={(e) => setUnitFactor(e.target.value)} placeholder="Factor (e.g. 1000)" className="input text-xs w-28" aria-label="Conversion factor" />
-            <Button type="submit" variant="secondary" loading={creatingUnit}>Add Unit</Button>
+            <input type="text" required value={unitName} onChange={(e) => setUnitName(e.target.value)} placeholder={t("team.nameEGTonne")} className="input text-xs w-36" aria-label={t("team.unitName")} />
+            <input type="text" required value={unitSymbol} onChange={(e) => setUnitSymbol(e.target.value)} placeholder={t("team.symbolEGT")} className="input text-xs w-28" aria-label={t("team.unitSymbol")} />
+            <input type="text" required value={unitBaseSymbol} onChange={(e) => setUnitBaseSymbol(e.target.value)} placeholder={t("team.baseSymbolEGKg")} className="input text-xs w-32" aria-label={t("team.baseUnitSymbol")} />
+            <input type="number" step="any" min="0.0001" required value={unitFactor} onChange={(e) => setUnitFactor(e.target.value)} placeholder={t("team.factorEG1000")} className="input text-xs w-28" aria-label={t("team.conversionFactor")} />
+            <Button type="submit" variant="secondary" loading={creatingUnit}>{t("team.addUnit")}</Button>
           </form>
         )}
         {units && units.length > 0 && (
@@ -508,10 +510,10 @@ export default function TeamPage() {
                 {isAdmin && (
                   <button
                     type="button"
-                    onClick={() => deleteUnit({ id: u._id }).then(() => addToast("Unit removed", "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
+                    onClick={() => deleteUnit({ id: u._id }).then(() => addToast(t("team.unitRemoved"), "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
                     className="text-rose-600 hover:underline flex items-center gap-1"
                   >
-                    <Trash2 size={12} /> Remove
+                    <Trash2 size={12} /> {t("warehouses.remove")}
                   </button>
                 )}
               </div>
@@ -525,7 +527,7 @@ export default function TeamPage() {
           <div className="flex items-center gap-2">
             <Bell size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Alert Rules
+              {t("team.alertRules")}
             </h2>
           </div>
           <span className="text-xs text-[var(--text-muted)]">
@@ -592,7 +594,7 @@ export default function TeamPage() {
                         if (!currentOrgId) return;
                         const val = Number(thresholdStr);
                         if (!Number.isFinite(val) || val <= 0) {
-                          addToast("Threshold must be greater than 0", "error");
+                          addToast(t("team.thresholdMustBeGreaterThan"), "error");
                           return;
                         }
                         setSavingRule(def.type);
@@ -611,7 +613,7 @@ export default function TeamPage() {
                         }
                       }}
                     >
-                      Save
+                      {t("common.save")}
                     </Button>
                   )}
                 </div>
@@ -629,7 +631,7 @@ export default function TeamPage() {
               <div className="flex items-center gap-2">
                 <Key size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  API Keys
+                  {t("team.apiKeys")}
                 </h2>
               </div>
               <span className="text-xs text-[var(--text-muted)]">{apiKeys?.length ?? 0} keys</span>
@@ -648,7 +650,7 @@ export default function TeamPage() {
                   });
                   setRevealedKey(res.rawKey);
                   setKeyName("");
-                  addToast("API key created", "success");
+                  addToast(t("team.apiKeyCreated"), "success");
                 } catch (err) {
                   addToast(getFriendlyErrorMessage(err), "error");
                 } finally {
@@ -657,16 +659,16 @@ export default function TeamPage() {
               }}
               className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2"
             >
-              <input type="text" required value={keyName} onChange={(e) => setKeyName(e.target.value)} placeholder="Key name (e.g. ERP Sync)" className="input text-xs flex-1 min-w-[140px]" aria-label="API key name" />
-              <input type="text" value={keyScopes} onChange={(e) => setKeyScopes(e.target.value)} placeholder="Scopes (comma-separated)" className="input text-xs flex-1 min-w-[160px]" aria-label="API key scopes" />
-              <Button type="submit" variant="secondary" loading={creatingKey}>Create Key</Button>
+              <input type="text" required value={keyName} onChange={(e) => setKeyName(e.target.value)} placeholder={t("team.keyNameEGErp")} className="input text-xs flex-1 min-w-[140px]" aria-label={t("team.apiKeyName")} />
+              <input type="text" value={keyScopes} onChange={(e) => setKeyScopes(e.target.value)} placeholder={t("team.scopesCommaSeparated")} className="input text-xs flex-1 min-w-[160px]" aria-label={t("team.apiKeyScopes")} />
+              <Button type="submit" variant="secondary" loading={creatingKey}>{t("team.createKey")}</Button>
             </form>
             {revealedKey && (
               <div className="px-4 py-2.5 bg-emerald-500/10 border-b border-[var(--border)] text-xs space-y-1">
-                <p className="font-medium text-emerald-700 dark:text-emerald-300">Copy your new API key now (shown once):</p>
+                <p className="font-medium text-emerald-700 dark:text-emerald-300">{t("team.copyYourNewApiKey")}</p>
                 <div className="flex items-center justify-between gap-2">
                   <code className="font-mono text-[11px] break-all text-[var(--text-primary)]">{revealedKey}</code>
-                  <button type="button" onClick={() => setRevealedKey(null)} className="text-[11px] underline text-[var(--text-muted)]">Dismiss</button>
+                  <button type="button" onClick={() => setRevealedKey(null)} className="text-[11px] underline text-[var(--text-muted)]">{t("notifications.dismiss")}</button>
                 </div>
               </div>
             )}
@@ -681,14 +683,14 @@ export default function TeamPage() {
                       <p className="text-[11px] text-[var(--text-muted)]">{k.scopes.join(", ")}</p>
                     </div>
                     {k.revokedAt ? (
-                      <span className="text-[11px] text-rose-600 font-medium">Revoked</span>
+                      <span className="text-[11px] text-rose-600 font-medium">{t("team.revoked")}</span>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => revokeApiKey({ id: k._id }).then(() => addToast("API key revoked", "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
+                        onClick={() => revokeApiKey({ id: k._id }).then(() => addToast(t("team.apiKeyRevoked"), "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
                         className="text-rose-600 hover:underline"
                       >
-                        Revoke
+                        {t("team.revoke")}
                       </button>
                     )}
                   </div>
@@ -703,7 +705,7 @@ export default function TeamPage() {
               <div className="flex items-center gap-2">
                 <Webhook size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  Outgoing Webhooks
+                  {t("team.outgoingWebhooks")}
                 </h2>
               </div>
               <span className="text-xs text-[var(--text-muted)]">{webhooks?.length ?? 0} endpoints</span>
@@ -722,7 +724,7 @@ export default function TeamPage() {
                   });
                   setRevealedSecret(res.secret);
                   setWhUrl("");
-                  addToast("Webhook created", "success");
+                  addToast(t("team.webhookCreated"), "success");
                 } catch (err) {
                   addToast(getFriendlyErrorMessage(err), "error");
                 } finally {
@@ -731,16 +733,16 @@ export default function TeamPage() {
               }}
               className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2"
             >
-              <input type="url" required value={whUrl} onChange={(e) => setWhUrl(e.target.value)} placeholder="https://example.com/webhook" className="input text-xs flex-1 min-w-[180px]" aria-label="Webhook URL" />
-              <input type="text" required value={whEvents} onChange={(e) => setWhEvents(e.target.value)} placeholder="Events (comma-separated)" className="input text-xs flex-1 min-w-[160px]" aria-label="Webhook events" />
-              <Button type="submit" variant="secondary" loading={creatingWh}>Add Webhook</Button>
+              <input type="url" required value={whUrl} onChange={(e) => setWhUrl(e.target.value)} placeholder="https://example.com/webhook" className="input text-xs flex-1 min-w-[180px]" aria-label={t("team.webhookUrl")} />
+              <input type="text" required value={whEvents} onChange={(e) => setWhEvents(e.target.value)} placeholder={t("team.eventsCommaSeparated")} className="input text-xs flex-1 min-w-[160px]" aria-label={t("team.webhookEvents")} />
+              <Button type="submit" variant="secondary" loading={creatingWh}>{t("team.addWebhook")}</Button>
             </form>
             {revealedSecret && (
               <div className="px-4 py-2.5 bg-emerald-500/10 border-b border-[var(--border)] text-xs space-y-1">
-                <p className="font-medium text-emerald-700 dark:text-emerald-300">Signing secret (shown once):</p>
+                <p className="font-medium text-emerald-700 dark:text-emerald-300">{t("team.signingSecretShownOnce")}</p>
                 <div className="flex items-center justify-between gap-2">
                   <code className="font-mono text-[11px] break-all text-[var(--text-primary)]">{revealedSecret}</code>
-                  <button type="button" onClick={() => setRevealedSecret(null)} className="text-[11px] underline text-[var(--text-muted)]">Dismiss</button>
+                  <button type="button" onClick={() => setRevealedSecret(null)} className="text-[11px] underline text-[var(--text-muted)]">{t("notifications.dismiss")}</button>
                 </div>
               </div>
             )}
@@ -762,10 +764,10 @@ export default function TeamPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => deleteWebhook({ id: w._id }).then(() => addToast("Webhook deleted", "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
+                        onClick={() => deleteWebhook({ id: w._id }).then(() => addToast(t("team.webhookDeleted"), "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
                         className="text-rose-600 hover:underline flex items-center gap-1"
                       >
-                        <Trash2 size={12} /> Remove
+                        <Trash2 size={12} /> {t("warehouses.remove")}
                       </button>
                     </div>
                   </div>
@@ -781,7 +783,7 @@ export default function TeamPage() {
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Custom Item Fields
+              {t("team.customItemFields")}
             </h2>
           </div>
           <div className="flex items-center gap-3">
@@ -795,23 +797,23 @@ export default function TeamPage() {
         </div>
         {isAdmin && (
           <form onSubmit={handleCreateCustomField} className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2.5">
-            <input type="text" required value={cfName} onChange={(e) => setCfName(e.target.value)} placeholder="Field name (e.g. Lot Grade)" className="input text-xs w-44" aria-label="Custom field name" />
-            <select value={cfType} onChange={(e) => setCfType(e.target.value as typeof cfType)} className="input text-xs w-28" aria-label="Custom field type">
-              <option value="text">Text</option>
-              <option value="number">Number</option>
-              <option value="boolean">Yes/No</option>
-              <option value="select">Select</option>
-              <option value="date">Date</option>
+            <input type="text" required value={cfName} onChange={(e) => setCfName(e.target.value)} placeholder={t("team.fieldNameEGLot")} className="input text-xs w-44" aria-label={t("team.customFieldName")} />
+            <select value={cfType} onChange={(e) => setCfType(e.target.value as typeof cfType)} className="input text-xs w-28" aria-label={t("team.customFieldType")}>
+              <option value="text">{t("team.text")}</option>
+              <option value="number">{t("team.number")}</option>
+              <option value="boolean">{t("team.yesNo")}</option>
+              <option value="select">{t("team.select")}</option>
+              <option value="date">{t("itemDetail.date")}</option>
             </select>
-            <input type="text" value={cfCategory} onChange={(e) => setCfCategory(e.target.value)} placeholder="Category (optional)" className="input text-xs w-36" aria-label="Custom field category" />
+            <input type="text" value={cfCategory} onChange={(e) => setCfCategory(e.target.value)} placeholder={t("team.categoryOptional")} className="input text-xs w-36" aria-label={t("team.customFieldCategory")} />
             {cfType === "select" && (
-              <input type="text" value={cfOptions} onChange={(e) => setCfOptions(e.target.value)} placeholder="Options (comma-separated)" className="input text-xs w-44" aria-label="Custom field options" />
+              <input type="text" value={cfOptions} onChange={(e) => setCfOptions(e.target.value)} placeholder={t("team.optionsCommaSeparated")} className="input text-xs w-44" aria-label={t("team.customFieldOptions")} />
             )}
             <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] px-1">
               <input type="checkbox" checked={cfRequired} onChange={(e) => setCfRequired(e.target.checked)} />
-              Required
+              {t("customFieldsPage.required")}
             </label>
-            <Button type="submit" variant="secondary" loading={creatingCf}>Add Field</Button>
+            <Button type="submit" variant="secondary" loading={creatingCf}>{t("team.addField")}</Button>
           </form>
         )}
         {customFields && customFields.length > 0 && (
@@ -823,11 +825,11 @@ export default function TeamPage() {
                   <span className="font-mono text-[var(--text-muted)]">{f.key}</span>
                   <span className="px-1.5 py-0.5 rounded bg-[var(--surface-hover)] text-[var(--text-secondary)]">{f.fieldType}</span>
                   {f.category && <span className="text-[var(--text-muted)]">Category: {f.category}</span>}
-                  {f.required && <span className="text-rose-600 font-medium">Required</span>}
+                  {f.required && <span className="text-rose-600 font-medium">{t("customFieldsPage.required")}</span>}
                 </div>
                 {isAdmin && (
                   <button type="button" onClick={() => deleteCustomField({ id: f._id })} className="text-rose-600 hover:underline flex items-center gap-1" aria-label={`Delete custom field ${f.name}`}>
-                    <Trash2 size={12} /> Remove
+                    <Trash2 size={12} /> {t("warehouses.remove")}
                   </button>
                 )}
               </div>
@@ -844,7 +846,7 @@ export default function TeamPage() {
               <div className="flex items-center gap-2">
                 <Shield size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  Custom Roles
+                  {t("team.customRoles")}
                 </h2>
               </div>
               <span className="text-xs text-[var(--text-muted)]">{customRoles?.length ?? 0} roles</span>
@@ -862,7 +864,7 @@ export default function TeamPage() {
                     permissions: perms,
                   });
                   setCrName("");
-                  addToast("Custom role created", "success");
+                  addToast(t("team.customRoleCreated"), "success");
                 } catch (err) {
                   addToast(getFriendlyErrorMessage(err), "error");
                 } finally {
@@ -871,9 +873,9 @@ export default function TeamPage() {
               }}
               className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2"
             >
-              <input type="text" required value={crName} onChange={(e) => setCrName(e.target.value)} placeholder="Role name (e.g. Floor Lead)" className="input text-xs flex-1 min-w-[130px]" aria-label="Custom role name" />
-              <input type="text" value={crPerms} onChange={(e) => setCrPerms(e.target.value)} placeholder="Permissions (comma-separated)" className="input text-xs flex-1 min-w-[160px]" aria-label="Custom role permissions" />
-              <Button type="submit" variant="secondary" loading={creatingCr}>Add Role</Button>
+              <input type="text" required value={crName} onChange={(e) => setCrName(e.target.value)} placeholder={t("team.roleNameEGFloor")} className="input text-xs flex-1 min-w-[130px]" aria-label={t("team.customRoleName")} />
+              <input type="text" value={crPerms} onChange={(e) => setCrPerms(e.target.value)} placeholder={t("team.permissionsCommaSeparated")} className="input text-xs flex-1 min-w-[160px]" aria-label={t("team.customRolePermissions")} />
+              <Button type="submit" variant="secondary" loading={creatingCr}>{t("team.addRole")}</Button>
             </form>
             {customRoles && customRoles.length > 0 && (
               <div className="divide-y divide-[var(--border)]">
@@ -885,10 +887,10 @@ export default function TeamPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => deleteCustomRole({ id: role._id }).then(() => addToast("Custom role deleted", "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
+                      onClick={() => deleteCustomRole({ id: role._id }).then(() => addToast(t("team.customRoleDeleted"), "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
                       className="text-rose-600 hover:underline flex items-center gap-1"
                     >
-                      <Trash2 size={12} /> Remove
+                      <Trash2 size={12} /> {t("warehouses.remove")}
                     </button>
                   </div>
                 ))}
@@ -902,7 +904,7 @@ export default function TeamPage() {
               <div className="flex items-center gap-2">
                 <Lock size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  Warehouse Permissions
+                  {t("team.warehousePermissions")}
                 </h2>
               </div>
               <span className="text-xs text-[var(--text-muted)]">{warehousePerms?.length ?? 0} overrides</span>
@@ -920,7 +922,7 @@ export default function TeamPage() {
                     canRead: wpCanRead,
                     canWrite: wpCanWrite,
                   });
-                  addToast("Warehouse permission saved", "success");
+                  addToast(t("team.warehousePermissionSaved"), "success");
                 } catch (err) {
                   addToast(getFriendlyErrorMessage(err), "error");
                 } finally {
@@ -929,21 +931,21 @@ export default function TeamPage() {
               }}
               className="p-4 border-b border-[var(--border)] flex flex-wrap items-center gap-2"
             >
-              <select required value={wpUserId} onChange={(e) => setWpUserId(e.target.value)} className="input text-xs flex-1 min-w-[130px]" aria-label="User for warehouse permission">
-                <option value="">Select teammate...</option>
+              <select required value={wpUserId} onChange={(e) => setWpUserId(e.target.value)} className="input text-xs flex-1 min-w-[130px]" aria-label={t("team.userForWarehousePermission")}>
+                <option value="">{t("team.selectTeammate")}</option>
                 {(members ?? []).map((m) => <option key={m._id} value={m._id}>{m.name || m.email}</option>)}
               </select>
-              <select required value={wpWarehouseId} onChange={(e) => setWpWarehouseId(e.target.value)} className="input text-xs flex-1 min-w-[130px]" aria-label="Warehouse for permission">
-                <option value="">Select warehouse...</option>
+              <select required value={wpWarehouseId} onChange={(e) => setWpWarehouseId(e.target.value)} className="input text-xs flex-1 min-w-[130px]" aria-label={t("team.warehouseForPermission")}>
+                <option value="">{t("team.selectWarehouse")}</option>
                 {warehouses.map((w) => <option key={w._id} value={w._id}>{w.name}</option>)}
               </select>
               <label className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
-                <input type="checkbox" checked={wpCanRead} onChange={(e) => setWpCanRead(e.target.checked)} /> Read
+                <input type="checkbox" checked={wpCanRead} onChange={(e) => setWpCanRead(e.target.checked)} /> {t("team.read")}
               </label>
               <label className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
-                <input type="checkbox" checked={wpCanWrite} onChange={(e) => setWpCanWrite(e.target.checked)} /> Write
+                <input type="checkbox" checked={wpCanWrite} onChange={(e) => setWpCanWrite(e.target.checked)} /> {t("team.write")}
               </label>
-              <Button type="submit" variant="secondary" loading={savingWp}>Save</Button>
+              <Button type="submit" variant="secondary" loading={savingWp}>{t("common.save")}</Button>
             </form>
             {warehousePerms && warehousePerms.length > 0 && (
               <div className="divide-y divide-[var(--border)]">
@@ -968,12 +970,12 @@ export default function TeamPage() {
                             userId: wp.userId,
                             warehouseId: wp.warehouseId,
                           })
-                            .then(() => addToast("Override removed", "info"))
+                            .then(() => addToast(t("team.overrideRemoved"), "info"))
                             .catch((err) => addToast(getFriendlyErrorMessage(err), "error"))
                         }
                         className="text-rose-600 hover:underline flex items-center gap-1"
                       >
-                        <Trash2 size={12} /> Remove
+                        <Trash2 size={12} /> {t("warehouses.remove")}
                       </button>
                     </div>
                   );
@@ -988,7 +990,7 @@ export default function TeamPage() {
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-2">
           <Shield size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
           <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Role Permissions
+            {t("team.rolePermissions")}
           </h2>
         </div>
         <div className="divide-y divide-[var(--border)]">
@@ -1020,14 +1022,14 @@ export default function TeamPage() {
             </div>
             <div>
               <label htmlFor="team-add-role" className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
-                Role
+                {t("team.role")}
               </label>
-              <select id="team-add-role" aria-label="Role for new teammate" value={newRole} onChange={(e) => setNewRole(e.target.value as Role)} className="input w-40">
+              <select id="team-add-role" aria-label={t("team.roleForNewTeammate")} value={newRole} onChange={(e) => setNewRole(e.target.value as Role)} className="input w-40">
                 {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             </div>
             <Button type="submit" variant="primary" loading={adding}>
-              <UserPlus size={15} aria-hidden="true" /> Add member
+              <UserPlus size={15} aria-hidden="true" /> {t("team.addMember")}
             </Button>
           </div>
           <p className="text-xs text-[var(--text-muted)]">
@@ -1039,18 +1041,18 @@ export default function TeamPage() {
       {members === undefined ? (
         <SkeletonTable rows={4} cols={3} />
       ) : members.length === 0 ? (
-        <EmptyState icon={<Users size={28} />} title="No team members yet" description="Members of this organization will appear here." />
+        <EmptyState icon={<Users size={28} />} title={t("team.noTeamMembersYet")} description="Members of this organization will appear here." />
       ) : (
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Email</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Role</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Custom Role</th>
-              <th scope="col" className="px-5 py-3.5"><span className="sr-only">Actions</span></th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("team.email")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("team.role")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("team.customRole")}</th>
+              <th scope="col" className="px-5 py-3.5"><span className="sr-only">{t("common.actions")}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -1086,13 +1088,13 @@ export default function TeamPage() {
                             userId: u._id,
                             customRoleId: val ? (val as Id<"customRoles">) : undefined,
                           })
-                            .then(() => addToast("Custom role updated", "success"))
+                            .then(() => addToast(t("team.customRoleUpdated"), "success"))
                             .catch((err) => addToast(getFriendlyErrorMessage(err), "error"));
                         }}
                         className="input py-1 w-40 text-xs"
                         aria-label={`Custom role for ${u.email}`}
                       >
-                        <option value="">None</option>
+                        <option value="">{t("lots.none")}</option>
                         {(customRoles ?? []).map((cr) => (
                           <option key={cr._id} value={cr._id}>{cr.name}</option>
                         ))}
@@ -1106,7 +1108,7 @@ export default function TeamPage() {
                   <td className="px-5 py-4 text-right">
                     {isAdmin && !isMe && (
                       <button onClick={() => setRemoveTarget(u)} aria-label={`Remove ${u.email}`} className="text-xs text-rose-600 hover:underline">
-                        Remove
+                        {t("warehouses.remove")}
                       </button>
                     )}
                   </td>
@@ -1123,7 +1125,7 @@ export default function TeamPage() {
         open={!!removeTarget}
         onClose={() => setRemoveTarget(null)}
         onConfirm={handleRemove}
-        title="Remove member"
+        title={t("team.removeMember")}
         confirmLabel="Remove"
         message={`Remove ${removeTarget?.email} from this organization? Their user record will be deleted; they can sign in again later to start a new organization.`}
       />

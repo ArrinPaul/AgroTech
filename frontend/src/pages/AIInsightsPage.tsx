@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BrainCircuit, AlertTriangle, Info, TrendingUp, Lightbulb, X, Warehouse, FlaskConical, Sprout, BarChart3, Calendar, ArrowRight } from "lucide-react";
@@ -74,6 +75,7 @@ function SuggestionCard({ s, onDismiss, onAction }: { s: Suggestion & { id: stri
 }
 
 export default function AIInsightsPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { suggestions, isLoading } = useData();
   const { selectedOrganization } = useOrganization();
@@ -122,7 +124,7 @@ export default function AIInsightsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="AI Insights & Forecasting"
+        title={t("aiInsights.aiInsightsForecasting")}
         description="Capacity balance, depletion timelines, and seasonal storage projections."
         actions={
           dismissed.size > 0 && activeTab === "insights" ? (
@@ -169,38 +171,38 @@ export default function AIInsightsPage() {
 
             <div className="flex items-center gap-2 flex-wrap">
               <select
-                aria-label="Filter by insight type"
+                aria-label={t("aiInsights.filterByInsightType")}
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
                 className="input w-44 text-xs"
               >
-                <option value="ALL">All Types</option>
-                <option value="OPTIMIZATION">Optimization</option>
-                <option value="DEPLETION_WARNING">Depletion Warning</option>
-                <option value="RECOMMENDATION">Recommendation</option>
-                <option value="FORECAST">Forecast</option>
+                <option value="ALL">{t("aiInsights.allTypes")}</option>
+                <option value="OPTIMIZATION">{t("aiInsights.optimization")}</option>
+                <option value="DEPLETION_WARNING">{t("aiInsights.depletionWarning")}</option>
+                <option value="RECOMMENDATION">{t("aiInsights.recommendation")}</option>
+                <option value="FORECAST">{t("aiInsights.forecast")}</option>
               </select>
               <select
-                aria-label="Filter by severity"
+                aria-label={t("aiInsights.filterBySeverity")}
                 value={sevFilter}
                 onChange={(e) => setSevFilter(e.target.value)}
                 className="input w-36 text-xs"
               >
-                <option value="ALL">All Severity</option>
-                <option value="critical">Critical</option>
-                <option value="warning">Warning</option>
-                <option value="info">Info</option>
+                <option value="ALL">{t("aiInsights.allSeverity")}</option>
+                <option value="critical">{t("heatmap.critical")}</option>
+                <option value="warning">{t("aiInsights.warning")}</option>
+                <option value="info">{t("aiInsights.info")}</option>
               </select>
             </div>
           </div>
 
           {isLoading && suggestions.length === 0 ? (
-            <LoadingSkeleton label="Loading insights..." />
+            <LoadingSkeleton label={t("aiInsights.loadingInsights")} />
           ) : filtered.length === 0 ? (
             <div role="status" className="card py-16 text-center">
               <BrainCircuit size={40} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
-              <p className="font-medium" style={{ color: "var(--text-muted)" }}>No insights to show</p>
-              <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>No active recommendations for these filters.</p>
+              <p className="font-medium" style={{ color: "var(--text-muted)" }}>{t("aiInsights.noInsightsToShow")}</p>
+              <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>{t("aiInsights.noActiveRecommendationsForThese")}</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -225,25 +227,25 @@ export default function AIInsightsPage() {
       {activeTab === "warehouse" && (
         <div className="space-y-4">
           {!warehouseOpt ? (
-            <LoadingSkeleton label="Analyzing warehouse data..." />
+            <LoadingSkeleton label={t("aiInsights.analyzingWarehouseData")} />
           ) : (
             <>
               {/* Summary cards */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <StatCard label="Avg Utilization" value={`${warehouseOpt.summary.avgUtilization}%`}
+                <StatCard label={t("heatmap.avgUtilization")} value={`${warehouseOpt.summary.avgUtilization}%`}
                   color={warehouseOpt.summary.avgUtilization > 80 ? "text-amber-600" : "text-green-600"} />
-                <StatCard label="Overloaded" value={warehouseOpt.summary.overloadedCount}
+                <StatCard label={t("aiInsights.overloaded")} value={warehouseOpt.summary.overloadedCount}
                   color={warehouseOpt.summary.overloadedCount > 0 ? "text-red-600" : "text-green-600"} />
-                <StatCard label="Underutilized" value={warehouseOpt.summary.underutilizedCount}
+                <StatCard label={t("aiInsights.underutilized")} value={warehouseOpt.summary.underutilizedCount}
                   color="text-blue-600" />
-                <StatCard label="Total Remaining" value={warehouseOpt.summary.totalRemainingCapacity.toLocaleString()}
+                <StatCard label={t("aiInsights.totalRemaining")} value={warehouseOpt.summary.totalRemainingCapacity.toLocaleString()}
                   color="text-[var(--text-secondary)]" />
               </div>
 
               {/* Utilization Chart */}
               <div className="card p-6">
                 <h3 className="font-display font-semibold text-[var(--text-primary)] mb-4 flex items-center gap-2">
-                  <BarChart3 size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> Warehouse Utilization
+                  <BarChart3 size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> {t("dashboard.warehouseUtilization")}
                 </h3>
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart data={warehouseOpt.warehouses}>
@@ -264,13 +266,13 @@ export default function AIInsightsPage() {
               {warehouseOpt.redistributionSuggestions.length > 0 && (
                 <div className="rounded-md border border-[var(--border)] bg-[var(--accent-subtle)] p-5">
                   <h3 className="font-semibold text-[var(--accent-text)] mb-3 flex items-center gap-2">
-                    <Lightbulb size={16} /> Redistribution Suggestions
+                    <Lightbulb size={16} /> {t("aiInsights.redistributionSuggestions")}
                   </h3>
                   <div className="space-y-2">
                     {warehouseOpt.redistributionSuggestions.map((s, i) => (
                       <div key={i} className="rounded-md p-3 border border-[var(--border)] flex items-center justify-between gap-3" style={{ background: "var(--surface)" }}>
                         <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-                          Move <strong>{s.suggestedMove.toLocaleString()}</strong> units from{" "}
+                          {t("aiInsights.move")} <strong>{s.suggestedMove.toLocaleString()}</strong> units from{" "}
                           <strong>{s.from}</strong> ({s.fromUtil}%) to <strong>{s.to}</strong> ({s.toUtil}%)
                         </p>
                         <Button
@@ -281,7 +283,7 @@ export default function AIInsightsPage() {
                             )
                           }
                         >
-                          Transfer <ArrowRight size={13} aria-hidden="true" />
+                          {t("aiInsights.transfer")} <ArrowRight size={13} aria-hidden="true" />
                         </Button>
                       </div>
                     ))}
@@ -293,7 +295,7 @@ export default function AIInsightsPage() {
               {warehouseOpt.capacityPlanning.length > 0 && (
                 <div className="bg-[var(--status-warning-bg)] rounded-md border border-[var(--status-warning-border)] p-5">
                   <h3 className="font-semibold text-amber-800 dark:text-amber-300 mb-3 flex items-center gap-2">
-                    <Calendar size={16} /> Capacity Planning Alerts
+                    <Calendar size={16} /> {t("aiInsights.capacityPlanningAlerts")}
                   </h3>
                   <div className="space-y-2">
                     {warehouseOpt.capacityPlanning.map((p, i) => (
@@ -319,21 +321,21 @@ export default function AIInsightsPage() {
       {activeTab === "resource" && (
         <div className="space-y-4">
           {!resourceForecast ? (
-            <LoadingSkeleton label="Forecasting resource usage..." />
+            <LoadingSkeleton label={t("aiInsights.forecastingResourceUsage")} />
           ) : (
             <>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                <StatCard label="Total Resources" value={resourceForecast.resources.length} color="text-blue-600" />
-                <StatCard label="At Risk" value={resourceForecast.resources.filter((r) => r.daysUntilDepletion !== null && r.daysUntilDepletion < 30).length}
+                <StatCard label={t("aiInsights.totalResources")} value={resourceForecast.resources.length} color="text-blue-600" />
+                <StatCard label={t("aiInsights.atRisk")} value={resourceForecast.resources.filter((r) => r.daysUntilDepletion !== null && r.daysUntilDepletion < 30).length}
                   color="text-red-600" />
-                <StatCard label="Stable" value={resourceForecast.resources.filter((r) => r.daysUntilDepletion === null || r.daysUntilDepletion >= 30).length}
+                <StatCard label={t("aiInsights.stable")} value={resourceForecast.resources.filter((r) => r.daysUntilDepletion === null || r.daysUntilDepletion >= 30).length}
                   color="text-green-600" />
               </div>
 
               {/* Resource forecast chart */}
               <div className="card p-6">
                 <h3 className="font-display font-semibold text-[var(--text-primary)] mb-4 flex items-center gap-2">
-                  <TrendingUp size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> Resource Depletion Timeline
+                  <TrendingUp size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> {t("aiInsights.resourceDepletionTimeline")}
                 </h3>
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart data={resourceForecast.resources.filter((r) => r.daysUntilDepletion !== null).slice(0, 10)}>
@@ -363,7 +365,7 @@ export default function AIInsightsPage() {
                       <div className="flex items-center gap-1.5">
                         {detail?.recommendedOrderNow && (
                           <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
-                            Reorder Now
+                            {t("aiInsights.reorderNow")}
                           </span>
                         )}
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
@@ -376,22 +378,22 @@ export default function AIInsightsPage() {
                       </div>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-xs">
-                      <div><span className="text-[var(--text-muted)]">Stock:</span> <span className="font-medium text-[var(--text-primary)]">{r.currentStock.toLocaleString()}</span></div>
-                      <div><span className="text-[var(--text-muted)]">Avg/Day:</span> <span className="font-medium text-[var(--text-primary)]">{r.avgDailyUsage.toFixed(1)}</span></div>
+                      <div><span className="text-[var(--text-muted)]">{t("aiInsights.stock")}</span> <span className="font-medium text-[var(--text-primary)]">{r.currentStock.toLocaleString()}</span></div>
+                      <div><span className="text-[var(--text-muted)]">{t("aiInsights.avgDay")}</span> <span className="font-medium text-[var(--text-primary)]">{r.avgDailyUsage.toFixed(1)}</span></div>
                       <div>
-                        <span className="text-[var(--text-muted)]">Depletion:</span>{" "}
+                        <span className="text-[var(--text-muted)]">{t("aiInsights.depletion")}</span>{" "}
                         <span className={`font-medium ${r.daysUntilDepletion !== null && r.daysUntilDepletion < 30 ? "text-red-600" : "text-green-600"}`}>
                           {r.daysUntilDepletion !== null ? `${r.daysUntilDepletion}d` : "Safe"}
                         </span>
                       </div>
                       {detail?.safetyStock !== undefined && (
-                        <div><span className="text-[var(--text-muted)]">Safety:</span> <span className="font-medium text-[var(--text-primary)]">{detail.safetyStock.toLocaleString()}</span></div>
+                        <div><span className="text-[var(--text-muted)]">{t("aiInsights.safety")}</span> <span className="font-medium text-[var(--text-primary)]">{detail.safetyStock.toLocaleString()}</span></div>
                       )}
                       {detail?.reorderPoint !== undefined && (
-                        <div><span className="text-[var(--text-muted)]">Reorder Pt:</span> <span className="font-medium text-[var(--text-primary)]">{detail.reorderPoint.toLocaleString()}</span></div>
+                        <div><span className="text-[var(--text-muted)]">{t("aiInsights.reorderPt")}</span> <span className="font-medium text-[var(--text-primary)]">{detail.reorderPoint.toLocaleString()}</span></div>
                       )}
                       {detail?.leadTimeDays !== undefined && (
-                        <div><span className="text-[var(--text-muted)]">Lead Time:</span> <span className="font-medium text-[var(--text-primary)]">{detail.leadTimeDays}d</span></div>
+                        <div><span className="text-[var(--text-muted)]">{t("aiInsights.leadTime")}</span> <span className="font-medium text-[var(--text-primary)]">{detail.leadTimeDays}d</span></div>
                       )}
                     </div>
                   </div>
@@ -407,15 +409,15 @@ export default function AIInsightsPage() {
       {activeTab === "demand" && (
         <div className="space-y-4">
           {!demandForecast ? (
-            <LoadingSkeleton label="Calculating demand projections..." />
+            <LoadingSkeleton label={t("aiInsights.calculatingDemandProjections")} />
           ) : (
             <>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <StatCard label="Items Tracked" value={demandForecast.items.length} color="text-green-600" />
-                <StatCard label="Total Current Qty" value={demandForecast.summary.totalCurrentQuantity.toLocaleString()} color="text-blue-600" />
-                <StatCard label="Avg Growth Rate" value={`${demandForecast.summary.avgGrowthRate.toFixed(1)}%`}
+                <StatCard label={t("aiInsights.itemsTracked")} value={demandForecast.items.length} color="text-green-600" />
+                <StatCard label={t("aiInsights.totalCurrentQty")} value={demandForecast.summary.totalCurrentQuantity.toLocaleString()} color="text-blue-600" />
+                <StatCard label={t("aiInsights.avgGrowthRate")} value={`${demandForecast.summary.avgGrowthRate.toFixed(1)}%`}
                   color={demandForecast.summary.avgGrowthRate > 0 ? "text-green-600" : "text-red-600"} />
-                <StatCard label="High Demand" value={demandForecast.summary.highDemandItems} color="text-[var(--accent-text)]" />
+                <StatCard label={t("aiInsights.highDemand")} value={demandForecast.summary.highDemandItems} color="text-[var(--accent-text)]" />
               </div>
 
               {/* 6-Month Projection Chart */}
@@ -468,9 +470,9 @@ export default function AIInsightsPage() {
                       </span>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-xs mb-2">
-                      <div><span className="text-[var(--text-muted)]">Current:</span> <span className="font-medium text-[var(--text-primary)]">{item.currentQuantity.toLocaleString()}</span></div>
-                      <div><span className="text-[var(--text-muted)]">Growth:</span> <span className={`font-medium ${item.growthRate > 0 ? "text-green-600" : "text-red-600"}`}>{item.growthRate.toFixed(1)}%</span></div>
-                      <div><span className="text-[var(--text-muted)]">Season:</span> <span className="font-medium text-[var(--text-primary)]">{item.seasonalFactor.toFixed(2)}x</span></div>
+                      <div><span className="text-[var(--text-muted)]">{t("aiInsights.current")}</span> <span className="font-medium text-[var(--text-primary)]">{item.currentQuantity.toLocaleString()}</span></div>
+                      <div><span className="text-[var(--text-muted)]">{t("aiInsights.growth")}</span> <span className={`font-medium ${item.growthRate > 0 ? "text-green-600" : "text-red-600"}`}>{item.growthRate.toFixed(1)}%</span></div>
+                      <div><span className="text-[var(--text-muted)]">{t("aiInsights.season")}</span> <span className="font-medium text-[var(--text-primary)]">{item.seasonalFactor.toFixed(2)}x</span></div>
                     </div>
                     {item.projections && item.projections.length > 0 && (
                       <div className="text-xs" style={{ color: "var(--text-muted)" }}>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Pencil, Trash2, ChevronDown, Eye, Download, Upload, Check, CheckSquare, Sprout, Package, Warehouse, QrCode, Printer } from "lucide-react";
@@ -82,6 +83,7 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
   onSubmit: (d: FormData) => Promise<void> | void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const uid = useId();
   const [form, setForm] = useState<FormData>({
     name: initial?.name ?? "",
@@ -145,21 +147,21 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
         <label htmlFor={`${uid}-f1`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{itemLabel ?? "Item"} Name *</label>
         <input id={`${uid}-f1`} required value={form.name} onChange={(e) => set("name", e.target.value)}
           className={`input ${errors.name ? "input-error" : ""}`}
-          placeholder="e.g. Hard Red Wheat or SKU-101" />
+          placeholder={t("items.eGHardRedWheat")} />
         {errors.name && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.name}</p>}
       </div>
       <div className="grid grid-cols-3 gap-2">
         <div>
           <label htmlFor={`${uid}-sku`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>SKU</label>
-          <input id={`${uid}-sku`} value={form.sku} onChange={(e) => set("sku", e.target.value)} className="input" placeholder="SKU-001" />
+          <input id={`${uid}-sku`} value={form.sku} onChange={(e) => set("sku", e.target.value)} className="input" placeholder={t("items.sku001")} />
         </div>
         <div>
-          <label htmlFor={`${uid}-cat`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Category</label>
-          <input id={`${uid}-cat`} value={form.category} onChange={(e) => set("category", e.target.value)} className="input" placeholder="Grain / Parts" />
+          <label htmlFor={`${uid}-cat`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.category")}</label>
+          <input id={`${uid}-cat`} value={form.category} onChange={(e) => set("category", e.target.value)} className="input" placeholder={t("items.grainParts")} />
         </div>
         <div>
-          <label htmlFor={`${uid}-unit`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Unit</label>
-          <input id={`${uid}-unit`} value={form.unit} onChange={(e) => set("unit", e.target.value)} className="input" placeholder="kg / pcs" />
+          <label htmlFor={`${uid}-unit`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.unit")}</label>
+          <input id={`${uid}-unit`} value={form.unit} onChange={(e) => set("unit", e.target.value)} className="input" placeholder={t("items.kgPcs")} />
         </div>
       </div>
 
@@ -167,7 +169,7 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
         <div className="grid grid-cols-2 gap-2">
           {categories && categories.length > 0 && (
             <div>
-              <label htmlFor={`${uid}-cat-id`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Category Tree</label>
+              <label htmlFor={`${uid}-cat-id`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.categoryTree")}</label>
               <select
                 id={`${uid}-cat-id`}
                 value={form.categoryId}
@@ -182,7 +184,7 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
                 }}
                 className="input"
               >
-                <option value="">None</option>
+                <option value="">{t("lots.none")}</option>
                 {categories.map((cat) => {
                   const parent = cat.parentId ? categories.find((c) => c._id === cat.parentId) : undefined;
                   return (
@@ -196,7 +198,7 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
           )}
           {parentItems && parentItems.length > 0 && (
             <div>
-              <label htmlFor={`${uid}-parent-item`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Variant Of (Parent Item)</label>
+              <label htmlFor={`${uid}-parent-item`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.variantOfParentItem")}</label>
               <select
                 id={`${uid}-parent-item`}
                 value={form.parentItemId}
@@ -204,7 +206,7 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
                 disabled={!!editingItemId}
                 className="input"
               >
-                <option value="">Standalone item</option>
+                <option value="">{t("items.standaloneItem")}</option>
                 {parentItems
                   .filter((it) => it._id !== editingItemId && !it.parentItemId)
                   .map((it) => (
@@ -220,19 +222,19 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label htmlFor={`${uid}-var-size`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Variant Size</label>
-          <input id={`${uid}-var-size`} value={form.variantSize} onChange={(e) => set("variantSize", e.target.value)} className="input" placeholder="e.g. L, 500g" />
+          <label htmlFor={`${uid}-var-size`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.variantSize")}</label>
+          <input id={`${uid}-var-size`} value={form.variantSize} onChange={(e) => set("variantSize", e.target.value)} className="input" placeholder={t("items.eGL500g")} />
         </div>
         <div>
-          <label htmlFor={`${uid}-var-colour`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Variant Colour / Grade</label>
-          <input id={`${uid}-var-colour`} value={form.variantColour} onChange={(e) => set("variantColour", e.target.value)} className="input" placeholder="e.g. Red, Grade A" />
+          <label htmlFor={`${uid}-var-colour`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.variantColourGrade")}</label>
+          <input id={`${uid}-var-colour`} value={form.variantColour} onChange={(e) => set("variantColour", e.target.value)} className="input" placeholder={t("items.eGRedGradeA")} />
         </div>
       </div>
 
       {units && units.length > 0 && (
         <div className="grid grid-cols-3 gap-2">
           <div>
-            <label htmlFor={`${uid}-base-unit`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Base Unit</label>
+            <label htmlFor={`${uid}-base-unit`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.baseUnit")}</label>
             <select
               id={`${uid}-base-unit`}
               value={form.baseUnitId}
@@ -247,21 +249,21 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
               }}
               className="input"
             >
-              <option value="">None</option>
+              <option value="">{t("lots.none")}</option>
               {units.map((u) => <option key={u._id} value={u._id}>{u.name} ({u.symbol})</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor={`${uid}-purchase-unit`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Purchase Unit</label>
+            <label htmlFor={`${uid}-purchase-unit`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.purchaseUnit")}</label>
             <select id={`${uid}-purchase-unit`} value={form.purchaseUnitId} onChange={(e) => set("purchaseUnitId", e.target.value)} className="input">
-              <option value="">Same as base</option>
+              <option value="">{t("items.sameAsBase")}</option>
               {units.map((u) => <option key={u._id} value={u._id}>{u.name} ({u.symbol})</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor={`${uid}-sales-unit`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Sales Unit</label>
+            <label htmlFor={`${uid}-sales-unit`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.salesUnit")}</label>
             <select id={`${uid}-sales-unit`} value={form.salesUnitId} onChange={(e) => set("salesUnitId", e.target.value)} className="input">
-              <option value="">Same as base</option>
+              <option value="">{t("items.sameAsBase")}</option>
               {units.map((u) => <option key={u._id} value={u._id}>{u.name} ({u.symbol})</option>)}
             </select>
           </div>
@@ -269,8 +271,8 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
       )}
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label htmlFor={`${uid}-bar`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Barcode / QR</label>
-          <input id={`${uid}-bar`} value={form.barcode} onChange={(e) => set("barcode", e.target.value)} className="input font-mono" placeholder="Scan or enter code" />
+          <label htmlFor={`${uid}-bar`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.barcodeQr")}</label>
+          <input id={`${uid}-bar`} value={form.barcode} onChange={(e) => set("barcode", e.target.value)} className="input font-mono" placeholder={t("items.scanOrEnterCode")} />
         </div>
         <div>
           <label htmlFor={`${uid}-cost`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Unit Cost ($)</label>
@@ -281,7 +283,7 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
         <label htmlFor={`${uid}-f2`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Quantity (units) *</label>
         <input id={`${uid}-f2`} required type="number" min={1} value={form.quantity} onChange={(e) => set("quantity", e.target.value)}
           className={`input ${errors.quantity ? "input-error" : ""}`}
-          placeholder="e.g. 500" />
+          placeholder={t("items.eG500")} />
         {errors.quantity && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.quantity}</p>}
       </div>
       <CustomFieldsInput
@@ -291,7 +293,7 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
         category={form.category.trim() || undefined}
       />
       <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
+        <button type="button" onClick={onClose} className="btn btn-secondary">{t("common.cancel")}</button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
           {isSubmitting && <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
           Save
@@ -309,6 +311,7 @@ function ResourceLinkPanel({ item, resources, itemResources, onLink, onUnlink, c
   onUnlink: (resourceId: string) => void;
   canManage: boolean;
 }) {
+  const { t } = useTranslation();
   const linked = itemResources.filter((cr) => cr.itemId === item._id);
   const linkedIds = new Set(linked.map((cr) => cr.resourceId));
   const [selRes, setSelRes] = useState("");
@@ -316,9 +319,9 @@ function ResourceLinkPanel({ item, resources, itemResources, onLink, onUnlink, c
 
   return (
     <div className="space-y-4">
-      <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Manage resource requirements for <strong>{item.name}</strong>.</p>
+      <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{t("items.manageResourceRequirementsFor")} <strong>{item.name}</strong>.</p>
       {linked.length === 0 ? (
-        <p className="text-sm italic" style={{ color: "var(--text-muted)" }}>No resources linked yet.</p>
+        <p className="text-sm italic" style={{ color: "var(--text-muted)" }}>{t("items.noResourcesLinkedYet")}</p>
       ) : (
         <div className="space-y-2">
           {linked.map((cr) => {
@@ -329,16 +332,16 @@ function ResourceLinkPanel({ item, resources, itemResources, onLink, onUnlink, c
                   <p className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{res?.name ?? cr.resourceId}</p>
                   <p className="text-xs" style={{ color: "var(--text-muted)" }}>{cr.requiredQuantity} units / allocation unit</p>
                 </div>
-                {canManage && <button type="button" onClick={() => onUnlink(cr.resourceId)} aria-label={`Unlink ${res?.name ?? "resource"}`} className="text-xs text-rose-500 hover:text-rose-700">Unlink</button>}
+                {canManage && <button type="button" onClick={() => onUnlink(cr.resourceId)} aria-label={`Unlink ${res?.name ?? "resource"}`} className="text-xs text-rose-500 hover:text-rose-700">{t("items.unlink")}</button>}
               </div>
             );
           })}
         </div>
       )}
       {canManage && <div className="pt-3" style={{ borderTop: "1px solid var(--border-light)" }}>
-        <p className="text-xs font-medium mb-2" style={{ color: "var(--text-secondary)" }}>Link a resource</p>
+        <p className="text-xs font-medium mb-2" style={{ color: "var(--text-secondary)" }}>{t("items.linkAResource")}</p>
         <div className="flex gap-2">
-          <select aria-label="Resource to link" value={selRes} onChange={(e) => setSelRes(e.target.value)}
+          <select aria-label={t("items.resourceToLink")} value={selRes} onChange={(e) => setSelRes(e.target.value)}
             className="input flex-1">
             <option value="">Select resource…</option>
             {resources.filter((r) => !linkedIds.has(r._id)).map((r) => (
@@ -347,20 +350,21 @@ function ResourceLinkPanel({ item, resources, itemResources, onLink, onUnlink, c
           </select>
           <input type="number" min={0.01} step="any" value={qty} onChange={(e) => setQty(e.target.value)}
             className="input w-24"
-            aria-label="Required quantity per allocated unit"
-            placeholder="qty" />
+            aria-label={t("items.requiredQuantityPerAllocatedUnit")}
+            placeholder={t("items.qty")} />
           <button type="button" disabled={!selRes || !(Number(qty) > 0)} onClick={() => { onLink(selRes, Number(qty)); setSelRes(""); setQty("1"); }}
             className="btn btn-primary disabled:opacity-40">
-            Link
+            {t("items.link")}
           </button>
         </div>
-        <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>Quantity of the resource consumed per unit of item allocated.</p>
+        <p className="text-[11px] mt-1.5" style={{ color: "var(--text-muted)" }}>{t("items.quantityOfTheResourceConsumed")}</p>
       </div>}
     </div>
   );
 }
 
 export default function ItemsPage() {
+  const { t } = useTranslation();
   const { items, resources, itemResources, allocations, createItem, updateItem, deleteItem, linkResource, unlinkResource, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const bulkImportItems = useMutation(api.imports.bulkImportItems);
@@ -421,7 +425,7 @@ export default function ItemsPage() {
 
   async function handleCreate(form: FormData) {
     const qty = Number(form.quantity);
-    if (qty <= 0) { addToast("Quantity must be > 0", "error"); return; }
+    if (qty <= 0) { addToast(t("items.quantityMustBe0"), "error"); return; }
     const defaultStatus = domain.statuses[0]?.value ?? "PLANTED";
     const unitCost = form.unitCost.trim() ? Number(form.unitCost) : undefined;
     const variantAttributes: Record<string, string> = {};
@@ -452,7 +456,7 @@ export default function ItemsPage() {
   async function handleEdit(form: FormData) {
     if (!editTarget) return;
     const qty = Number(form.quantity);
-    if (qty <= 0) { addToast("Quantity must be > 0", "error"); return; }
+    if (qty <= 0) { addToast(t("items.quantityMustBe0"), "error"); return; }
     const unitCost = form.unitCost.trim() ? Number(form.unitCost) : undefined;
     const variantAttributes: Record<string, string> = {};
     if (form.variantSize.trim()) variantAttributes.size = form.variantSize.trim();
@@ -481,7 +485,7 @@ export default function ItemsPage() {
     if (!deleteTarget) return;
     const err = await deleteItem(deleteTarget._id);
     if (err) { addToast(err, "error"); return; }
-    addToast("Item deleted", "success");
+    addToast(t("items.itemDeleted"), "success");
   }
 
   // Optimistic UI update for status changes (rolled back if the server rejects it)
@@ -489,7 +493,7 @@ export default function ItemsPage() {
     setOptimisticUpdates(prev => new Map(prev).set(itemId, { status }));
     const err = await updateItem(itemId, { status });
     if (err) addToast(err, "error");
-    else addToast("Status updated", "success");
+    else addToast(t("items.statusUpdated"), "success");
     setTimeout(() => {
       setOptimisticUpdates(prev => {
         const newMap = new Map(prev);
@@ -585,7 +589,7 @@ export default function ItemsPage() {
     a.download = `items_${new Date().toISOString().split("T")[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    addToast("Items exported to CSV", "success");
+    addToast(t("items.itemsExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
@@ -612,7 +616,7 @@ export default function ItemsPage() {
           <>
             <Button variant="secondary" onClick={() => setScanOpen(true)}>
               <QrCode size={14} aria-hidden="true" />
-              Scan
+              {t("items.scan")}
             </Button>
             <Button
               variant="secondary"
@@ -639,20 +643,20 @@ export default function ItemsPage() {
               }
             >
               <Printer size={14} aria-hidden="true" />
-              Labels
+              {t("items.labels")}
             </Button>
             <Button variant="secondary" onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
-              Export CSV
+              {t("auditLog.exportCsv")}
             </Button>
             <Button variant="secondary" onClick={handleExportExcel}>
               <Download size={14} aria-hidden="true" />
-              Export Excel
+              {t("allocations.exportExcel")}
             </Button>
             {canManage && (
               <Button variant="secondary" onClick={() => setImportOpen(true)}>
                 <Upload size={14} aria-hidden="true" />
-                Import CSV
+                {t("warehouses.importCsv")}
               </Button>
             )}
             <Button
@@ -665,7 +669,7 @@ export default function ItemsPage() {
             {canManage && (
               <Button variant="primary" onClick={() => setCreateOpen(true)}>
                 <Plus size={14} aria-hidden="true" />
-                Add Item
+                {t("items.addItem")}
               </Button>
             )}
           </>
@@ -694,7 +698,7 @@ export default function ItemsPage() {
                   onClick={handleBulkDelete}
                   className="px-3 py-1 text-xs bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-300 rounded-md hover:bg-red-200 dark:hover:bg-red-700"
                 >
-                  Delete All
+                  {t("items.deleteAll")}
                 </button>
               )}
             </div>
@@ -709,9 +713,9 @@ export default function ItemsPage() {
         const readyQty = items.filter((c) => c.status === "HARVESTED" || c.status === "STORED").reduce((s, c) => s + (c.quantity ?? 0), 0);
         return (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <KPI label="Tracked Varieties" value={items.length} meta={`${itemResources.length} resource links`} icon={<Sprout size={17} />} />
-            <KPI label="Total Volume" value={`${totalQty.toLocaleString()} units`} meta="Across all stages" icon={<Package size={17} />} />
-            <KPI label="Harvested & Stored" value={`${readyQty.toLocaleString()} units`} meta={`${readyCount} ready batches`} icon={<Warehouse size={17} />} />
+            <KPI label={t("items.trackedVarieties")} value={items.length} meta={`${itemResources.length} resource links`} icon={<Sprout size={17} />} />
+            <KPI label={t("items.totalVolume")} value={`${totalQty.toLocaleString()} units`} meta="Across all stages" icon={<Package size={17} />} />
+            <KPI label={t("items.harvestedStored")} value={`${readyQty.toLocaleString()} units`} meta={`${readyCount} ready batches`} icon={<Warehouse size={17} />} />
           </div>
         );
       })()}
@@ -755,9 +759,9 @@ export default function ItemsPage() {
       ) : items.length === 0 ? (
         <EmptyState
           icon={<Plus size={28} />}
-          title="No items yet"
+          title={t("items.noItemsYet")}
           description={canManage ? "Add your first item to start allocating it to warehouses." : "Ask an Admin or Manager to add a item."}
-          action={canManage ? <button onClick={() => setCreateOpen(true)} className="btn btn-primary"><Plus size={15} /> Add Item</button> : undefined}
+          action={canManage ? <button onClick={() => setCreateOpen(true)} className="btn btn-primary"><Plus size={15} /> {t("items.addItem")}</button> : undefined}
         />
       ) : (
       <div className="card overflow-hidden">
@@ -767,29 +771,29 @@ export default function ItemsPage() {
               {bulkSelectMode && (
                 <th scope="col" className="px-5 py-3.5">
                   <input 
-                    type="checkbox" aria-label="Select all items on this page"
+                    type="checkbox" aria-label={t("items.selectAllItemsOnThis")}
                     checked={selectedItems.size === paginatedData.items.length && paginatedData.items.length > 0}
                     onChange={toggleSelectAll}
                     className="rounded border-[var(--border)] text-[var(--brand-600)] focus:ring-[var(--brand-500)]"
                   />
                 </th>
               )}
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Quantity</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Status</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Resources</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("itemDetail.quantity")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("nav.resources")}</th>
               {listCustomFields.map((f) => (
                 <th key={f._id} scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
                   {f.name}
                 </th>
               ))}
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Created</th>
-              <th scope="col" className="px-5 py-3.5"><span className="sr-only">Actions</span></th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("salesOrders.created")}</th>
+              <th scope="col" className="px-5 py-3.5"><span className="sr-only">{t("common.actions")}</span></th>
             </tr>
           </thead>
           <tbody>
             {paginatedData.items.length === 0 && (
-              <tr><td colSpan={bulkSelectMode ? 7 : 6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No items match your filters</td></tr>
+              <tr><td colSpan={bulkSelectMode ? 7 : 6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>{t("items.noItemsMatchYourFilters")}</td></tr>
             )}
             {paginatedData.items.map((c) => {
               const linkedCount = itemResources.filter((cr) => cr.itemId === c._id).length;
@@ -853,7 +857,7 @@ export default function ItemsPage() {
                   <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{new Date(c.createdAt).toLocaleDateString()}</td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1 justify-end">
-                      <button onClick={() => navigate(`/items/${c._id}`)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-all" title="View details" aria-label={`View ${c.name}`}><Eye size={15} aria-hidden="true" /></button>
+                      <button onClick={() => navigate(`/items/${c._id}`)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-all" title={t("items.viewDetails")} aria-label={`View ${c.name}`}><Eye size={15} aria-hidden="true" /></button>
                       {canManage && <button onClick={() => setEditTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-all" aria-label={`Edit ${c.name}`}><Pencil size={15} aria-hidden="true" /></button>}
                       {canManage && <button onClick={() => setDeleteTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${c.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
                     </div>
@@ -917,7 +921,7 @@ export default function ItemsPage() {
         )}
       </Modal>
 
-      <Modal open={!!resourcesTarget} onClose={() => setResourcesTarget(null)} title="Manage Resources">
+      <Modal open={!!resourcesTarget} onClose={() => setResourcesTarget(null)} title={t("items.manageResources")}>
         {resourcesTarget && (
           <ResourceLinkPanel
             item={resourcesTarget}
@@ -981,7 +985,7 @@ export default function ItemsPage() {
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
-        title="Delete Item"
+        title={t("items.deleteItem")}
         message={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}
       />
 

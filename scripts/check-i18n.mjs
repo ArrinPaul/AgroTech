@@ -15,13 +15,20 @@ const DIRS = ["pages", "components", "layouts"];
 // Marketing page and brand-only strings are intentionally not translated yet.
 const SKIP = new Set(["pages/LandingPage.tsx"]);
 
+// Acronyms, URLs, example emails and language/timezone names that stay the same in every language.
+const NOT_TRANSLATABLE = /^(FIFO|FEFO|https?:\/\/|name@|English \(en\)|Asia\/Kolkata|Europe\/London)/;
+
 const PATTERNS = [
   // JSX text node: >Some text<  (needs a letter and 2+ chars; ignores {expressions})
   { re: />\s*([A-Z][A-Za-z0-9 ,.'’&/()-]{2,}[A-Za-z0-9.!?:)])\s*</g, group: 1 },
   // UI attributes with literal text
   { re: /\b(?:placeholder|title|aria-label|label|alt)="([A-Za-z][^"{}]{2,})"/g, group: 1 },
-  // toast messages
-  { re: /addToast\(\s*["'`]([^"'`$]{3,})["'`]/g, group: 1 },
+  // toast messages (plain and template literals)
+  { re: /addToast\(\s*["'`]([^"'`]{3,})["'`]/g, group: 1 },
+  // object properties that hold display text, e.g. { label: "Crops" }
+  { re: /\b(?:label|title|text|description|message|placeholder|emptyText|subtitle|hint):\s*["'`]([A-Z][^"'`]{2,})["'`]/g, group: 1 },
+  // validation messages assigned to error maps: errors.name = "Required"
+  { re: /\b(?:errors?|err|msg|message)(?:\.\w+|\[[^\]]+\])?\s*=\s*["'`]([A-Z][^"'`]{3,})["'`]/g, group: 1 },
 ];
 
 function walk(dir) {
@@ -46,6 +53,7 @@ for (const d of DIRS) {
       for (const m of text.matchAll(re)) {
         const hit = m[group].trim();
         if (hit === "Promise") continue; // TypeScript generic like Promise<void>, not UI text
+        if (NOT_TRANSLATABLE.test(hit)) continue;
         hits.push(hit);
       }
     }

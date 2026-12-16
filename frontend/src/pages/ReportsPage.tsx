@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -45,6 +46,7 @@ function downloadCSV(filename: string, csv: string) {
 }
 
 export default function ReportsPage() {
+  const { t } = useTranslation();
     const { selectedOrganization } = useOrganization();
     const { items, resources } = useData();
     const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
@@ -186,12 +188,12 @@ export default function ReportsPage() {
                 exported = true;
             }
             if (!exported) {
-                addToast("Nothing to export for this tab", "error");
+                addToast(t("reports.nothingToExportForThis"), "error");
                 return;
             }
-            addToast("PDF report downloaded", "success");
+            addToast(t("reports.pdfReportDownloaded"), "success");
         } catch {
-            addToast("Failed to generate PDF", "error");
+            addToast(t("reports.failedToGeneratePdf"), "error");
         }
     }
 
@@ -220,7 +222,7 @@ export default function ReportsPage() {
             <div className="flex items-center justify-center h-64">
                 <div className="text-center">
                     <AlertCircle className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} size={32} />
-                    <p style={{ color: "var(--text-muted)" }}>Please select an organization</p>
+                    <p style={{ color: "var(--text-muted)" }}>{t("reports.pleaseSelectAnOrganization")}</p>
                 </div>
             </div>
         );
@@ -231,7 +233,7 @@ export default function ReportsPage() {
             <div role="status" className="flex items-center justify-center h-64">
                 <div className="text-center">
                     <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-green-600 mx-auto mb-3"></div>
-                    <p style={{ color: "var(--text-muted)" }}>Loading report...</p>
+                    <p style={{ color: "var(--text-muted)" }}>{t("reports.loadingReport")}</p>
                 </div>
             </div>
         );
@@ -240,21 +242,21 @@ export default function ReportsPage() {
     return (
         <div className="space-y-5">
             <PageHeader
-                title="Reports"
+                title={t("nav.reports")}
                 description="Generate, print, and export operational reports."
                 actions={
                     <>
                         <Button variant="secondary" onClick={() => window.print()}>
                             <Printer size={14} aria-hidden="true" />
-                            Print
+                            {t("reports.print")}
                         </Button>
                         <Button variant="secondary" onClick={handleExportPDF}>
                             <FileText size={14} aria-hidden="true" />
-                            Export PDF
+                            {t("reports.exportPdf")}
                         </Button>
                         <Button variant="primary" onClick={handleExport}>
                             <Download size={14} aria-hidden="true" />
-                            Export CSV
+                            {t("auditLog.exportCsv")}
                         </Button>
                     </>
                 }
@@ -285,7 +287,7 @@ export default function ReportsPage() {
                         <Calendar size={15} style={{ color: "var(--text-muted)" }} />
                         <input
                             type="date"
-                            aria-label="Start date"
+                            aria-label={t("reports.startDate")}
                             value={startDate}
                             onChange={(e) => setStartDate(e.target.value)}
                             className="input text-sm"
@@ -293,7 +295,7 @@ export default function ReportsPage() {
                         <span style={{ color: "var(--text-muted)" }}>to</span>
                         <input
                             type="date"
-                            aria-label="End date"
+                            aria-label={t("reports.endDate")}
                             value={endDate}
                             onChange={(e) => setEndDate(e.target.value)}
                             className="input text-sm"
@@ -302,7 +304,7 @@ export default function ReportsPage() {
 
                     {tab === "allocation" && (
                         <div className="flex items-center gap-2">
-                            <span className="text-[13px] font-medium" style={{ color: "var(--text-secondary)" }}>Group by:</span>
+                            <span className="text-[13px] font-medium" style={{ color: "var(--text-secondary)" }}>{t("reports.groupBy")}</span>
                             {(["item", "warehouse", "date"] as GroupBy[]).map((g) => (
                                 <button
                                     key={g}
@@ -330,15 +332,15 @@ export default function ReportsPage() {
                         <KPI label={`Total ${domain.terms.warehouses}`} value={dashboardSummary.summary.totalWarehouses} icon={<Warehouse size={17} />} />
                         <KPI label={`Total ${domain.terms.items}`} value={dashboardSummary.summary.totalItems} icon={<TrendingUp size={17} />} />
                         <KPI label={`Total ${domain.terms.allocations}`} value={dashboardSummary.summary.totalAllocations} icon={<GitMerge size={17} />} />
-                        <KPI label="Avg Utilization" value={`${dashboardSummary.summary.avgUtilization.toFixed(1)}%`} icon={<FileBarChart2 size={17} />} />
-                        <KPI label="Inventory Valuation" value={`$${totalValuation.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={<TrendingUp size={17} />} />
+                        <KPI label={t("heatmap.avgUtilization")} value={`${dashboardSummary.summary.avgUtilization.toFixed(1)}%`} icon={<FileBarChart2 size={17} />} />
+                        <KPI label={t("reports.inventoryValuation")} value={`$${totalValuation.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={<TrendingUp size={17} />} />
                     </div>
 
                     {/* Warehouse Utilization Chart */}
                     {dashboardSummary.warehouseUtilization && dashboardSummary.warehouseUtilization.length > 0 && (
                         <div className="card p-6">
                             <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4 flex items-center gap-2">
-                                <Warehouse size={18} style={{ color: "var(--accent)" }} /> Warehouse Utilization
+                                <Warehouse size={18} style={{ color: "var(--accent)" }} /> {t("dashboard.warehouseUtilization")}
                             </h2>
                             <ResponsiveContainer width="100%" height={260}>
                                 <BarChart data={dashboardSummary.warehouseUtilization} barSize={56} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
@@ -361,13 +363,13 @@ export default function ReportsPage() {
                         <div className="card overflow-hidden">
                             <div className="px-5 py-3.5 border-b border-[var(--border)] flex items-center gap-2">
                                 <FlaskConical size={16} style={{ color: "var(--accent)" }} />
-                                <h2 className="font-display font-semibold text-sm text-[var(--text-primary)]">Resource Stock Breakdown</h2>
+                                <h2 className="font-display font-semibold text-sm text-[var(--text-primary)]">{t("reports.resourceStockBreakdown")}</h2>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border)]">
                                 <div className="p-5 flex items-center justify-between">
                                     <div className="flex items-center gap-2.5">
                                         <span className="w-2.5 h-2.5 rounded-full" style={{ background: "var(--status-success-text)" }} />
-                                        <span className="text-sm font-medium text-[var(--text-secondary)]">In Stock</span>
+                                        <span className="text-sm font-medium text-[var(--text-secondary)]">{t("reports.inStock")}</span>
                                     </div>
                                     <span className="font-display text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                                         {dashboardSummary.resourceStatus.inStock || 0}
@@ -376,7 +378,7 @@ export default function ReportsPage() {
                                 <div className="p-5 flex items-center justify-between">
                                     <div className="flex items-center gap-2.5">
                                         <span className="w-2.5 h-2.5 rounded-full" style={{ background: "var(--status-warning-text)" }} />
-                                        <span className="text-sm font-medium text-[var(--text-secondary)]">Low Stock</span>
+                                        <span className="text-sm font-medium text-[var(--text-secondary)]">{t("reports.lowStock")}</span>
                                     </div>
                                     <span className="font-display text-2xl font-bold tabular-nums text-[var(--status-warning-text)]">
                                         {dashboardSummary.resourceStatus.lowStock || 0}
@@ -385,7 +387,7 @@ export default function ReportsPage() {
                                 <div className="p-5 flex items-center justify-between">
                                     <div className="flex items-center gap-2.5">
                                         <span className="w-2.5 h-2.5 rounded-full" style={{ background: "var(--status-danger-text)" }} />
-                                        <span className="text-sm font-medium text-[var(--text-secondary)]">Out of Stock</span>
+                                        <span className="text-sm font-medium text-[var(--text-secondary)]">{t("reports.outOfStock")}</span>
                                     </div>
                                     <span className="font-display text-2xl font-bold tabular-nums text-[var(--status-danger-text)]">
                                         {dashboardSummary.resourceStatus.outOfStock || 0}
@@ -425,18 +427,18 @@ export default function ReportsPage() {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr style={{ background: "var(--surface-hover)", borderBottom: "1px solid var(--border)" }}>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Location</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Total Capacity</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Used Capacity</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Utilization</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Status</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Allocations</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.location")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.totalCapacity")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.usedCapacity")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.utilization")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("nav.allocations")}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {!warehouseReport.warehouses || warehouseReport.warehouses.length === 0 ? (
-                                    <tr><td colSpan={7} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No warehouses found</td></tr>
+                                    <tr><td colSpan={7} className="text-center py-10" style={{ color: "var(--text-muted)" }}>{t("reports.noWarehousesFound")}</td></tr>
                                 ) : warehouseReport.warehouses.map((w) => (
                                     <tr key={w.warehouseId} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                                         <td className="px-5 py-3 font-medium text-[var(--text-primary)]">{w.name}</td>
@@ -497,15 +499,15 @@ export default function ReportsPage() {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr style={{ background: "var(--surface-hover)", borderBottom: "1px solid var(--border)" }}>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Group</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Count</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Total Quantity</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Avg Quantity</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.group")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.count")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.totalQuantity")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.avgQuantity")}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {!allocationReport.groups || allocationReport.groups.length === 0 ? (
-                                    <tr><td colSpan={4} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No allocations in this date range</td></tr>
+                                    <tr><td colSpan={4} className="text-center py-10" style={{ color: "var(--text-muted)" }}>{t("reports.noAllocationsInThisDate")}</td></tr>
                                 ) : allocationReport.groups.map((a, idx) => (
                                     <tr key={idx} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                                         <td className="px-5 py-3 font-medium text-[var(--text-primary)]">{a.groupKey}</td>
@@ -526,7 +528,7 @@ export default function ReportsPage() {
                     {/* Stock Chart */}
                     {resourceReport.resources && resourceReport.resources.length > 0 && (
                         <div className="card p-6">
-                            <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">Resource Stock Levels</h2>
+                            <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">{t("dashboard.resourceStockLevels")}</h2>
                             <ResponsiveContainer width="100%" height={250}>
                                 <BarChart data={resourceReport.resources} barSize={40}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
@@ -551,17 +553,17 @@ export default function ReportsPage() {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr style={{ background: "var(--surface-hover)", borderBottom: "1px solid var(--border)" }}>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Type</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Current Stock</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Total Used</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Avg Daily Usage</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Days Until Depletion</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.type")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.currentStock")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("heatmap.totalUsed")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.avgDailyUsage")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.daysUntilDepletion")}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {!resourceReport.resources || resourceReport.resources.length === 0 ? (
-                                    <tr><td colSpan={6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No resources found</td></tr>
+                                    <tr><td colSpan={6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>{t("reports.noResourcesFound")}</td></tr>
                                 ) : resourceReport.resources.map((r) => (
                                     <tr key={r.resourceId} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                                         <td className="px-5 py-3 font-medium text-[var(--text-primary)]">{r.name}</td>
@@ -602,7 +604,7 @@ export default function ReportsPage() {
                     {/* Distribution Pie Chart */}
                     {itemReport.items && itemReport.items.length > 0 && (
                         <div className="card p-6">
-                            <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">Item Distribution</h2>
+                            <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">{t("reports.itemDistribution")}</h2>
                             <ResponsiveContainer width="100%" height={300}>
                                 <PieChart>
                                     <Pie
@@ -630,17 +632,17 @@ export default function ReportsPage() {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr style={{ background: "var(--surface-hover)", borderBottom: "1px solid var(--border)" }}>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Status</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Total Quantity</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Allocations</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Allocation Rate</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Resources Used</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.totalQuantity")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("nav.allocations")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.allocationRate")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.resourcesUsed")}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {!itemReport.items || itemReport.items.length === 0 ? (
-                                    <tr><td colSpan={6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No items found</td></tr>
+                                    <tr><td colSpan={6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>{t("reports.noItemsFound")}</td></tr>
                                 ) : itemReport.items.map((c) => (
                                     <tr key={c.itemId} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                                         <td className="px-5 py-3 font-medium text-[var(--text-primary)]">{c.name}</td>
@@ -679,34 +681,34 @@ export default function ReportsPage() {
                 <div className="space-y-5">
                     <div className="flex items-center justify-between gap-3 flex-wrap">
                         <div className="text-xs text-[var(--text-muted)]">
-                            Active Method: <strong className="text-[var(--text-primary)]">{valuationReport.method}</strong>
+                            {t("reports.activeMethod")} <strong className="text-[var(--text-primary)]">{valuationReport.method}</strong>
                         </div>
                         <select
                             value={valMethod}
                             onChange={(e) => setValMethod(e.target.value as ValuationMethod | "DEFAULT")}
                             className="input text-xs w-48"
-                            aria-label="Override valuation method"
+                            aria-label={t("reports.overrideValuationMethod")}
                         >
-                            <option value="DEFAULT">Organization Default</option>
+                            <option value="DEFAULT">{t("reports.organizationDefault")}</option>
                             <option value="FIFO">FIFO</option>
                             <option value="FEFO">FEFO</option>
-                            <option value="WEIGHTED_AVG">Weighted Average</option>
+                            <option value="WEIGHTED_AVG">{t("reports.weightedAverage")}</option>
                         </select>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <KPI label={`${domain.terms.items} Value`} value={formatCurrency(valuationReport.totalItemsValue, selectedOrganization)} />
                         <KPI label={`${domain.terms.resources} Value`} value={formatCurrency(valuationReport.totalResourcesValue, selectedOrganization)} />
-                        <KPI label="Total Inventory Value" value={formatCurrency(valuationReport.totalInventoryValue, selectedOrganization)} />
+                        <KPI label={t("reports.totalInventoryValue")} value={formatCurrency(valuationReport.totalInventoryValue, selectedOrganization)} />
                     </div>
                     <div className="card overflow-hidden">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
-                                    <th scope="col" className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Name</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Type</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.type")}</th>
                                     <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Qty</th>
-                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Unit Cost</th>
-                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Total Value</th>
+                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.unitCost")}</th>
+                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.totalValue")}</th>
                                 </tr>
                             </thead>
                             <tbody>
