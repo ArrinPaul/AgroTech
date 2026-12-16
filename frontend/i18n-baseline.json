@@ -1,18 +1,9 @@
 {
   "components/BarcodeScannerModal.tsx": 1,
-  "components/ConvexNotificationPanel.tsx": 1,
-  "components/CsvImportModal.tsx": 1,
   "layouts/MainLayout.tsx": 2,
   "pages/AIInsightsPage.tsx": 45,
-  "pages/AllocationsPage.tsx": 46,
-  "pages/CycleCountsPage.tsx": 3,
-  "pages/DashboardPage.tsx": 53,
-  "pages/ItemsPage.tsx": 62,
-  "pages/LotsPage.tsx": 43,
+  "pages/ItemsPage.tsx": 61,
   "pages/ReportsPage.tsx": 59,
-  "pages/ResourcesPage.tsx": 70,
-  "pages/SalesOrdersPage.tsx": 40,
-  "pages/TeamPage.tsx": 128,
-  "pages/WarehousesPage.tsx": 48,
-  "pages/WorkOrdersPage.tsx": 4
+  "pages/ResourcesPage.tsx": 69,
+  "pages/TeamPage.tsx": 128
 }

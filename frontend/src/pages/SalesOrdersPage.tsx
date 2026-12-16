@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { ShoppingCart, Plus, Trash2, ClipboardCheck, PackageCheck, Truck, XCircle, Printer } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
@@ -34,6 +35,7 @@ interface OrderLineDraft {
 }
 
 export default function SalesOrdersPage() {
+  const { t } = useTranslation();
   const { items, warehouses, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
@@ -127,7 +129,7 @@ export default function SalesOrdersPage() {
       }
       const qty = Number(l.quantity);
       if (!Number.isFinite(qty) || qty <= 0) {
-        addToast("Line quantity must be greater than 0", "error");
+        addToast(t("salesOrders.lineQuantityMustBeGreater"), "error");
         return;
       }
       parsedLines.push({
@@ -178,20 +180,20 @@ export default function SalesOrdersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Sales Orders & Pick Lists"
+        title={t("salesOrders.salesOrdersPickLists")}
         description={`Reserve, pick, and ship outbound ${domain.terms.items.toLowerCase()} from ${domain.terms.warehouses.toLowerCase()}`}
         actions={
           <Button onClick={() => setCreateOpen(true)}>
-            <Plus size={15} /> New Sales Order
+            <Plus size={15} /> {t("salesOrders.newSalesOrder")}
           </Button>
         }
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KPI label="Total Orders" value={counts.total} icon={<ShoppingCart size={18} />} />
-        <KPI label="Draft" value={counts.draft} icon={<ClipboardCheck size={18} />} />
-        <KPI label="Reserved / Picked" value={counts.active} icon={<PackageCheck size={18} />} />
-        <KPI label="Shipped" value={counts.shipped} icon={<Truck size={18} />} />
+        <KPI label={t("salesOrders.totalOrders")} value={counts.total} icon={<ShoppingCart size={18} />} />
+        <KPI label={t("salesOrders.draft")} value={counts.draft} icon={<ClipboardCheck size={18} />} />
+        <KPI label={t("salesOrders.reservedPicked")} value={counts.active} icon={<PackageCheck size={18} />} />
+        <KPI label={t("salesOrders.shipped")} value={counts.shipped} icon={<Truck size={18} />} />
       </div>
 
       {/* Filters */}
@@ -225,12 +227,12 @@ export default function SalesOrdersPage() {
       ) : filteredOrders.length === 0 ? (
         <EmptyState
           icon={<ShoppingCart size={36} />}
-          title="No sales orders found"
+          title={t("salesOrders.noSalesOrdersFound")}
           description={searchQuery || statusFilter !== "ALL" ? "Try clearing your search or status filter." : "Create your first sales order to reserve stock and generate a pick list."}
           action={
             !searchQuery && statusFilter === "ALL" ? (
               <Button onClick={() => setCreateOpen(true)}>
-                <Plus size={14} /> New Sales Order
+                <Plus size={14} /> {t("salesOrders.newSalesOrder")}
               </Button>
             ) : undefined
           }
@@ -241,11 +243,11 @@ export default function SalesOrdersPage() {
             <thead>
               <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                 <th className="py-3 px-4">Order #</th>
-                <th className="py-3 px-4">Customer</th>
-                <th className="py-3 px-4">Lines</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Created</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4">{t("salesOrders.customer")}</th>
+                <th className="py-3 px-4">{t("salesOrders.lines")}</th>
+                <th className="py-3 px-4">{t("allocationDetail.status")}</th>
+                <th className="py-3 px-4">{t("salesOrders.created")}</th>
+                <th className="py-3 px-4 text-right">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)] text-sm">
@@ -284,14 +286,14 @@ export default function SalesOrdersPage() {
                           variant="secondary"
                           onClick={() => setPickListOrderId(order._id)}
                         >
-                          Pick List
+                          {t("salesOrders.pickList")}
                         </Button>
                         {order.status === "DRAFT" && (
                           <Button
                             type="button"
                             onClick={() => runOrderAction(`Order ${order.orderNumber} reserved`, () => reserveSalesOrder({ id: order._id }))}
                           >
-                            Reserve
+                            {t("salesOrders.reserve")}
                           </Button>
                         )}
                         {order.status === "RESERVED" && (
@@ -299,7 +301,7 @@ export default function SalesOrdersPage() {
                             type="button"
                             onClick={() => runOrderAction(`Order ${order.orderNumber} picked`, () => pickSalesOrder({ id: order._id }))}
                           >
-                            Mark Picked
+                            {t("salesOrders.markPicked")}
                           </Button>
                         )}
                         {(order.status === "RESERVED" || order.status === "PICKED") && (
@@ -307,7 +309,7 @@ export default function SalesOrdersPage() {
                             type="button"
                             onClick={() => runOrderAction(`Order ${order.orderNumber} shipped`, () => shipSalesOrder({ id: order._id }))}
                           >
-                            Ship
+                            {t("salesOrders.ship")}
                           </Button>
                         )}
                         {canManage && order.status !== "SHIPPED" && order.status !== "CANCELLED" && (
@@ -317,7 +319,7 @@ export default function SalesOrdersPage() {
                             className="text-xs text-rose-600 hover:underline inline-flex items-center gap-1 px-2 py-1"
                             aria-label={`Cancel ${order.orderNumber}`}
                           >
-                            <XCircle size={13} /> Cancel
+                            <XCircle size={13} /> {t("common.cancel")}
                           </button>
                         )}
                       </div>
@@ -339,7 +341,7 @@ export default function SalesOrdersPage() {
         <div className="space-y-4">
           {pickListOrder && (
             <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-              <span>Customer: <strong className="text-[var(--text-primary)]">{pickListOrder.customerName}</strong></span>
+              <span>{t("salesOrders.customer2")} <strong className="text-[var(--text-primary)]">{pickListOrder.customerName}</strong></span>
               <span className={`px-2 py-0.5 rounded border text-[11px] font-medium ${SO_STATUS_META[pickListOrder.status].badgeClass}`}>
                 {SO_STATUS_META[pickListOrder.status].label}
               </span>
@@ -347,9 +349,9 @@ export default function SalesOrdersPage() {
           )}
 
           {pickList === undefined ? (
-            <p className="text-xs text-[var(--text-muted)] py-4">Loading pick list...</p>
+            <p className="text-xs text-[var(--text-muted)] py-4">{t("salesOrders.loadingPickList")}</p>
           ) : pickList.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)] py-4">No lines in this order.</p>
+            <p className="text-xs text-[var(--text-muted)] py-4">{t("salesOrders.noLinesInThisOrder")}</p>
           ) : (
             <div className="overflow-x-auto border border-[var(--border)] rounded-lg">
               <table className="w-full text-left text-xs">
@@ -358,8 +360,8 @@ export default function SalesOrdersPage() {
                     <th className="py-2 px-3">{domain.terms.warehouse} / Bin</th>
                     <th className="py-2 px-3">{domain.terms.item}</th>
                     <th className="py-2 px-3">Lot</th>
-                    <th className="py-2 px-3 text-right">Pick Qty</th>
-                    <th className="py-2 px-3 text-right">Picked</th>
+                    <th className="py-2 px-3 text-right">{t("salesOrders.pickQty")}</th>
+                    <th className="py-2 px-3 text-right">{t("salesOrders.picked")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
@@ -387,7 +389,7 @@ export default function SalesOrdersPage() {
 
           <div className="flex justify-between items-center pt-2 no-print">
             <Button type="button" variant="secondary" onClick={() => window.print()}>
-              <Printer size={14} /> Print Pick List
+              <Printer size={14} /> {t("salesOrders.printPickList")}
             </Button>
             <div className="flex gap-2">
               {pickListOrder?.status === "RESERVED" && (
@@ -395,11 +397,11 @@ export default function SalesOrdersPage() {
                   type="button"
                   onClick={() => runOrderAction(`Order ${pickListOrder.orderNumber} picked`, () => pickSalesOrder({ id: pickListOrder._id }))}
                 >
-                  Mark Picked
+                  {t("salesOrders.markPicked")}
                 </Button>
               )}
               <Button type="button" variant="secondary" onClick={() => setPickListOrderId(null)}>
-                Close
+                {t("common.close")}
               </Button>
             </div>
           </div>
@@ -407,7 +409,7 @@ export default function SalesOrdersPage() {
       </Modal>
 
       {/* Create Sales Order Modal */}
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New Sales Order">
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t("salesOrders.newSalesOrder")}>
         <form onSubmit={handleCreateOrder} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -420,7 +422,7 @@ export default function SalesOrdersPage() {
                 value={orderNumber}
                 onChange={(e) => setOrderNumber(e.target.value)}
                 className="input font-mono"
-                placeholder="SO-2026-001"
+                placeholder={t("salesOrders.so2026001")}
               />
             </div>
             <div>
@@ -433,7 +435,7 @@ export default function SalesOrdersPage() {
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 className="input"
-                placeholder="Acme Foods Co."
+                placeholder={t("salesOrders.acmeFoodsCo")}
               />
             </div>
           </div>
@@ -441,7 +443,7 @@ export default function SalesOrdersPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor={`${uid}-email`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Customer Email
+                {t("salesOrders.customerEmail")}
               </label>
               <input
                 id={`${uid}-email`}
@@ -449,19 +451,19 @@ export default function SalesOrdersPage() {
                 value={customerEmail}
                 onChange={(e) => setCustomerEmail(e.target.value)}
                 className="input"
-                placeholder="orders@acme.com"
+                placeholder={t("salesOrders.ordersAcmeCom")}
               />
             </div>
             <div>
               <label htmlFor={`${uid}-notes`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Notes
+                {t("cycleCounts.notes")}
               </label>
               <input
                 id={`${uid}-notes`}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="input"
-                placeholder="Delivery instructions"
+                placeholder={t("salesOrders.deliveryInstructions")}
               />
             </div>
           </div>
@@ -525,7 +527,7 @@ export default function SalesOrdersPage() {
                       }}
                       className="input text-xs"
                     >
-                      <option value="">Any bin</option>
+                      <option value="">{t("salesOrders.anyBin")}</option>
                       {whBins.map((b) => <option key={b._id} value={b._id}>{b.code}</option>)}
                     </select>
                     <select
@@ -538,7 +540,7 @@ export default function SalesOrdersPage() {
                       }}
                       className="input text-xs"
                     >
-                      <option value="">Any lot</option>
+                      <option value="">{t("salesOrders.anyLot")}</option>
                       {itemLots.map((l) => <option key={l._id} value={l._id}>{l.lotNumber}</option>)}
                     </select>
                     <div className="flex items-center gap-1.5">
@@ -554,7 +556,7 @@ export default function SalesOrdersPage() {
                           setLines((p) => p.map((row, i) => (i === idx ? { ...row, quantity: val } : row)));
                         }}
                         className="input text-xs"
-                        placeholder="Qty"
+                        placeholder={t("salesOrders.qty")}
                       />
                       {lines.length > 1 && (
                         <button
@@ -575,10 +577,10 @@ export default function SalesOrdersPage() {
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" loading={creating}>
-              Create Order
+              {t("salesOrders.createOrder")}
             </Button>
           </div>
         </form>

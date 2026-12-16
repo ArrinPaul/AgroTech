@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { Link } from "react-router-dom";
 import { Layers, Plus, Search, ShieldAlert, AlertTriangle, CheckCircle2, Clock } from "lucide-react";
@@ -29,6 +30,7 @@ const LOT_STATUS_META: Record<LotStatus, { label: string; badgeClass: string }> 
 };
 
 export default function LotsPage() {
+  const { t } = useTranslation();
   const { items, warehouses, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
@@ -120,7 +122,7 @@ export default function LotsPage() {
     if (!currentOrgId || !itemId || !lotNumber.trim()) return;
     const qty = Number(quantity);
     if (!Number.isFinite(qty) || qty < 0) {
-      addToast("Quantity must be 0 or greater", "error");
+      addToast(t("lots.quantityMustBe0Or"), "error");
       return;
     }
     const serialNumbers = serialsText
@@ -184,20 +186,20 @@ export default function LotsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Lots & Serials"
+        title={t("nav.lots")}
         description={`Track ${domain.terms.item.toLowerCase()} batches, serial numbers, QA holds, and recall traceability`}
         actions={
           <Button onClick={() => setCreateOpen(true)}>
-            <Plus size={15} /> New Lot
+            <Plus size={15} /> {t("lots.newLot")}
           </Button>
         }
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KPI label="Total Lots" value={counts.total} icon={<Layers size={18} />} />
-        <KPI label="Active" value={counts.active} icon={<CheckCircle2 size={18} />} />
-        <KPI label="QA Hold" value={counts.qaHold} icon={<Clock size={18} />} />
-        <KPI label="Recalled / Expired" value={counts.recalledOrExpired} icon={<AlertTriangle size={18} />} />
+        <KPI label={t("lots.totalLots")} value={counts.total} icon={<Layers size={18} />} />
+        <KPI label={t("lots.active")} value={counts.active} icon={<CheckCircle2 size={18} />} />
+        <KPI label={t("lots.qaHold")} value={counts.qaHold} icon={<Clock size={18} />} />
+        <KPI label={t("lots.recalledExpired")} value={counts.recalledOrExpired} icon={<AlertTriangle size={18} />} />
       </div>
 
       {/* Recall & Traceability Lookup */}
@@ -206,7 +208,7 @@ export default function LotsPage() {
           <div className="flex items-center gap-2">
             <ShieldAlert size={16} style={{ color: "var(--accent)" }} aria-hidden="true" />
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              Recall & Serial Traceability Lookup
+              {t("lots.recallSerialTraceabilityLookup")}
             </h2>
           </div>
           <span className="text-xs text-[var(--text-muted)]">
@@ -219,10 +221,10 @@ export default function LotsPage() {
             value={lookupMode}
             onChange={(e) => setLookupMode(e.target.value as "lot" | "serial")}
             className="input w-40 text-xs"
-            aria-label="Lookup mode"
+            aria-label={t("lots.lookupMode")}
           >
-            <option value="lot">Lot Number</option>
-            <option value="serial">Serial Number</option>
+            <option value="lot">{t("lots.lotNumber")}</option>
+            <option value="serial">{t("lots.serialNumber")}</option>
           </select>
           <input
             type="text"
@@ -230,10 +232,10 @@ export default function LotsPage() {
             onChange={(e) => setLookupInput(e.target.value)}
             placeholder={lookupMode === "lot" ? "Exact lot number (e.g. LOT-2026-01)" : "Exact serial number (e.g. SN-0042)"}
             className="input flex-1 min-w-[220px] text-xs"
-            aria-label="Recall lookup query"
+            aria-label={t("lots.recallLookupQuery")}
           />
           <Button type="submit" variant="secondary">
-            <Search size={14} /> Trace
+            <Search size={14} /> {t("lots.trace")}
           </Button>
           {submittedLookup && (
             <Button
@@ -244,7 +246,7 @@ export default function LotsPage() {
                 setSubmittedLookup(null);
               }}
             >
-              Clear
+              {t("lots.clear")}
             </Button>
           )}
         </form>
@@ -280,7 +282,7 @@ export default function LotsPage() {
                     </p>
                   )}
                   {locations.length === 0 ? (
-                    <p className="text-xs text-[var(--text-muted)]">No active allocations linked to this lot.</p>
+                    <p className="text-xs text-[var(--text-muted)]">{t("lots.noActiveAllocationsLinkedTo")}</p>
                   ) : (
                     <div className="space-y-1">
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -339,12 +341,12 @@ export default function LotsPage() {
       ) : filteredLots.length === 0 ? (
         <EmptyState
           icon={<Layers size={36} />}
-          title="No lots found"
+          title={t("lots.noLotsFound")}
           description={searchQuery || statusFilter !== "ALL" ? "Try clearing your search or status filter." : "Create your first lot to track batch numbers, serials, and QA holds."}
           action={
             !searchQuery && statusFilter === "ALL" ? (
               <Button onClick={() => setCreateOpen(true)}>
-                <Plus size={14} /> New Lot
+                <Plus size={14} /> {t("lots.newLot")}
               </Button>
             ) : undefined
           }
@@ -357,14 +359,14 @@ export default function LotsPage() {
                 <th className="py-3 px-4">Lot #</th>
                 <th className="py-3 px-4">{domain.terms.item}</th>
                 <th className="py-3 px-4">Qty</th>
-                <th className="py-3 px-4">Serials</th>
-                <th className="py-3 px-4">Location</th>
-                <th className="py-3 px-4">Expiry</th>
-                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">{t("lots.serials")}</th>
+                <th className="py-3 px-4">{t("allocationDetail.location")}</th>
+                <th className="py-3 px-4">{t("lots.expiry")}</th>
+                <th className="py-3 px-4">{t("allocationDetail.status")}</th>
                 {listCustomFields.map((f) => (
                   <th key={f._id} className="py-3 px-4">{f.name}</th>
                 ))}
-                {canManage && <th className="py-3 px-4 text-right">QA / Recall</th>}
+                {canManage && <th className="py-3 px-4 text-right">{t("lots.qaRecall")}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)] text-sm">
@@ -423,10 +425,10 @@ export default function LotsPage() {
                           onChange={(e) => handleStatusChange(lot._id, e.target.value as LotStatus)}
                           className="input text-xs py-1 px-2 w-32 inline-block"
                         >
-                          <option value="ACTIVE">Active</option>
-                          <option value="QA_HOLD">QA Hold</option>
-                          <option value="RECALLED">Recalled</option>
-                          <option value="EXPIRED">Expired</option>
+                          <option value="ACTIVE">{t("lots.active")}</option>
+                          <option value="QA_HOLD">{t("lots.qaHold")}</option>
+                          <option value="RECALLED">{t("lots.recalled")}</option>
+                          <option value="EXPIRED">{t("lots.expired")}</option>
                         </select>
                       </td>
                     )}
@@ -439,7 +441,7 @@ export default function LotsPage() {
       )}
 
       {/* Create Lot Modal */}
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Create Lot">
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t("lots.createLot")}>
         <form onSubmit={handleCreateLot} className="space-y-4">
           <div>
             <label htmlFor={`${uid}-item`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
@@ -470,7 +472,7 @@ export default function LotsPage() {
                 value={lotNumber}
                 onChange={(e) => setLotNumber(e.target.value)}
                 className="input font-mono"
-                placeholder="LOT-2026-001"
+                placeholder={t("lots.lot2026001")}
               />
             </div>
             <div>
@@ -494,7 +496,7 @@ export default function LotsPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor={`${uid}-status`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Initial Status
+                {t("lots.initialStatus")}
               </label>
               <select
                 id={`${uid}-status`}
@@ -502,15 +504,15 @@ export default function LotsPage() {
                 onChange={(e) => setLotStatus(e.target.value as LotStatus)}
                 className="input"
               >
-                <option value="ACTIVE">Active</option>
-                <option value="QA_HOLD">QA Hold</option>
-                <option value="RECALLED">Recalled</option>
-                <option value="EXPIRED">Expired</option>
+                <option value="ACTIVE">{t("lots.active")}</option>
+                <option value="QA_HOLD">{t("lots.qaHold")}</option>
+                <option value="RECALLED">{t("lots.recalled")}</option>
+                <option value="EXPIRED">{t("lots.expired")}</option>
               </select>
             </div>
             <div>
               <label htmlFor={`${uid}-exp`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Expiry Date
+                {t("lots.expiryDate")}
               </label>
               <input
                 id={`${uid}-exp`}
@@ -536,7 +538,7 @@ export default function LotsPage() {
                 }}
                 className="input"
               >
-                <option value="">Unassigned</option>
+                <option value="">{t("workOrders.unassigned")}</option>
                 {warehouses.map((w) => (
                   <option key={w._id} value={w._id}>{w.name}</option>
                 ))}
@@ -544,7 +546,7 @@ export default function LotsPage() {
             </div>
             <div>
               <label htmlFor={`${uid}-bin`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Storage Bin
+                {t("lots.storageBin")}
               </label>
               <select
                 id={`${uid}-bin`}
@@ -553,7 +555,7 @@ export default function LotsPage() {
                 className="input"
                 disabled={warehouseBins.length === 0}
               >
-                <option value="">None</option>
+                <option value="">{t("lots.none")}</option>
                 {warehouseBins.map((b) => (
                   <option key={b._id} value={b._id}>{b.code}</option>
                 ))}
@@ -563,7 +565,7 @@ export default function LotsPage() {
 
           <div>
             <label htmlFor={`${uid}-serials`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-              Serial Numbers (comma or newline separated)
+              {t("lots.serialNumbersCommaOrNewline")}
             </label>
             <textarea
               id={`${uid}-serials`}
@@ -571,20 +573,20 @@ export default function LotsPage() {
               value={serialsText}
               onChange={(e) => setSerialsText(e.target.value)}
               className="input font-mono text-xs"
-              placeholder="SN-001, SN-002, SN-003"
+              placeholder={t("lots.sn001Sn002Sn")}
             />
           </div>
 
           <div>
             <label htmlFor={`${uid}-notes`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-              Notes
+              {t("cycleCounts.notes")}
             </label>
             <input
               id={`${uid}-notes`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="input"
-              placeholder="Optional QA or batch notes"
+              placeholder={t("lots.optionalQaOrBatchNotes")}
             />
           </div>
 
@@ -596,10 +598,10 @@ export default function LotsPage() {
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" loading={creating}>
-              Create Lot
+              {t("lots.createLot")}
             </Button>
           </div>
         </form>

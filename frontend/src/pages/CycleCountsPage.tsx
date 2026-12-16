@@ -412,7 +412,7 @@ export default function CycleCountsPage() {
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" loading={creating}>
               {t("cycleCounts.createCount")}
@@ -484,7 +484,7 @@ export default function CycleCountsPage() {
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="secondary" onClick={() => setSubmitTargetId(null)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button type="submit" loading={submitting}>
                 {t("cycleCounts.submitForApproval")}

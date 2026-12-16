@@ -43,7 +43,11 @@ for (const d of DIRS) {
     const text = fs.readFileSync(file, "utf8");
     const hits = [];
     for (const { re, group } of PATTERNS) {
-      for (const m of text.matchAll(re)) hits.push(m[group].trim());
+      for (const m of text.matchAll(re)) {
+        const hit = m[group].trim();
+        if (hit === "Promise") continue; // TypeScript generic like Promise<void>, not UI text
+        hits.push(hit);
+      }
     }
     if (hits.length) found[rel] = hits;
   }

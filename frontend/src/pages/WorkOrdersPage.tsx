@@ -360,7 +360,7 @@ export default function WorkOrdersPage() {
                             onClick={() => runAction(`Work order ${wo.orderNumber} cancelled`, () => cancelWorkOrder({ id: wo._id }))}
                             className="text-xs text-rose-600 hover:underline inline-flex items-center gap-1 px-2 py-1"
                           >
-                            <XCircle size={13} /> Cancel
+                            <XCircle size={13} /> {t("common.cancel")}
                           </button>
                         )}
                       </div>
@@ -455,7 +455,7 @@ export default function WorkOrdersPage() {
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" loading={creating}>
               {t("workOrders.createWorkOrder")}
@@ -492,7 +492,7 @@ export default function WorkOrdersPage() {
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="secondary" onClick={() => setCompleteTargetId(null)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button type="submit" loading={completing}>
                 {t("workOrders.completeProduction")}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
@@ -22,6 +23,7 @@ import { PageHeader, Button } from "../components/ui";
 import type { Allocation } from "../types";
 
 function NewAllocationForm({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   const { items, warehouses, itemResources, resources, allocations, allocate, recommendWarehouse } = useData();
   const { addToast } = useToast();
   const uid = useId();
@@ -89,7 +91,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
         binId: binId || undefined,
       });
       if (err) { addToast(err, "error"); return; }
-      addToast("Allocation created successfully", "success");
+      addToast(t("allocations.allocationCreatedSuccessfully"), "success");
       onClose();
     } finally {
       setIsSubmitting(false);
@@ -129,7 +131,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
         {errors.warehouse && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.warehouse}</p>}
         {selectedWarehouse && (
           <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
-            Available: <strong>{remainingCapacity?.toLocaleString()}</strong> units
+            {t("allocations.available")} <strong>{remainingCapacity?.toLocaleString()}</strong> units
           </p>
         )}
       </div>
@@ -138,7 +140,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
         <label htmlFor={`${uid}-qty`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Quantity *</label>
         <input id={`${uid}-qty`} aria-invalid={!!errors.quantity} required type="number" min={1} value={quantity} onChange={(e) => { setQuantity(e.target.value); if (errors.quantity) setErrors(p => ({ ...p, quantity: "" })); }}
           className={`input ${errors.quantity ? "input-error" : ""}`}
-          placeholder="Enter quantity to allocate" />
+          placeholder={t("allocations.enterQuantityToAllocate")} />
         {errors.quantity && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.quantity}</p>}
         {selectedItem && unallocated !== null && (
           <p className={`text-xs mt-1 ${itemQtyOk ? "" : "text-rose-600 dark:text-rose-400"}`} style={itemQtyOk ? { color: "var(--text-muted)" } : undefined}>
@@ -153,7 +155,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
       {recommendations.length > 0 && (
         <div className="rounded-lg px-3 py-2.5 space-y-1.5" style={{ background: "var(--surface-hover)" }}>
           <p className="text-xs font-medium flex items-center gap-1.5" style={{ color: "var(--text-secondary)" }}>
-            <Sparkles size={12} /> Recommended warehouses
+            <Sparkles size={12} /> {t("allocations.recommendedWarehouses")}
           </p>
           {recommendations.map((r) => (
             <button
@@ -182,7 +184,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
       {/* Resource checks */}
       {resourceChecks.length > 0 && qty > 0 && (
         <div className="space-y-1">
-          <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>Resource requirements:</p>
+          <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>{t("allocations.resourceRequirements")}</p>
           {resourceChecks.map((rc) => (
             <div key={rc.name} className={`flex items-center justify-between rounded-lg px-3 py-1.5 text-xs ${rc.ok ? "bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300" : "bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300"}`}>
               <span className="flex items-center gap-1.5">
@@ -198,19 +200,19 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor={`${uid}-batch`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Batch / Lot # (optional)</label>
-          <input id={`${uid}-batch`} value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} className="input" placeholder="e.g. LOT-2026-A" />
+          <input id={`${uid}-batch`} value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} className="input" placeholder={t("allocations.eGLot2026A")} />
         </div>
         <div>
-          <label htmlFor={`${uid}-exp`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Expiry Date (optional)</label>
+          <label htmlFor={`${uid}-exp`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("allocations.expiryDateOptional")}</label>
           <input id={`${uid}-exp`} type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} className="input" />
         </div>
       </div>
 
       {warehouseBins && warehouseBins.length > 0 && (
         <div>
-          <label htmlFor={`${uid}-bin`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Storage Bin / Zone (optional)</label>
+          <label htmlFor={`${uid}-bin`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("allocations.storageBinZoneOptional")}</label>
           <select id={`${uid}-bin`} value={binId} onChange={(e) => setBinId(e.target.value)} className="input">
-            <option value="">No specific bin</option>
+            <option value="">{t("allocations.noSpecificBin")}</option>
             {warehouseBins.map((b) => (
               <option key={b._id} value={b._id}>{b.code}{b.zone ? ` (${b.zone})` : ""}</option>
             ))}
@@ -219,7 +221,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
       )}
 
       <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
+        <button type="button" onClick={onClose} className="btn btn-secondary">{t("common.cancel")}</button>
         <button type="submit" disabled={!canSubmit || isSubmitting}
           className="btn btn-primary disabled:opacity-40 flex items-center gap-2">
           {isSubmitting && <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
@@ -241,6 +243,7 @@ function TransferForm({
   initialQty?: string;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const { items, warehouses, allocations } = useData();
   const { currentOrgId } = useOrganization();
   const { addToast } = useToast();
@@ -293,7 +296,7 @@ function TransferForm({
         quantity: qty,
         notes: notes.trim() || undefined,
       });
-      addToast("Transfer order created (In Transit)", "success");
+      addToast(t("allocations.transferOrderCreatedInTransit"), "success");
       onClose();
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
@@ -348,7 +351,7 @@ function TransferForm({
         <label htmlFor={`${uid}-qty`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
           Quantity *
         </label>
-        <input id={`${uid}-qty`} required type="number" min={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} className="input" placeholder="e.g. 50" />
+        <input id={`${uid}-qty`} required type="number" min={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} className="input" placeholder={t("allocations.eG50")} />
         {itemId && toWarehouseId && (
           <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
             Available in source: {maxInSource.toLocaleString()} · Destination free capacity: {toFree.toLocaleString()}
@@ -358,13 +361,13 @@ function TransferForm({
 
       <div>
         <label htmlFor={`${uid}-notes`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
-          Notes (optional)
+          {t("allocations.notesOptional")}
         </label>
-        <input id={`${uid}-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} className="input" placeholder="e.g. Rebalancing overloaded silo" />
+        <input id={`${uid}-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} className="input" placeholder={t("allocations.eGRebalancingOverloadedSilo")} />
       </div>
 
       <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
+        <button type="button" onClick={onClose} className="btn btn-secondary">{t("common.cancel")}</button>
         <button type="submit" disabled={!canSubmit || isSubmitting} className="btn btn-primary disabled:opacity-40">
           {isSubmitting ? "Creating…" : "Create Transfer"}
         </button>
@@ -374,6 +377,7 @@ function TransferForm({
 }
 
 export default function AllocationsPage() {
+  const { t } = useTranslation();
   const { allocations, deallocate, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
@@ -404,7 +408,7 @@ export default function AllocationsPage() {
   async function handleReceiveTransfer(id: Id<"transfers">) {
     try {
       await receiveTransferMutation({ id });
-      addToast("Transfer received into destination warehouse", "success");
+      addToast(t("allocations.transferReceivedIntoDestinationWarehouse"), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     }
@@ -413,7 +417,7 @@ export default function AllocationsPage() {
   async function handleCancelTransfer(id: Id<"transfers">) {
     try {
       await cancelTransferMutation({ id });
-      addToast("Transfer cancelled and stock restored", "info");
+      addToast(t("allocations.transferCancelledAndStockRestored"), "info");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     }
@@ -451,7 +455,7 @@ export default function AllocationsPage() {
     if (!deallocateTarget) return;
     const err = await deallocate(deallocateTarget._id);
     if (err) { addToast(err, "error"); return; }
-    addToast("Allocation removed — capacity and resources restored", "info");
+    addToast(t("allocations.allocationRemovedCapacityAndResources"), "info");
   }
 
   // Bulk operations
@@ -504,7 +508,7 @@ export default function AllocationsPage() {
     a.download = `allocations_${new Date().toISOString().split("T")[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    addToast("Allocations exported to CSV", "success");
+    addToast(t("allocations.allocationsExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
@@ -529,15 +533,15 @@ export default function AllocationsPage() {
           <>
             <Button variant="secondary" onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
-              Export CSV
+              {t("auditLog.exportCsv")}
             </Button>
             <Button variant="secondary" onClick={handleExportExcel}>
               <Download size={14} aria-hidden="true" />
-              Export Excel
+              {t("allocations.exportExcel")}
             </Button>
             <Button variant="secondary" onClick={() => setTransferOpen(true)}>
               <ArrowLeftRight size={14} aria-hidden="true" />
-              Transfer Stock
+              {t("allocations.transferStock")}
             </Button>
             <Button
               variant={bulkSelectMode ? "primary" : "secondary"}
@@ -580,11 +584,11 @@ export default function AllocationsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ background: "var(--surface-subtle)", borderBottom: "1px solid var(--border)" }}>
-                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Item</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Route</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Quantity</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Status</th>
-                <th className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Actions</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t("customFieldsPage.item")}</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t("allocations.route")}</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t("itemDetail.quantity")}</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t("allocationDetail.status")}</th>
+                <th className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -595,30 +599,30 @@ export default function AllocationsPage() {
                   </td>
                 </tr>
               ) : (
-                (transfers ?? []).map((t) => (
-                  <tr key={t._id} style={{ borderBottom: "1px solid var(--border-light)" }}>
-                    <td className="px-5 py-3.5 font-medium text-[var(--text-primary)]">{t.itemName}</td>
-                    <td className="px-5 py-3.5 text-[var(--text-secondary)]">{t.fromWarehouseName} → {t.toWarehouseName}</td>
-                    <td className="px-5 py-3.5 font-mono tabular-nums text-[var(--text-primary)]">{t.quantity.toLocaleString()}</td>
+                (transfers ?? []).map((tr) => (
+                  <tr key={tr._id} style={{ borderBottom: "1px solid var(--border-light)" }}>
+                    <td className="px-5 py-3.5 font-medium text-[var(--text-primary)]">{tr.itemName}</td>
+                    <td className="px-5 py-3.5 text-[var(--text-secondary)]">{tr.fromWarehouseName} → {tr.toWarehouseName}</td>
+                    <td className="px-5 py-3.5 font-mono tabular-nums text-[var(--text-primary)]">{tr.quantity.toLocaleString()}</td>
                     <td className="px-5 py-3.5">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                        t.status === "RECEIVED"
+                        tr.status === "RECEIVED"
                           ? "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300"
-                          : t.status === "CANCELLED"
+                          : tr.status === "CANCELLED"
                             ? "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
                             : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
                       }`}>
-                        {t.status === "IN_TRANSIT" ? "In Transit" : t.status === "RECEIVED" ? "Received" : "Cancelled"}
+                        {tr.status === "IN_TRANSIT" ? "In Transit" : tr.status === "RECEIVED" ? "Received" : "Cancelled"}
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      {t.status === "IN_TRANSIT" && (
+                      {tr.status === "IN_TRANSIT" && (
                         <div className="flex justify-end gap-2">
-                          <button type="button" onClick={() => handleReceiveTransfer(t._id)} className="btn btn-primary text-xs py-1 px-2.5">
-                            Receive
+                          <button type="button" onClick={() => handleReceiveTransfer(tr._id)} className="btn btn-primary text-xs py-1 px-2.5">
+                            {t("allocations.receive")}
                           </button>
-                          <button type="button" onClick={() => handleCancelTransfer(t._id)} className="btn btn-secondary text-xs py-1 px-2.5">
-                            Cancel
+                          <button type="button" onClick={() => handleCancelTransfer(tr._id)} className="btn btn-secondary text-xs py-1 px-2.5">
+                            {t("common.cancel")}
                           </button>
                         </div>
                       )}
@@ -641,7 +645,7 @@ export default function AllocationsPage() {
             </span>
             <button onClick={handleBulkDeallocate}
               className="px-3 py-1 text-xs bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-300 rounded-md hover:bg-red-200 dark:hover:bg-red-700">
-              Deallocate All
+              {t("allocations.deallocateAll")}
             </button>
           </div>
         </div>
@@ -649,13 +653,13 @@ export default function AllocationsPage() {
 
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
         <SearchBar
-          placeholder="Search by item, warehouse, or batch…"
+          placeholder={t("allocations.searchByItemWarehouseOr")}
           onSearch={setSearch}
           delay={300}
           className="flex-1"
         />
         <select
-          aria-label="Sort allocations"
+          aria-label={t("allocations.sortAllocations")}
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as "newest" | "fefo")}
           className="input w-full sm:w-52"
@@ -670,9 +674,9 @@ export default function AllocationsPage() {
       ) : allocations.length === 0 ? (
         <EmptyState
           icon={<Plus size={28} />}
-          title="No allocations yet"
+          title={t("allocations.noAllocationsYet")}
           description="Allocate a item to a warehouse to see it here."
-          action={<button onClick={() => setCreateOpen(true)} className="btn btn-primary">New Allocation</button>}
+          action={<button onClick={() => setCreateOpen(true)} className="btn btn-primary">{t("allocations.newAllocation")}</button>}
         />
       ) : (
       <div className="card overflow-hidden">
@@ -681,23 +685,23 @@ export default function AllocationsPage() {
             <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
               {bulkSelectMode && (
                 <th scope="col" className="px-5 py-3.5">
-                  <input type="checkbox" aria-label="Select all allocations on this page"
+                  <input type="checkbox" aria-label={t("allocations.selectAllAllocationsOnThis")}
                     checked={selectedAllocations.size === paginatedData.items.length && paginatedData.items.length > 0}
                     onChange={toggleSelectAll}
                     className="rounded border-gray-300 text-green-600 focus:ring-green-500" />
                 </th>
               )}
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Item</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Warehouse</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Quantity</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Allocated By</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Date</th>
-              <th scope="col" className="px-5 py-3.5"><span className="sr-only">Actions</span></th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.item")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.warehouse")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("itemDetail.quantity")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.allocatedBy")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("itemDetail.date")}</th>
+              <th scope="col" className="px-5 py-3.5"><span className="sr-only">{t("common.actions")}</span></th>
             </tr>
           </thead>
           <tbody>
             {paginatedData.items.length === 0 && (
-              <tr><td colSpan={bulkSelectMode ? 7 : 6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No allocations match your search</td></tr>
+              <tr><td colSpan={bulkSelectMode ? 7 : 6} className="text-center py-10" style={{ color: "var(--text-muted)" }}>{t("allocations.noAllocationsMatchYourSearch")}</td></tr>
             )}
             {paginatedData.items.map((a) => (
               <tr key={a._id} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
@@ -749,7 +753,7 @@ export default function AllocationsPage() {
                       aria-label={`View details for ${a.itemName ?? "allocation"}`}
                     >
                       <Eye size={13} aria-hidden="true" />
-                      View
+                      {t("allocations.view")}
                     </button>
                     <button
                       onClick={() => setDeallocateTarget(a)}
@@ -761,7 +765,7 @@ export default function AllocationsPage() {
                         borderColor: "var(--status-danger-border)",
                       }}
                     >
-                      Deallocate
+                      {t("allocations.deallocate")}
                     </button>
                   </div>
                 </td>
@@ -800,7 +804,7 @@ export default function AllocationsPage() {
           setTransferOpen(false);
           if (searchParams.get("transferFrom")) setSearchParams({});
         }}
-        title="Transfer Stock Between Warehouses"
+        title={t("allocations.transferStockBetweenWarehouses")}
       >
         <TransferForm
           initialFromName={searchParams.get("transferFrom") ?? undefined}
@@ -818,7 +822,7 @@ export default function AllocationsPage() {
         open={!!deallocateTarget}
         onClose={() => setDeallocateTarget(null)}
         onConfirm={handleDeallocate}
-        title="Deallocate"
+        title={t("allocations.deallocate")}
         confirmLabel="Deallocate"
         message={`Remove allocation of ${deallocateTarget?.allocatedQuantity} units of "${deallocateTarget?.itemName ?? "unknown item"}" from "${deallocateTarget?.warehouseName ?? "unknown warehouse"}"? Resources will be restored.`}
       />

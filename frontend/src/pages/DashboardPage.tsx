@@ -50,8 +50,9 @@ const SEV_STYLE: Record<string, { bg: string; border: string; text: string }> = 
 };
 
 function ChartFallback() {
+  const { t } = useTranslation();
   return (
-    <div role="status" aria-label="Loading chart" className="h-[200px] flex items-center justify-center">
+    <div role="status" aria-label={t("dashboard.loadingChart")} className="h-[200px] flex items-center justify-center">
       <div className="w-6 h-6 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
     </div>
   );
@@ -182,7 +183,7 @@ export default function DashboardPage() {
         templateId: selectedOrganization?.industry ?? "AGRICULTURE",
         widgets: normalized,
       });
-      addToast("Dashboard layout saved", "success");
+      addToast(t("dashboard.dashboardLayoutSaved"), "success");
       setEditMode(false);
     } catch (e) {
       addToast(getFriendlyErrorMessage(e), "error");
@@ -200,7 +201,7 @@ export default function DashboardPage() {
         scope: parsedScope.scope,
         scopeId: parsedScope.scopeId,
       });
-      addToast("Dashboard reset to default", "info");
+      addToast(t("dashboard.dashboardResetToDefault"), "info");
       setEditMode(false);
     } catch (e) {
       addToast(getFriendlyErrorMessage(e), "error");
@@ -337,20 +338,20 @@ export default function DashboardPage() {
         return (
           <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Quick actions
+              {t("dashboard.quickActions")}
             </span>
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="sm" onClick={() => navigate("/allocations")}>
-                New allocation
+                {t("dashboard.newAllocation")}
               </Button>
               <Button variant="secondary" size="sm" onClick={() => navigate("/sales-orders")}>
-                Sales orders
+                {t("dashboard.salesOrders")}
               </Button>
               <Button variant="secondary" size="sm" onClick={() => navigate("/cycle-counts")}>
-                Cycle counts
+                {t("dashboard.cycleCounts")}
               </Button>
               <Button variant="secondary" size="sm" onClick={() => navigate("/lots")}>
-                Lots & recall
+                {t("dashboard.lotsRecall")}
               </Button>
             </div>
           </Card>
@@ -359,7 +360,7 @@ export default function DashboardPage() {
       case "warehouse_util_chart":
         return (
           <Card>
-            <CardHeader title="Warehouse Utilization" description="Used vs. available capacity per facility" />
+            <CardHeader title={t("dashboard.warehouseUtilization")} description="Used vs. available capacity per facility" />
             <CardBody>
               <Suspense fallback={<ChartFallback />}>
                 <LazyWarehouseChart data={warehouseUtilData} />
@@ -383,7 +384,7 @@ export default function DashboardPage() {
       case "resource_stock_chart":
         return (
           <Card>
-            <CardHeader title="Resource Stock Levels" description="Current on-hand quantities" />
+            <CardHeader title={t("dashboard.resourceStockLevels")} description="Current on-hand quantities" />
             <CardBody>
               <Suspense fallback={<ChartFallback />}>
                 <LazyResourceStockChart data={resourceData} />
@@ -395,7 +396,7 @@ export default function DashboardPage() {
       case "allocation_history_chart":
         return (
           <Card>
-            <CardHeader title="Allocation History" description="Daily and cumulative allocated volume" />
+            <CardHeader title={t("itemDetail.allocationHistory")} description="Daily and cumulative allocated volume" />
             <CardBody>
               <Suspense fallback={<ChartFallback />}>
                 <LazyAllocationHistoryChart data={allocationHistoryData} />
@@ -407,7 +408,7 @@ export default function DashboardPage() {
       case "capacity_heatmap":
         return (
           <Card>
-            <CardHeader title="Facility Capacity Heatmap" description="Utilization across all warehouses" />
+            <CardHeader title={t("dashboard.facilityCapacityHeatmap")} description="Utilization across all warehouses" />
             <CardBody>
               <Suspense fallback={<ChartFallback />}>
                 <LazyWarehouseHeatmap onWarehouseClick={() => navigate("/warehouses")} />
@@ -420,16 +421,16 @@ export default function DashboardPage() {
         return (
           <Card>
             <CardHeader
-              title="Low-stock watchlist"
+              title={t("dashboard.lowStockWatchlist")}
               actions={
                 <Button variant="ghost" size="sm" onClick={() => navigate("/resources")}>
-                  View all <ArrowUpRight size={13} aria-hidden="true" />
+                  {t("common.viewAll")} <ArrowUpRight size={13} aria-hidden="true" />
                 </Button>
               }
             />
             <CardBody className="p-0">
               {lowStockResources.length === 0 ? (
-                <p className="p-5 text-xs text-[var(--text-muted)]">All supplies are above reorder thresholds.</p>
+                <p className="p-5 text-xs text-[var(--text-muted)]">{t("dashboard.allSuppliesAreAboveReorder")}</p>
               ) : (
                 <ul className="divide-y divide-[var(--border-light)]">
                   {lowStockResources.slice(0, 6).map((r) => (
@@ -450,16 +451,16 @@ export default function DashboardPage() {
         return (
           <Card>
             <CardHeader
-              title="Expiring & QA lots"
+              title={t("dashboard.expiringQaLots")}
               actions={
                 <Button variant="ghost" size="sm" onClick={() => navigate("/lots")}>
-                  View all <ArrowUpRight size={13} aria-hidden="true" />
+                  {t("common.viewAll")} <ArrowUpRight size={13} aria-hidden="true" />
                 </Button>
               }
             />
             <CardBody className="p-0">
               {!lots || lots.length === 0 ? (
-                <p className="p-5 text-xs text-[var(--text-muted)]">No lots tracked yet.</p>
+                <p className="p-5 text-xs text-[var(--text-muted)]">{t("dashboard.noLotsTrackedYet")}</p>
               ) : (
                 <ul className="divide-y divide-[var(--border-light)]">
                   {lots
@@ -487,22 +488,22 @@ export default function DashboardPage() {
         return (
           <Card>
             <CardHeader
-              title="Open orders"
+              title={t("dashboard.openOrders")}
               actions={
                 <Button variant="ghost" size="sm" onClick={() => navigate("/sales-orders")}>
-                  Orders <ArrowUpRight size={13} aria-hidden="true" />
+                  {t("dashboard.orders")} <ArrowUpRight size={13} aria-hidden="true" />
                 </Button>
               }
             />
             <CardBody className="space-y-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-[var(--text-secondary)]">Open sales orders</span>
+                <span className="text-[var(--text-secondary)]">{t("dashboard.openSalesOrders")}</span>
                 <span className="font-mono font-semibold tabular-nums">
                   {(salesOrders ?? []).filter((o) => o.status !== "SHIPPED" && o.status !== "CANCELLED").length}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[var(--text-secondary)]">Pending purchase orders</span>
+                <span className="text-[var(--text-secondary)]">{t("dashboard.pendingPurchaseOrders")}</span>
                 <span className="font-mono font-semibold tabular-nums">
                   {(purchaseOrders ?? []).filter((o) => o.status !== "RECEIVED" && o.status !== "CANCELLED").length}
                 </span>
@@ -515,16 +516,16 @@ export default function DashboardPage() {
         return (
           <Card>
             <CardHeader
-              title="Recent activity"
+              title={t("dashboard.recentActivity")}
               actions={
                 <Button variant="ghost" size="sm" onClick={() => navigate("/audit-log")}>
-                  Audit log <ArrowUpRight size={13} aria-hidden="true" />
+                  {t("dashboard.auditLog")} <ArrowUpRight size={13} aria-hidden="true" />
                 </Button>
               }
             />
             <CardBody className="p-0">
               {!recentActivity || recentActivity.length === 0 ? (
-                <p className="p-5 text-xs text-[var(--text-muted)]">No recent activity.</p>
+                <p className="p-5 text-xs text-[var(--text-muted)]">{t("dashboard.noRecentActivity")}</p>
               ) : (
                 <ul className="divide-y divide-[var(--border-light)]">
                   {recentActivity.map((log) => (
@@ -545,26 +546,26 @@ export default function DashboardPage() {
         return (
           <Card>
             <CardHeader
-              title="Inventory valuation snapshot"
+              title={t("dashboard.inventoryValuationSnapshot")}
               actions={
                 <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}>
-                  Reports <ArrowUpRight size={13} aria-hidden="true" />
+                  {t("nav.reports")} <ArrowUpRight size={13} aria-hidden="true" />
                 </Button>
               }
             />
             <CardBody className="grid grid-cols-3 gap-4 text-xs">
               <div>
-                <p className="text-[var(--text-muted)]">Method</p>
+                <p className="text-[var(--text-muted)]">{t("dashboard.method")}</p>
                 <p className="font-mono font-semibold mt-1">{valuationReport?.method ?? "—"}</p>
               </div>
               <div>
-                <p className="text-[var(--text-muted)]">Items value</p>
+                <p className="text-[var(--text-muted)]">{t("dashboard.itemsValue")}</p>
                 <p className="font-mono font-semibold tabular-nums mt-1">
                   ${(valuationReport?.totalItemsValue ?? 0).toLocaleString()}
                 </p>
               </div>
               <div>
-                <p className="text-[var(--text-muted)]">Total valuation</p>
+                <p className="text-[var(--text-muted)]">{t("dashboard.totalValuation")}</p>
                 <p className="font-mono font-semibold tabular-nums mt-1">
                   ${(valuationReport?.totalInventoryValue ?? 0).toLocaleString()}
                 </p>
@@ -578,28 +579,28 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <Card>
               <CardHeader
-                title="Recent Allocations"
+                title={t("dashboard.recentAllocations")}
                 actions={
                   <Button variant="ghost" size="sm" onClick={() => navigate("/allocations")}>
-                    View all
+                    {t("common.viewAll")}
                     <ArrowUpRight size={13} aria-hidden="true" />
                   </Button>
                 }
               />
               <CardBody className="p-0">
                 {isLoading && recentAllocations.length === 0 ? (
-                  <div role="status" aria-label="Loading allocations" className="py-12 flex justify-center">
+                  <div role="status" aria-label={t("dashboard.loadingAllocations")} className="py-12 flex justify-center">
                     <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : recentAllocations.length === 0 ? (
                   <div className="p-5">
                     <EmptyState
                       icon={<GitMerge size={20} />}
-                      title="No allocations yet"
+                      title={t("allocations.noAllocationsYet")}
                       description="Allocate a item batch to a warehouse to track storage usage."
                       action={
                         <Button variant="secondary" size="sm" onClick={() => navigate("/allocations")}>
-                          Create allocation
+                          {t("dashboard.createAllocation")}
                         </Button>
                       }
                     />
@@ -634,23 +635,23 @@ export default function DashboardPage() {
 
             <Card>
               <CardHeader
-                title="Operational Insights"
+                title={t("dashboard.operationalInsights")}
                 actions={
                   <Button variant="ghost" size="sm" onClick={() => navigate("/ai-insights")}>
-                    View all
+                    {t("common.viewAll")}
                     <ArrowUpRight size={13} aria-hidden="true" />
                   </Button>
                 }
               />
               <CardBody>
                 {isLoading && topSuggestions.length === 0 ? (
-                  <div role="status" aria-label="Loading insights" className="py-12 flex justify-center">
+                  <div role="status" aria-label={t("dashboard.loadingInsights")} className="py-12 flex justify-center">
                     <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
                   </div>
                 ) : topSuggestions.length === 0 ? (
                   <EmptyState
                     icon={<BrainCircuit size={20} />}
-                    title="No insights available"
+                    title={t("dashboard.noInsightsAvailable")}
                     description="Capacity and depletion recommendations appear automatically as records grow."
                   />
                 ) : (
@@ -731,9 +732,9 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <label className="text-xs font-medium text-[var(--text-secondary)]">
-                Editing scope:
+                {t("dashboard.editingScope")}
                 <select
-                  aria-label="Layout scope"
+                  aria-label={t("dashboard.layoutScope")}
                   value={editScopeKey}
                   onChange={(e) => {
                     setDraftWidgets(null);
@@ -741,16 +742,16 @@ export default function DashboardPage() {
                   }}
                   className="input text-xs ml-2 w-48 py-1"
                 >
-                  <option value="org">Organization default</option>
+                  <option value="org">{t("dashboard.organizationDefault")}</option>
                   <option value="role:ADMIN">Role: ADMIN</option>
                   <option value="role:MANAGER">Role: MANAGER</option>
                   <option value="role:OPERATOR">Role: OPERATOR</option>
-                  <option value="user">My personal layout</option>
+                  <option value="user">{t("dashboard.myPersonalLayout")}</option>
                 </select>
               </label>
 
               <select
-                aria-label="Add widget"
+                aria-label={t("dashboard.addWidget")}
                 value=""
                 onChange={(e) => {
                   if (e.target.value) addWidget(e.target.value as DashboardWidgetType);
@@ -768,10 +769,10 @@ export default function DashboardPage() {
 
             <div className="flex items-center gap-2">
               <Button variant="secondary" size="sm" onClick={handleResetLayout} loading={savingLayout}>
-                <RotateCcw size={13} aria-hidden="true" /> Reset default
+                <RotateCcw size={13} aria-hidden="true" /> {t("dashboard.resetDefault")}
               </Button>
               <Button variant="primary" size="sm" onClick={handleSaveLayout} loading={savingLayout}>
-                <Save size={13} aria-hidden="true" /> Save layout
+                <Save size={13} aria-hidden="true" /> {t("dashboard.saveLayout")}
               </Button>
             </div>
           </div>
@@ -782,7 +783,7 @@ export default function DashboardPage() {
         <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              Organization has no records yet
+              {t("dashboard.organizationHasNoRecordsYet")}
             </h2>
             <p className="text-xs text-[var(--text-secondary)] mt-1">
               {canManage
@@ -794,10 +795,10 @@ export default function DashboardPage() {
             <div className="flex flex-wrap gap-2 flex-shrink-0">
               <Button variant="secondary" onClick={() => navigate("/warehouses")}>
                 <Plus size={14} aria-hidden="true" />
-                Add warehouse
+                {t("dashboard.addWarehouse")}
               </Button>
               <Button variant="primary" loading={seeding} onClick={handleLoadSample}>
-                Load sample data
+                {t("dashboard.loadSampleData")}
               </Button>
             </div>
           )}
@@ -816,7 +817,7 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => toggleWidth(idx)}
-                    title="Toggle width (1 or 2 columns)"
+                    title={t("dashboard.toggleWidth1Or2")}
                     className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)]"
                   >
                     <Columns2 size={13} />
@@ -825,7 +826,7 @@ export default function DashboardPage() {
                     type="button"
                     onClick={() => moveWidget(idx, -1)}
                     disabled={idx === 0}
-                    title="Move up"
+                    title={t("dashboard.moveUp")}
                     className="p-1 rounded hover:bg-[var(--surface-hover)] disabled:opacity-40"
                   >
                     <ArrowUp size={13} />
@@ -834,7 +835,7 @@ export default function DashboardPage() {
                     type="button"
                     onClick={() => moveWidget(idx, 1)}
                     disabled={idx === activeWidgets.length - 1}
-                    title="Move down"
+                    title={t("dashboard.moveDown")}
                     className="p-1 rounded hover:bg-[var(--surface-hover)] disabled:opacity-40"
                   >
                     <ArrowDown size={13} />
@@ -842,7 +843,7 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => removeWidget(idx)}
-                    title="Remove widget"
+                    title={t("dashboard.removeWidget")}
                     className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--status-danger-text)]"
                   >
                     <Trash2 size={13} />
