@@ -35,6 +35,22 @@ export default defineSchema({
     .index("by_token_hash", ["refreshTokenHash"])
     .index("by_user", ["userId"]),
 
+  // Email invitations into an organization. Only a SHA-256 hash of the emailed token is stored.
+  orgInvites: defineTable({
+    organizationId: v.id("organizations"),
+    email: v.string(),
+    role: v.union(v.literal("ADMIN"), v.literal("MANAGER"), v.literal("OPERATOR")),
+    tokenHash: v.string(),
+    invitedBy: v.id("users"),
+    createdAt: v.number(),
+    expiresAt: v.number(),
+    acceptedAt: v.optional(v.number()),
+    revokedAt: v.optional(v.number()),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_token_hash", ["tokenHash"])
+    .index("by_org_email", ["organizationId", "email"]),
+
   // One-time tokens for email verification and password reset (hash only).
   authTokens: defineTable({
     userId: v.id("users"),

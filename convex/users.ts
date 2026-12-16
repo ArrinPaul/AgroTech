@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 import { toPublicUser } from "./lib/auth";
+import { assertCanMoveIntoOrganization } from "./lib/membership";
 
 const roleValidator = v.union(v.literal("ADMIN"), v.literal("MANAGER"), v.literal("OPERATOR"));
 
@@ -92,34 +93,7 @@ export const addMemberByEmail = orgMutation({
     if (!target) {
       throw new ConvexError("No account with that email. Ask them to sign up first, then add them here.");
     }
-    if (target.organizationId === me.organizationId) {
-      throw new ConvexError("That person is already in your organization.");
-    }
-
-    const oldOrgId = target.organizationId;
-    if (oldOrgId) {
-      const members = await ctx.db
-        .query("users")
-        .withIndex("by_organization", (q) => q.eq("organizationId", oldOrgId))
-        .take(2);
-      const hasWarehouse = await ctx.db
-        .query("warehouses")
-        .withIndex("by_organization", (q) => q.eq("organizationId", oldOrgId))
-        .first();
-      const hasItem = await ctx.db
-        .query("items")
-        .withIndex("by_organization", (q) => q.eq("organizationId", oldOrgId))
-        .first();
-      const hasResource = await ctx.db
-        .query("resources")
-        .withIndex("by_organization", (q) => q.eq("organizationId", oldOrgId))
-        .first();
-      if (members.length > 1 || hasWarehouse || hasItem || hasResource) {
-        throw new ConvexError(
-          "That person already belongs to an active organization, so they can't be added. Ask them to leave it or use a different account."
-        );
-      }
-    }
+    await assertCanMoveIntoOrganization(ctx, target, ctx.orgId);
 
     await ctx.db.patch(target._id, { organizationId: ctx.orgId, role: args.role, updatedAt: Date.now() });
     await logAudit(ctx, {
