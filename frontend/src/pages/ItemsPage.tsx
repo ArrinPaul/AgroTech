@@ -715,6 +715,7 @@ export default function ItemsPage() {
         <SearchBar
           placeholder={`Search ${domain.terms.items.toLowerCase()} by name...`}
           onSearch={setSearchQuery}
+          value={searchQuery}
           delay={300}
           className="flex-1 min-w-48"
         />

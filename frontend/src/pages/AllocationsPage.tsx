@@ -16,6 +16,7 @@ import { getDomainConfig } from "../config/domain";
 import Modal from "../components/Modal";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { SavedViewsBar } from "../components/SavedViewsBar";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
 import EmptyState from "../components/EmptyState";
@@ -651,6 +652,7 @@ export default function AllocationsPage() {
         <SearchBar
           placeholder={t("allocations.searchByItemWarehouseOr")}
           onSearch={setSearch}
+          value={search}
           delay={300}
           className="flex-1"
         />
@@ -664,6 +666,16 @@ export default function AllocationsPage() {
           <option value="fefo">{t("allocations.sortFefoEarliestExpiry")}</option>
         </select>
       </div>
+
+      <SavedViewsBar
+        entity="allocations"
+        currentView={{ filters: { search, sortBy } }}
+        onApplyView={(v) => {
+          const f = v.filters ?? {};
+          setSearch(typeof f.search === "string" ? f.search : "");
+          setSortBy(f.sortBy === "fefo" ? "fefo" : "newest");
+        }}
+      />
 
       {isLoading && allocations.length === 0 ? (
         <SkeletonTable rows={5} cols={5} />

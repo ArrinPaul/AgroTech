@@ -18,6 +18,7 @@ import { exportBarcodeLabels } from "../utils/labelExport";
 import { exportToExcel } from "../utils/exportUtils";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { SavedViewsBar } from "../components/SavedViewsBar";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
 import EmptyState from "../components/EmptyState";
@@ -759,6 +760,7 @@ export default function ResourcesPage() {
         <SearchBar
           placeholder={t("resources.searchResourcesByName")}
           onSearch={setSearch}
+          value={search}
           delay={300}
           className="flex-1 min-w-48"
         />
@@ -783,6 +785,16 @@ export default function ResourcesPage() {
           ))}
         </div>
       </div>
+
+      <SavedViewsBar
+        entity="resources"
+        currentView={{ filters: { search, typeFilter } }}
+        onApplyView={(v) => {
+          const f = v.filters ?? {};
+          setSearch(typeof f.search === "string" ? f.search : "");
+          setTypeFilter(typeof f.typeFilter === "string" ? (f.typeFilter as ResourceType | "ALL") : "ALL");
+        }}
+      />
 
       {/* Table */}
       {isLoading && resources.length === 0 ? (

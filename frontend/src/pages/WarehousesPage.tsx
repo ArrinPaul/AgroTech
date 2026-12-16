@@ -15,6 +15,7 @@ import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { SavedViewsBar } from "../components/SavedViewsBar";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
 import EmptyState from "../components/EmptyState";
@@ -410,7 +411,17 @@ export default function WarehousesPage() {
       <SearchBar
         placeholder={t("warehouses.searchWarehousesByNameOr")}
         onSearch={setSearchQuery}
+        value={searchQuery}
         delay={300}
+      />
+
+      <SavedViewsBar
+        entity="warehouses"
+        currentView={{ filters: { searchQuery } }}
+        onApplyView={(v) => {
+          const f = v.filters ?? {};
+          setSearchQuery(typeof f.searchQuery === "string" ? f.searchQuery : "");
+        }}
       />
 
       {bulkSelectMode && selectedWarehouses.size > 0 && (
