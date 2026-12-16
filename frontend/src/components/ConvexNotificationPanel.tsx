@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useCallback } from "react";
 import { Bell, X, Check, AlertTriangle, Info, CheckCircle, XCircle, Trash2, RefreshCw } from "lucide-react";
 import { useQuery, useMutation } from "convex/react";
@@ -45,6 +46,7 @@ function formatRelativeTime(timestamp: number): string {
 }
 
 export default function ConvexNotificationPanel() {
+  const { t } = useTranslation();
   const { selectedOrganization } = useOrganization();
   const [isOpen, setIsOpen] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -157,8 +159,8 @@ export default function ConvexNotificationPanel() {
                   onClick={handleScan}
                   disabled={scanning}
                   className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded disabled:opacity-50"
-                  title="Check warehouses and stock now"
-                  aria-label="Check for new alerts"
+                  title={t("notifications.checkNow")}
+                  aria-label={t("notifications.checkAlerts")}
                 >
                   <RefreshCw size={14} className={scanning ? "animate-spin" : ""} />
                 </button>
@@ -167,7 +169,7 @@ export default function ConvexNotificationPanel() {
                     onClick={handleMarkAllAsRead}
                     className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
                   >
-                    Mark all read
+                    {t("notifications.markAllRead")}
                   </button>
                 )}
                 {alertList.some(a => a.dismissed) && (
@@ -177,7 +179,7 @@ export default function ConvexNotificationPanel() {
                       onClick={handleClearDismissed}
                       className="text-xs text-red-600 dark:text-red-400 hover:underline"
                     >
-                      Clear dismissed
+                      {t("notifications.clearDismissed")}
                     </button>
                   </>
                 )}
@@ -189,8 +191,8 @@ export default function ConvexNotificationPanel() {
               {alertList.length === 0 ? (
                 <div className="p-8 text-center" style={{ color: "var(--text-muted)" }}>
                   <Bell size={28} className="mx-auto mb-2 opacity-30" />
-                  <p className="text-sm font-medium">All clear!</p>
-                  <p className="text-xs mt-1">No notifications right now</p>
+                  <p className="text-sm font-medium">{t("notifications.allClear")}</p>
+                  <p className="text-xs mt-1">{t("notifications.none")}</p>
                 </div>
               ) : (
                 alertList.map((alert) => {
@@ -226,7 +228,7 @@ export default function ConvexNotificationPanel() {
                                 <button
                                   onClick={() => handleMarkAsRead(alert._id)}
                                   className="p-1 text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 rounded"
-                                  title="Mark as read"
+                                  title={t("notifications.markRead")}
                                 >
                                   <Check size={12} />
                                 </button>
@@ -235,7 +237,7 @@ export default function ConvexNotificationPanel() {
                                 <button
                                   onClick={() => handleDismiss(alert._id)}
                                   className="p-1 text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded"
-                                  title="Dismiss"
+                                  title={t("notifications.dismiss")}
                                 >
                                   <X size={12} />
                                 </button>
@@ -243,7 +245,7 @@ export default function ConvexNotificationPanel() {
                               <button
                                 onClick={() => handleDelete(alert._id)}
                                 className="p-1 text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded"
-                                title="Delete"
+                                title={t("common.delete")}
                               >
                                 <Trash2 size={12} />
                               </button>

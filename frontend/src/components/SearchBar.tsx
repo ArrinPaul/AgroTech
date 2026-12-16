@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useRef, useEffect, useMemo, useId } from "react";
 import { 
   Search, 
@@ -71,6 +72,7 @@ export default function SearchBar({
   value = "",
   autoFocus = false,
 }: SearchBarProps) {
+  const { t } = useTranslation();
   const [searchValue, setSearchValue] = useState(value);
   const [showFilters, setShowFilters] = useState(false);
   const [filterValues, setFilterValues] = useState<Record<string, unknown>>({});
@@ -319,7 +321,7 @@ export default function SearchBar({
           {searchValue && (
             <button
               type="button"
-              aria-label="Clear search"
+              aria-label={t("common.clearSearch")}
               onClick={clearSearch}
               className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
@@ -341,7 +343,7 @@ export default function SearchBar({
             }`}
           >
             <SlidersHorizontal size={18} />
-            <span>Filters</span>
+            <span>{t("common.filters")}</span>
             {activeFiltersCount > 0 && (
               <span className="ml-1 px-1.5 py-0.5 text-[11px] font-mono rounded-sm bg-[var(--accent)] text-white">
                 {activeFiltersCount}
@@ -360,7 +362,7 @@ export default function SearchBar({
           style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
         >
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-medium" style={{ color: "var(--text-primary)" }}>Filters</h3>
+            <h3 className="font-medium" style={{ color: "var(--text-primary)" }}>{t("common.filters")}</h3>
             {activeFiltersCount > 0 && (
               <button
                 type="button"
@@ -386,7 +388,7 @@ export default function SearchBar({
               onClick={() => setShowFilters(false)}
               className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
-              Apply Filters
+              {t("common.applyFilters")}
             </button>
           </div>
         </div>

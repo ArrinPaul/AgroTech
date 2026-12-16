@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
@@ -13,6 +14,7 @@ export function Drawer({
   title: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(open, panelRef);
@@ -56,7 +58,7 @@ export function Drawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close panel"
+            aria-label={t("common.closePanel")}
             className="btn btn-ghost p-1.5"
           >
             <X size={16} aria-hidden="true" />

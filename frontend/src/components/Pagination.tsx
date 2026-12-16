@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 interface PaginationProps {
   currentPage: number;
   totalPages: number;
@@ -21,6 +22,7 @@ export default function Pagination({
   onItemsPerPageChange,
   showItemsPerPage = true,
 }: PaginationProps) {
+  const { t } = useTranslation();
   const startItem = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
   const endItem = Math.min(currentPage * itemsPerPage, totalItems);
 
@@ -94,7 +96,7 @@ export default function Pagination({
           className="btn btn-secondary"
           style={!hasPrev ? navBtnDisabled : undefined}
         >
-          Previous
+          {t("common.previous")}
         </button>
         <button
           type="button"
@@ -103,7 +105,7 @@ export default function Pagination({
           className="btn btn-secondary"
           style={!hasNext ? navBtnDisabled : undefined}
         >
-          Next
+          {t("common.next")}
         </button>
       </div>
 
@@ -143,7 +145,7 @@ export default function Pagination({
                   fontFamily: "var(--font-body)",
                 }}
               >
-                Per page:
+                {t("common.perPage")}
               </label>
               <select
                 id="items-per-page"
@@ -172,7 +174,7 @@ export default function Pagination({
               boxShadow: "var(--shadow-sm)",
               border: "1px solid var(--border)",
             }}
-            aria-label="Pagination"
+            aria-label={t("common.pagination")}
           >
             <button
               type="button"
@@ -186,7 +188,7 @@ export default function Pagination({
                 ...(!hasPrev ? navBtnDisabled : {}),
               }}
             >
-              <span className="sr-only">Previous</span>
+              <span className="sr-only">{t("common.previous")}</span>
               <svg
                 className="h-5 w-5"
                 viewBox="0 0 20 20"
@@ -285,7 +287,7 @@ export default function Pagination({
                 ...(!hasNext ? navBtnDisabled : {}),
               }}
             >
-              <span className="sr-only">Next</span>
+              <span className="sr-only">{t("common.next")}</span>
               <svg
                 className="h-5 w-5"
                 viewBox="0 0 20 20"

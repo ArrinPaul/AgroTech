@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { CustomFieldDef, CustomFieldValue } from "../types";
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function CustomFieldsInput({ defs, values, onChange, category }: Props) {
+  const { t } = useTranslation();
   const applicable = defs.filter(
     (d) =>
       !d.archived &&
@@ -33,7 +35,7 @@ export function CustomFieldsInput({ defs, values, onChange, category }: Props) {
   return (
     <div className="pt-2 border-t border-[var(--border)] space-y-3">
       <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-        Custom Fields
+        {t("customFields.title")}
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {applicable.map((f) => {
@@ -85,7 +87,7 @@ export function CustomFieldsInput({ defs, values, onChange, category }: Props) {
                   onChange={(e) => setField(f.key, e.target.value)}
                   className="input text-xs"
                 >
-                  <option value="">Select...</option>
+                  <option value="">{t("common.select")}</option>
                   {(f.options ?? []).map((o) => (
                     <option key={o} value={o}>
                       {o}

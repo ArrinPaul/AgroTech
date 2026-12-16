@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useId } from "react";
 import { Upload, Download, AlertTriangle, CheckCircle } from "lucide-react";
 import Modal from "./Modal";
@@ -67,6 +68,7 @@ export default function CsvImportModal<T>({
   parseRow,
   onImport,
 }: CsvImportModalProps<T>) {
+  const { t } = useTranslation();
   const uid = useId();
   const [csvText, setCsvText] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -135,17 +137,17 @@ export default function CsvImportModal<T>({
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <p className="text-xs text-[var(--text-muted)]">
-            Columns: <span className="font-mono">{expectedColumns.join(", ")}</span>
+            {t("csv.columns")} <span className="font-mono">{expectedColumns.join(", ")}</span>
           </p>
           <Button type="button" variant="secondary" onClick={handleDownloadTemplate}>
             <Download size={13} aria-hidden="true" />
-            Template CSV
+            {t("csv.template")}
           </Button>
         </div>
 
         <div>
           <label htmlFor={`${uid}-file`} className="block text-xs font-medium mb-1.5 text-[var(--text-secondary)]">
-            Upload CSV file
+            {t("csv.upload")}
           </label>
           <input
             id={`${uid}-file`}
@@ -158,7 +160,7 @@ export default function CsvImportModal<T>({
 
         <div>
           <label htmlFor={`${uid}-paste`} className="block text-xs font-medium mb-1.5 text-[var(--text-secondary)]">
-            Or paste CSV data
+            {t("csv.paste")}
           </label>
           <textarea
             id={`${uid}-paste`}
@@ -200,12 +202,12 @@ export default function CsvImportModal<T>({
 
         {result && (
           <div className="rounded-md border border-[var(--border)] p-3 text-xs bg-[var(--surface)]">
-            Imported <strong>{result.imported}</strong>, skipped <strong>{result.skipped}</strong>.
+            {t("csv.imported")} <strong>{result.imported}</strong>, skipped <strong>{result.skipped}</strong>.
           </div>
         )}
 
         <div className="flex justify-end gap-3 pt-2">
-          <button type="button" onClick={onClose} className="btn btn-secondary">Close</button>
+          <button type="button" onClick={onClose} className="btn btn-secondary">{t("common.close")}</button>
           <Button
             type="button"
             variant="primary"

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid,
 } from "recharts";
@@ -13,6 +14,7 @@ interface WarehouseUtilData {
 }
 
 export default function WarehouseUtilChart({ data }: { data: WarehouseUtilData[] }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-2">
       <ResponsiveContainer width="100%" height={200}>
@@ -33,7 +35,7 @@ export default function WarehouseUtilChart({ data }: { data: WarehouseUtilData[]
         <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-1)" }} />Normal (&le;80%)</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-3)" }} />High (81–95%)</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-5)" }} />Critical (&gt;95%)</span>
-        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-track)" }} />Free Capacity</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-track)" }} />{t("charts.freeCapacity")}</span>
       </div>
     </div>
   );

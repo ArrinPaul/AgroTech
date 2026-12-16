@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 
@@ -43,9 +44,9 @@ export default class ErrorBoundary extends Component<Props, State> {
                         >
                             <AlertTriangle size={22} aria-hidden="true" />
                         </div>
-                        <h1 className="text-xl font-semibold mb-2" style={{ color: "var(--text-primary)" }}>Something went wrong</h1>
+                        <h1 className="text-xl font-semibold mb-2" style={{ color: "var(--text-primary)" }}>{i18n.t("errors.boundaryTitle")}</h1>
                         <p className="text-sm mb-6 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                            An unexpected error occurred. Try again or reload the page.
+                            {i18n.t("errors.boundaryBody")}
                         </p>
                         {this.state.error && (
                             <div
@@ -55,7 +56,7 @@ export default class ErrorBoundary extends Component<Props, State> {
                                     borderColor: "var(--status-danger-border)",
                                 }}
                             >
-                                <p className="text-xs font-semibold mb-1" style={{ color: "var(--status-danger-text)" }}>Error details</p>
+                                <p className="text-xs font-semibold mb-1" style={{ color: "var(--status-danger-text)" }}>{i18n.t("errors.details")}</p>
                                 <p className="text-xs font-mono break-all leading-relaxed" style={{ color: "var(--status-danger-text)" }}>
                                     {this.state.error.message}
                                 </p>
@@ -66,13 +67,13 @@ export default class ErrorBoundary extends Component<Props, State> {
                                 onClick={this.handleReset}
                                 className="btn btn-primary flex items-center gap-2"
                             >
-                                <RefreshCw size={15} /> Try Again
+                                <RefreshCw size={15} /> {i18n.t("errors.tryAgain")}
                             </button>
                             <button
                                 onClick={() => window.location.reload()}
                                 className="btn btn-secondary"
                             >
-                                Refresh Page
+                                {i18n.t("errors.refreshPage")}
                             </button>
                         </div>
                     </div>

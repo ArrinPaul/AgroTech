@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useMemo, type ReactNode } from "react";
 import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 
@@ -33,6 +34,7 @@ export function DataTable<T>({
   empty,
   caption,
 }: DataTableProps<T>) {
+  const { t } = useTranslation();
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" } | null>(
     defaultSort ?? null
   );
@@ -116,7 +118,7 @@ export function DataTable<T>({
                   scope="col"
                   className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] text-right whitespace-nowrap"
                 >
-                  Actions
+                  {t("common.actions")}
                 </th>
               )}
             </tr>

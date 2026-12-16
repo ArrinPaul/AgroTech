@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "convex/react";
 import { Camera, Search, X } from "lucide-react";
@@ -27,6 +28,7 @@ export default function BarcodeScannerModal({
   onSelect,
   title = "Scan Barcode / QR Code",
 }: BarcodeScannerModalProps) {
+  const { t } = useTranslation();
   const { currentOrgId } = useOrganization();
   const [code, setCode] = useState("");
   const [submittedCode, setSubmittedCode] = useState("");
@@ -128,15 +130,15 @@ export default function BarcodeScannerModal({
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-[var(--text-muted)]">
-            Use your camera, a USB barcode scanner, or type a barcode / SKU / lot number.
+            {t("scanner.intro")}
           </p>
           {!cameraActive ? (
             <Button type="button" variant="secondary" onClick={startCamera}>
-              <Camera size={14} aria-hidden="true" /> Camera
+              <Camera size={14} aria-hidden="true" /> {t("scanner.camera")}
             </Button>
           ) : (
             <Button type="button" variant="secondary" onClick={stopCamera}>
-              <X size={14} aria-hidden="true" /> Stop
+              <X size={14} aria-hidden="true" /> {t("scanner.stop")}
             </Button>
           )}
         </div>
@@ -161,12 +163,12 @@ export default function BarcodeScannerModal({
             autoFocus
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="Scan or enter barcode, SKU, or lot..."
+            placeholder={t("scanner.placeholder")}
             className="input flex-1 font-mono text-sm"
-            aria-label="Barcode or SKU input"
+            aria-label={t("scanner.inputLabel")}
           />
           <Button type="submit" variant="primary">
-            <Search size={14} aria-hidden="true" /> Lookup
+            <Search size={14} aria-hidden="true" /> {t("scanner.lookup")}
           </Button>
         </form>
 
@@ -202,7 +204,7 @@ export default function BarcodeScannerModal({
                   onClose();
                 }}
               >
-                Open
+                {t("common.open")}
               </Button>
             )}
           </div>

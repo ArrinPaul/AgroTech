@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
 } from "recharts";
@@ -9,10 +10,11 @@ interface AllocationHistoryData {
 }
 
 export default function AllocationHistoryChart({ data }: { data: AllocationHistoryData[] }) {
+  const { t } = useTranslation();
   if (data.length === 0) {
     return (
       <p className="text-xs text-[var(--text-muted)] text-center py-12">
-        No allocation history recorded yet.
+        {t("charts.noAllocationHistory")}
       </p>
     );
   }

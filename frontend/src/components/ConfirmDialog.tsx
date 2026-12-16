@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 import { AlertTriangle } from "lucide-react";
 import { useFocusTrap } from "../hooks/useFocusTrap";
@@ -12,6 +13,7 @@ interface ConfirmDialogProps {
 }
 
 export default function ConfirmDialog({ open, onClose, onConfirm, title, message, confirmLabel = "Delete" }: ConfirmDialogProps) {
+  const { t } = useTranslation();
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(open, panelRef);
   // Close on Escape
@@ -91,7 +93,7 @@ export default function ConfirmDialog({ open, onClose, onConfirm, title, message
 
         <div className="flex justify-end" style={{ gap: "0.75rem" }}>
           <button type="button" onClick={onClose} className="btn btn-secondary">
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             type="button"

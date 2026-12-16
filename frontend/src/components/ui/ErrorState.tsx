@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "./Button";
 
@@ -10,6 +11,7 @@ export function ErrorState({
   message?: string;
   onRetry?: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       role="alert"
@@ -33,7 +35,7 @@ export function ErrorState({
       {onRetry && (
         <Button variant="secondary" size="sm" onClick={onRetry}>
           <RefreshCw size={14} aria-hidden="true" />
-          Retry
+          {t("common.retry")}
         </Button>
       )}
     </div>

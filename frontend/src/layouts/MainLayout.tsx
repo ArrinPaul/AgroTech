@@ -179,7 +179,7 @@ export default function MainLayout() {
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              aria-label="Close navigation menu"
+              aria-label={t("nav.closeMenu")}
               className="ml-auto p-1.5 rounded-md md:hidden"
               style={{ color: "var(--rail-text-muted)" }}
             >
@@ -189,7 +189,7 @@ export default function MainLayout() {
         </div>
 
         {/* Navigation */}
-        <nav aria-label="Primary" className="flex-1 px-3 py-3 overflow-y-auto space-y-4">
+        <nav aria-label={t("nav.primary")} className="flex-1 px-3 py-3 overflow-y-auto space-y-4">
           {SECTIONS.map((section) => {
             const items = navItems.filter((n) => n.section === section);
             if (items.length === 0) return null;
@@ -302,7 +302,7 @@ export default function MainLayout() {
               style={{ color: "var(--rail-text-muted)" }}
             >
               <LogOut size={15} aria-hidden="true" />
-              <span>Sign out</span>
+              <span>{t("common.signOut")}</span>
             </button>
           )}
         </div>
@@ -343,7 +343,7 @@ export default function MainLayout() {
 
       {/* Mobile sidebar */}
       <aside
-        aria-label="Mobile navigation"
+        aria-label={t("nav.mobile")}
         className="fixed inset-y-0 left-0 z-50 w-[248px] flex flex-col transition-transform duration-200 md:hidden"
         style={{
           background: "var(--rail-bg)",
@@ -356,7 +356,7 @@ export default function MainLayout() {
 
       {/* Desktop sidebar */}
       <aside
-        aria-label="Sidebar navigation"
+        aria-label={t("nav.sidebar")}
         className="hidden md:flex flex-col flex-shrink-0 sticky top-0 h-screen transition-[width] duration-200"
         style={{
           background: "var(--rail-bg)",
@@ -375,7 +375,7 @@ export default function MainLayout() {
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation menu"
+            aria-label={t("nav.openMenu")}
             className="p-2 rounded-md hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] md:hidden"
           >
             <Menu size={18} aria-hidden="true" />
@@ -413,7 +413,7 @@ export default function MainLayout() {
             <button
               type="button"
               onClick={() => setShortcutsOpen(true)}
-              aria-label="Keyboard shortcuts"
+              aria-label={t("a11y.keyboardShortcutsLower")}
               className="p-2 rounded-md hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] hidden md:flex items-center justify-center"
               title="Keyboard shortcuts (?)"
             >

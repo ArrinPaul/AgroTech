@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { useFocusTrap } from "../hooks/useFocusTrap";
@@ -10,6 +11,7 @@ interface ModalProps {
 }
 
 export default function Modal({ open, onClose, title, children }: ModalProps) {
+  const { t } = useTranslation();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(open, panelRef);
@@ -84,7 +86,7 @@ export default function Modal({ open, onClose, title, children }: ModalProps) {
               color: "var(--text-muted)",
               transition: "all var(--duration-fast) var(--ease-out)",
             }}
-            aria-label="Close dialog"
+            aria-label={t("common.closeDialog")}
           >
             <X size={18} className="group-hover:rotate-90 transition-transform duration-200" />
           </button>

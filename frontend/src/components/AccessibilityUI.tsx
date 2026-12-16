@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { KEYBOARD_SHORTCUTS } from "../hooks/useAccessibility";
 
@@ -5,12 +6,13 @@ import { KEYBOARD_SHORTCUTS } from "../hooks/useAccessibility";
  * Skip navigation link for accessibility
  */
 export function SkipNavLink() {
+  const { t } = useTranslation();
   return (
     <a
       href="#main-content"
       className="sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-0 focus:z-50 focus:p-4 focus:bg-green-600 focus:text-white focus:rounded-br-lg"
     >
-      Skip to main content
+      {t("a11y.skipToMain")}
     </a>
   );
 }
@@ -43,6 +45,7 @@ export function AriaLiveRegions() {
  * Keyboard shortcuts help dialog content
  */
 export function KeyboardShortcutsHelp({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   const categories = {
     Navigation: Object.entries(KEYBOARD_SHORTCUTS)
       .filter(([, v]) => v.action.startsWith("navigate_"))
@@ -53,13 +56,13 @@ export function KeyboardShortcutsHelp({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="space-y-4" role="dialog" aria-label="Keyboard Shortcuts">
+    <div className="space-y-4" role="dialog" aria-label={t("a11y.keyboardShortcuts")}>
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Keyboard Shortcuts</h2>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t("a11y.keyboardShortcuts")}</h2>
         <button
           onClick={onClose}
           className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-          aria-label="Close shortcuts dialog"
+          aria-label={t("a11y.closeShortcuts")}
         >
           <X size={16} aria-hidden="true" />
         </button>

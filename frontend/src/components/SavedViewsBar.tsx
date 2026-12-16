@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { Bookmark, Plus, Trash2, Users } from "lucide-react";
@@ -21,6 +22,7 @@ interface SavedViewsBarProps {
 }
 
 export function SavedViewsBar({ entity, currentView, onApplyView }: SavedViewsBarProps) {
+  const { t } = useTranslation();
   const { currentOrgId } = useOrganization();
   const { addToast } = useToast();
   const views = useQuery(
@@ -52,7 +54,7 @@ export function SavedViewsBar({ entity, currentView, onApplyView }: SavedViewsBa
       setName("");
       setShared(false);
       setSavingOpen(false);
-      addToast("View saved", "success");
+      addToast(t("views.saved"), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     } finally {
@@ -63,7 +65,7 @@ export function SavedViewsBar({ entity, currentView, onApplyView }: SavedViewsBa
   async function handleDelete(id: Id<"savedViews">) {
     try {
       await deleteView({ id });
-      addToast("View deleted", "info");
+      addToast(t("views.deleted"), "info");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     }
@@ -73,7 +75,7 @@ export function SavedViewsBar({ entity, currentView, onApplyView }: SavedViewsBa
     <div className="flex flex-wrap items-center gap-2 text-xs">
       <span className="inline-flex items-center gap-1 text-[var(--text-muted)] font-medium">
         <Bookmark size={13} aria-hidden="true" />
-        Views:
+        {t("views.label")}
       </span>
 
       {(views ?? []).map((v) => (
@@ -108,7 +110,7 @@ export function SavedViewsBar({ entity, currentView, onApplyView }: SavedViewsBa
 
       {!savingOpen ? (
         <Button variant="ghost" size="sm" onClick={() => setSavingOpen(true)}>
-          <Plus size={12} aria-hidden="true" /> Save view
+          <Plus size={12} aria-hidden="true" /> {t("views.save")}
         </Button>
       ) : (
         <form onSubmit={handleSave} className="inline-flex flex-wrap items-center gap-2">
@@ -117,7 +119,7 @@ export function SavedViewsBar({ entity, currentView, onApplyView }: SavedViewsBa
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="View name"
+            placeholder={t("views.name")}
             className="input text-xs py-1 w-36"
           />
           <label className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
@@ -126,13 +128,13 @@ export function SavedViewsBar({ entity, currentView, onApplyView }: SavedViewsBa
               checked={shared}
               onChange={(e) => setShared(e.target.checked)}
             />
-            Share with org
+            {t("views.share")}
           </label>
           <Button type="submit" variant="secondary" size="sm" loading={saving}>
-            Save
+            {t("common.save")}
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => setSavingOpen(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         </form>
       )}

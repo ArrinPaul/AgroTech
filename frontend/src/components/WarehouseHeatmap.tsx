@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { useData } from "../contexts/DataContext";
 
@@ -36,6 +37,7 @@ interface WarehouseHeatmapProps {
 }
 
 export default function WarehouseHeatmap({ onWarehouseClick, compact = false }: WarehouseHeatmapProps) {
+  const { t } = useTranslation();
   const { warehouses, allocations } = useData();
 
   const warehouseData = useMemo(() => {
@@ -74,7 +76,7 @@ export default function WarehouseHeatmap({ onWarehouseClick, compact = false }: 
   if (!warehouses || warehouses.length === 0) {
     return (
       <div className="text-center py-8" style={{ color: "var(--text-muted)" }}>
-        <p>No warehouses to display</p>
+        <p>{t("heatmap.none")}</p>
       </div>
     );
   }
@@ -83,7 +85,7 @@ export default function WarehouseHeatmap({ onWarehouseClick, compact = false }: 
     <div className="space-y-4">
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-3 text-xs">
-        <span className="font-medium" style={{ color: "var(--text-muted)" }}>Utilization:</span>
+        <span className="font-medium" style={{ color: "var(--text-muted)" }}>{t("heatmap.utilization")}</span>
         {Object.entries(UTILIZATION_COLORS).map(([key, value]) => (
           <div key={key} className="flex items-center gap-1">
             <div className={`w-3 h-3 rounded-sm ${value.bg} border ${value.border}`} />
@@ -97,19 +99,19 @@ export default function WarehouseHeatmap({ onWarehouseClick, compact = false }: 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="rounded-lg p-3 text-center" style={{ background: "var(--surface-hover)" }}>
             <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>{stats.avgUtilization}%</p>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>Avg Utilization</p>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>{t("heatmap.avgUtilization")}</p>
           </div>
           <div className="rounded-lg p-3 text-center" style={{ background: "var(--surface-hover)" }}>
             <p className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>{stats.totalUsed.toLocaleString()}</p>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>Total Used</p>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>{t("heatmap.totalUsed")}</p>
           </div>
           <div className="rounded-lg p-3 text-center" style={{ background: "var(--surface-hover)" }}>
             <p className="text-lg font-bold text-red-600 dark:text-red-400">{stats.criticalCount}</p>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>Critical</p>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>{t("heatmap.critical")}</p>
           </div>
           <div className="rounded-lg p-3 text-center" style={{ background: "var(--surface-hover)" }}>
             <p className="text-lg font-mono font-semibold text-[var(--text-muted)]">{stats.emptyCount}</p>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>Empty</p>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>{t("heatmap.empty")}</p>
           </div>
         </div>
       )}
