@@ -840,6 +840,44 @@ export const en = {
     industryUpdated: "Industry profile updated to {{label}}",
     ruleSaved: "{{label}} rule saved",
   },
+  account: {
+    title: "Account",
+    description: "Manage your sign-in email, password and the devices signed in to your account.",
+    link: "Account settings",
+    email: {
+      title: "Email address",
+      current: "Current:",
+      new: "New email address",
+      password: "Current password",
+      submit: "Send confirmation link",
+      sent: "If {{email}} can be used, we sent a confirmation link there. Your email changes only after you open it, and you will then sign in again.",
+    },
+    password: {
+      title: "Password",
+      note: "Changing your password signs you out on every device.",
+      current: "Current password",
+      new: "New password",
+      submit: "Change password",
+    },
+    sessions: {
+      title: "Signed-in devices",
+      note: "If you do not recognise a device, sign it out and change your password.",
+      signOutEverywhere: "Sign out everywhere",
+      none: "No active sessions.",
+      unknownDevice: "Unknown device",
+      thisDevice: "This device",
+      lastActive: "Last active {{date}}",
+      revoke: "Sign out",
+      revoked: "Device signed out",
+    },
+    confirm: {
+      eyebrow: "Email change",
+      headline: "Confirming your new address",
+      description: "Opening this link confirms that the address belongs to you.",
+      title: "Confirm email change",
+      ok: "Your email address was changed. Sign in again with the new address.",
+    },
+  },
 } as const;
 
 export type Messages = typeof en;

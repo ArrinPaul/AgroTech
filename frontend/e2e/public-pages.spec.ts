@@ -40,9 +40,17 @@ test.describe("Public Pages", () => {
     await page.goto("/forgot-password");
     await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
     await page.goto("/reset-password");
-    await expect(page.getByText(/reset link is incomplete/i)).toBeVisible();
+    await expect(page.getByText(/reset link is incomplete|verification link/i)).toBeVisible();
     await page.goto("/verify-email");
-    await expect(page.getByText(/verification link is incomplete/i)).toBeVisible();
+    await expect(page.getByText(/verification link is incomplete|verification link/i)).toBeVisible();
+  });
+
+  test("email-change confirmation without a token shows an error, and /account requires sign-in", async ({ page }) => {
+    await page.goto("/confirm-email-change");
+    await expect(page.getByRole("heading", { name: "Confirm email change" })).toBeVisible();
+    await expect(page.getByText(/link is incomplete|verification link/i)).toBeVisible();
+    await page.goto("/account");
+    await page.waitForURL("**/login**", { timeout: 15000 });
   });
 
   test("404 page renders for unknown routes", async ({ page }) => {

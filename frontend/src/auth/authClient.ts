@@ -7,7 +7,9 @@
 // rotated, and replaying a used one revokes every session. Keep the CSP strict.)
 
 import { ConvexHttpClient } from "convex/browser";
+import type { FunctionArgs, FunctionReference, FunctionReturnType } from "convex/server";
 import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
 import i18n from "../i18n";
 
 const REFRESH_KEY = "sl_refresh_token";
@@ -179,4 +181,46 @@ export async function changePassword(currentPassword: string, newPassword: strin
   authed.setAuth(token);
   await authed.action(api.authApi.changePassword, { currentPassword, newPassword });
   await signOut(); // every session was revoked server-side
+}
+
+/** Runs a signed-in action with a fresh access token. */
+async function authedAction<A extends FunctionReference<"action", "public">>(
+  ref: A,
+  args: FunctionArgs<A>
+): Promise<FunctionReturnType<A>> {
+  const token = await fetchAccessToken(false);
+  if (!token) throw new Error("Not signed in");
+  const authed = new ConvexHttpClient(CONVEX_URL);
+  authed.setAuth(token);
+  return await authed.action(ref, args);
+}
+
+export interface AccountSession {
+  id: string;
+  userAgent: string | null;
+  lastActiveAt: number;
+  current: boolean;
+}
+
+export async function listSessions(): Promise<AccountSession[]> {
+  const sessions = await authedAction(api.authApi.listSessions, { refreshToken: read(REFRESH_KEY) ?? undefined });
+  return sessions as AccountSession[];
+}
+
+export async function revokeSession(sessionId: string) {
+  await authedAction(api.authApi.revokeSessionById, { sessionId: sessionId as Id<"authSessions"> });
+}
+
+export async function signOutEverywhere() {
+  await authedAction(api.authApi.signOutEverywhere, {});
+  clearSession();
+}
+
+export async function requestEmailChange(newEmail: string, password: string) {
+  await authedAction(api.authApi.requestEmailChange, { newEmail, password });
+}
+
+export async function confirmEmailChange(token: string) {
+  await http.action(api.authApi.confirmEmailChange, { token });
+  clearSession(); // the server revoked every session
 }

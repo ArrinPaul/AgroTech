@@ -27,6 +27,8 @@ import LoginPage from "./pages/LoginPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";
+import ConfirmEmailChangePage from "./pages/ConfirmEmailChangePage";
+import AccountPage from "./pages/AccountPage";
 import SignUpPage from "./pages/SignUpPage";
 import LandingPage from "./pages/LandingPage";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -152,6 +154,7 @@ function App() {
             {/* Emailed links work whether or not a session exists */}
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/confirm-email-change" element={<ConfirmEmailChangePage />} />
             <Route path="/home" element={<LandingPage />} />
 
             {/* Root: Landing page when signed out, Dashboard when signed in */}
@@ -164,6 +167,7 @@ function App() {
             {/* Protected sub-routes */}
             <Route element={<ProtectedRoute />}>
               <Route element={<MainLayout />}>
+                <Route path="account" element={page(<AccountPage />)} />
                 <Route path="warehouses" element={page(<WarehousesPage />)} />
                 <Route path="items" element={page(<ItemsPage />)} />
                 <Route path="items/:id" element={page(<ItemDetailPage />)} />

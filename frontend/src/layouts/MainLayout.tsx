@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Warehouse, Sprout, FlaskConical,
   GitMerge, Layers, ShoppingCart, ClipboardCheck, Factory, BrainCircuit, ClipboardList, FileBarChart2,
@@ -133,6 +133,7 @@ export default function MainLayout() {
 
   const PAGE_TITLES: Record<string, string> = {
     "": "Dashboard",
+    account: t("account.title"),
     warehouses: domain.terms.warehouses,
     items: domain.terms.items,
     resources: domain.terms.resources,
@@ -273,9 +274,14 @@ export default function MainLayout() {
                 {userInitial}
               </div>
               <div className="overflow-hidden flex-1 min-w-0">
-                <p className="text-xs font-medium truncate" style={{ color: "var(--rail-text)" }}>
+                <Link
+                  to="/account"
+                  title={t("account.link")}
+                  className="block text-xs font-medium truncate hover:underline"
+                  style={{ color: "var(--rail-text)" }}
+                >
                   {userName}
-                </p>
+                </Link>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span
                     className="w-1.5 h-1.5 rounded-full flex-shrink-0"
