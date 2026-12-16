@@ -308,13 +308,13 @@ export default function DashboardPage() {
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <KPI
-              label={`Total ${domain.terms.warehouses}`}
+              label={`Total ${domain.terms.warehouses.toLowerCase()}`}
               value={warehouses.length}
               meta={totalCapacity > 0 ? `${avgUtil}% overall utilization` : "No capacity configured"}
               icon={<Warehouse size={18} />}
             />
             <KPI
-              label={`Total ${domain.terms.items}`}
+              label={`Total ${domain.terms.items.toLowerCase()}`}
               value={items.length}
               meta={`${items.filter((c) => c.status === "STORED").length} stored`}
               icon={<BookOpen size={18} />}
@@ -326,7 +326,7 @@ export default function DashboardPage() {
               icon={<FlaskConical size={18} />}
             />
             <KPI
-              label={`Active ${domain.terms.allocations}`}
+              label={`Active ${domain.terms.allocations.toLowerCase()}`}
               value={allocations.length}
               meta={`${usedCapacity.toLocaleString()} units stored`}
               icon={<GitMerge size={18} />}
@@ -372,7 +372,7 @@ export default function DashboardPage() {
       case "item_pie_chart":
         return (
           <Card>
-            <CardHeader title={`${domain.terms.item} Status Distribution`} description="Count of batches by lifecycle stage" />
+            <CardHeader title={`${domain.terms.item} status distribution`} description="Count of batches by lifecycle stage" />
             <CardBody>
               <Suspense fallback={<ChartFallback />}>
                 <LazyItemPieChart data={itemStatusData} />

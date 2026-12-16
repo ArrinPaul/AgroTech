@@ -218,7 +218,7 @@ export default function AIInsightsPage() {
         </>
       )}
 
-      {/* Warehouse Optimization Tab */}
+      {/* Warehouse optimization Tab */}
       {activeTab === "warehouse" && (
         <div className="space-y-4">
           {!warehouseOpt ? (
