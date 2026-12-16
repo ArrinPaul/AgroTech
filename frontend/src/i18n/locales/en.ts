@@ -804,6 +804,10 @@ export const en = {
     reportGenerated: "Report generated:",
   },
   team: {
+    tabMembers: "Members",
+    tabAccess: "Access",
+    tabWorkspace: "Workspace",
+    tabIntegrations: "Alerts & integrations",
     industryProfile: "Industry Profile",
     capacityAlertThresholds: "Capacity Alert Thresholds",
     languageCurrencyTimezone: "Language, Currency & Timezone",

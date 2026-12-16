@@ -104,7 +104,7 @@ export default function AuditLogPage() {
           className="flex-1 min-w-48"
         />
         <div className="flex gap-1 flex-wrap">
-          {ENTITY_FILTERS.map((f) => (
+          {ENTITY_FILTERS.filter((f) => f !== "crop" || auditLogs.some((l) => l.entityType === "crop")).map((f) => (
             <button key={f} type="button" aria-pressed={entityFilter === f} onClick={() => { setEntityFilter(f); setPage(1); }}
               className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors capitalize ${entityFilter === f
  ? "bg-[var(--accent)] text-white"

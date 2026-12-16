@@ -48,7 +48,7 @@
 
   /* Command rail: dark ink */
   --rail-bg: #1D1A14;
-  --rail-surface: #2B271D;
+  --rail-surface: #2A2619;
   --rail-border: #3B362A;
   --rail-text: #F3ECD9;
   --rail-text-muted: #B3AA90;
@@ -57,7 +57,7 @@
 
   --border: #D8CFB3;
   --border-light: #E7DFC8;
-  --border-strong: #1D1A14;
+  --border-strong: #B9AE8D;
   --border-focus: #C8442B;
 
   --text-primary: #1D1A14;
@@ -123,11 +123,11 @@
 .dark {
   color-scheme: dark;
 
-  --bg-primary: #121211;
-  --bg-secondary: #171716;
-  --surface: #1B1B1A;
-  --surface-subtle: #242422;
-  --surface-hover: #2C2C29;
+  --bg-primary: #131312;
+  --bg-secondary: #181817;
+  --surface: #1A1A19;
+  --surface-subtle: #21211F;
+  --surface-hover: #292927;
   --surface-elevated: #242422;
   --surface-overlay: rgba(27, 27, 26, 0.97);
 
@@ -135,17 +135,17 @@
   --edge: #5B574D;
   --edge-shadow: #000000;
 
-  --rail-bg: #0C0C0B;
-  --rail-surface: #181817;
-  --rail-border: #252522;
+  --rail-bg: #0E0E0D;
+  --rail-surface: #1C1C1B;
+  --rail-border: #242422;
   --rail-text: #F3ECD9;
   --rail-text-muted: #A8A39A;
   --rail-active-bg: #F2B84B;
   --rail-active-text: #1D1A14;
 
-  --border: #34322E;
-  --border-light: #2A2926;
-  --border-strong: #F3ECD9;
+  --border: #2E2D2A;
+  --border-light: #252523;
+  --border-strong: #403E39;
   --border-focus: #F2B84B;
 
   --text-primary: #F3ECD9;
@@ -166,19 +166,19 @@
   --brand-700: #C8442B;
 
   --status-success-text: #7FD3AE;
-  --status-success-bg: #13251D;
-  --status-success-border: #2C5645;
+  --status-success-bg: #17211D;
+  --status-success-border: #2A4338;
   --status-warning-text: #F4C26B;
-  --status-warning-bg: #2E2310;
-  --status-warning-border: #5C4719;
+  --status-warning-bg: #231E14;
+  --status-warning-border: #4A3A1B;
   --status-danger-text: #F4A18C;
-  --status-danger-bg: #321813;
-  --status-danger-border: #693428;
+  --status-danger-bg: #28191A;
+  --status-danger-border: #55302B;
   --status-info-text: #8FC4DE;
-  --status-info-bg: #122029;
-  --status-info-border: #2D4C5F;
+  --status-info-bg: #161E23;
+  --status-info-border: #2B4150;
 
-  --chart-1: #F3ECD9;
+  --chart-1: #B4AE9F;
   --chart-2: #E0644A;
   --chart-3: #F2B84B;
   --chart-4: #7FD3AE;
@@ -187,9 +187,9 @@
   --chart-grid: #302F2B;
   --chart-track: #2A2926;
 
-  --shadow-md: 3px 3px 0 #000;
-  --shadow-lg: 5px 5px 0 #000;
-  --shadow-card-hover: 3px 3px 0 #000;
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.45);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,0.55);
+  --shadow-card-hover: 0 4px 16px rgba(0,0,0,0.45);
 }
 
 /* ── Base ──────────────────────────────────────────────────────── */
@@ -257,7 +257,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 }
 .card-hover:hover { border-color: var(--text-muted); }
 /* a card inside a card is a plain sheet: no second shadow */
-.card .card { box-shadow: none; border-width: 1px; border-color: var(--border-strong); }
+.card .card { border-color: var(--border); }
 .card table { border-color: var(--border); }
 
 /* ── Form labels follow the marketing form: small mono caps ───── */
@@ -385,24 +385,29 @@ tbody tr:hover td { background: var(--surface-hover); }
 .sidebar-nav-item {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  padding: 0.4rem 0.75rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
+  gap: 0.75rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--rail-text-muted);
   transition: background-color var(--duration-fast) var(--ease-out),
               color var(--duration-fast) var(--ease-out);
   position: relative;
 }
-.sidebar-nav-item:hover {
-  background: var(--rail-surface);
-  color: var(--rail-text);
-}
-.sidebar-nav-item.active {
+.sidebar-nav-item:hover { background: var(--rail-surface); color: var(--rail-text); }
+.sidebar-nav-item.active { background: var(--rail-surface); color: var(--rail-text); }
+.sidebar-nav-item.active svg { color: var(--rail-active-bg); }
+.sidebar-nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: -0.75rem;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
   background: var(--rail-active-bg);
-  color: var(--rail-active-text);
-  font-weight: 600;
 }
 
 /* ── Tables ────────────────────────────────────────────────────── */

@@ -120,7 +120,7 @@ export default function AIInsightsPage() {
     { key: "demand" as const, get label() { return i18n.t("aiInsights.demandForecast"); }, icon: BookOpen },
   ];
 
-  const UTIL_COLOR = (pct: number) => pct > 95 ? "var(--chart-5)" : pct > 80 ? "var(--chart-3)" : "var(--chart-1)";
+  const UTIL_COLOR = (pct: number) => pct > 95 ? "var(--chart-danger)" : pct > 80 ? "var(--chart-3)" : "var(--chart-1)";
 
   return (
     <div className="space-y-5">
@@ -142,7 +142,7 @@ export default function AIInsightsPage() {
           <button key={key} type="button" aria-pressed={activeTab === key} onClick={() => setActiveTab(key)}
             className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
  activeTab === key
-                ? "bg-[var(--brand-600)] text-white"
+                ? "bg-[var(--ink)] text-[var(--surface)]"
                 : "bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)] hover:bg-[var(--surface-hover)]"
             }`}>
             <Icon size={16} /> {label}
@@ -346,7 +346,7 @@ export default function AIInsightsPage() {
                     <Tooltip />
                     <Bar dataKey="daysUntilDepletion" name="Days Until Depletion" radius={[4, 4, 0, 0]}>
                       {resourceForecast.resources.filter((r) => r.daysUntilDepletion !== null).slice(0, 10).map((r, i) => (
-                        <Cell key={i} fill={(r.daysUntilDepletion ?? 999) < 14 ? "var(--chart-5)" : (r.daysUntilDepletion ?? 999) < 30 ? "var(--chart-3)" : "var(--chart-1)"} />
+                        <Cell key={i} fill={(r.daysUntilDepletion ?? 999) < 14 ? "var(--chart-danger)" : (r.daysUntilDepletion ?? 999) < 30 ? "var(--chart-3)" : "var(--chart-1)"} />
                       ))}
                     </Bar>
                   </BarChart>

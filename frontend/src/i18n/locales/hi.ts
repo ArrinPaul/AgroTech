@@ -808,6 +808,10 @@ export const hi: DeepStrings<Messages> = {
     reportGenerated: "रिपोर्ट बनाई गई:",
   },
   team: {
+    tabMembers: "सदस्य",
+    tabAccess: "पहुँच",
+    tabWorkspace: "कार्यक्षेत्र",
+    tabIntegrations: "अलर्ट और इंटीग्रेशन",
     industryProfile: "उद्योग प्रोफ़ाइल",
     capacityAlertThresholds: "क्षमता चेतावनी सीमाएँ",
     languageCurrencyTimezone: "भाषा, मुद्रा और समय क्षेत्र",

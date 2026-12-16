@@ -21,7 +21,7 @@ import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
-import { PageHeader, Button } from "../components/ui";
+import { PageHeader, Button, ActionMenu, ActionMenuItem } from "../components/ui";
 import { getDomainConfig, getResourceTypeLabel } from "../config/domain";
 import { CustomFieldsInput } from "../components/CustomFieldsInput";
 import { formatCustomFieldValue, useCustomFieldsForEntity } from "../hooks/useCustomFields";
@@ -669,12 +669,12 @@ export default function ResourcesPage() {
         description={`${filtered.length} of ${resources.length} resources${bulkSelectMode && selectedResources.size > 0 ? ` — ${selectedResources.size} selected` : ""}`}
         actions={
           <>
-            <Button variant="secondary" onClick={() => setScanOpen(true)}>
+            <ActionMenu label="More">
+            <ActionMenuItem onClick={() => setScanOpen(true)}>
               <QrCode size={14} aria-hidden="true" />
               {t("items.scan")}
-            </Button>
-            <Button
-              variant="secondary"
+            </ActionMenuItem>
+            <ActionMenuItem
               onClick={() =>
                 exportBarcodeLabels(
                   filtered.map((r) => ({
@@ -688,29 +688,33 @@ export default function ResourcesPage() {
             >
               <Printer size={14} aria-hidden="true" />
               {t("items.labels")}
-            </Button>
-            <Button variant="secondary" onClick={() => setPosOpen(true)}>
+            </ActionMenuItem>
+            <ActionMenuItem onClick={() => setPosOpen(true)}>
               <ShoppingCart size={14} aria-hidden="true" />
               {t("resources.purchaseOrders")}
-            </Button>
-            <Button variant="secondary" onClick={() => setSuppliersOpen(true)}>
+            </ActionMenuItem>
+            <ActionMenuItem onClick={() => setSuppliersOpen(true)}>
               <Truck size={14} aria-hidden="true" />
               {t("resources.suppliers")}
-            </Button>
-            <Button variant="secondary" onClick={handleExport}>
+            </ActionMenuItem>
+            <ActionMenuItem onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
               {t("auditLog.exportCsv")}
-            </Button>
-            <Button variant="secondary" onClick={handleExportExcel}>
+            </ActionMenuItem>
+            <ActionMenuItem onClick={handleExportExcel}>
               <Download size={14} aria-hidden="true" />
               {t("allocations.exportExcel")}
-            </Button>
+            </ActionMenuItem>
             {canManage && (
-              <>
-                <Button variant="secondary" onClick={() => setImportOpen(true)}>
+              <ActionMenuItem onClick={() => setImportOpen(true)}>
                   <Upload size={14} aria-hidden="true" />
                   {t("warehouses.importCsv")}
-                </Button>
+                </ActionMenuItem>
+            )}
+            </ActionMenu>
+            {canManage && (
+              <>
+                
                 <Button
                   variant={bulkSelectMode ? "primary" : "secondary"}
                   onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedResources(new Set()); }}

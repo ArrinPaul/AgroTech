@@ -21,7 +21,7 @@ import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
-import { PageHeader, Button, KPI } from "../components/ui";
+import { PageHeader, Button, KPI, ActionMenu, ActionMenuItem } from "../components/ui";
 import { getDomainConfig, getStatusMeta } from "../config/domain";
 import { CustomFieldsInput } from "../components/CustomFieldsInput";
 import { formatCustomFieldValue } from "../hooks/useCustomFields";
@@ -614,12 +614,12 @@ export default function ItemsPage() {
         description={`${filtered.length} of ${items.length} ${domain.terms.items.toLowerCase()}${bulkSelectMode && selectedItems.size > 0 ? ` — ${selectedItems.size} selected` : ""}`}
         actions={
           <>
-            <Button variant="secondary" onClick={() => setScanOpen(true)}>
+            <ActionMenu label="More">
+            <ActionMenuItem onClick={() => setScanOpen(true)}>
               <QrCode size={14} aria-hidden="true" />
               {t("items.scan")}
-            </Button>
-            <Button
-              variant="secondary"
+            </ActionMenuItem>
+            <ActionMenuItem
               onClick={() =>
                 exportBarcodeLabels(
                   filtered.map((c) => {
@@ -644,21 +644,22 @@ export default function ItemsPage() {
             >
               <Printer size={14} aria-hidden="true" />
               {t("items.labels")}
-            </Button>
-            <Button variant="secondary" onClick={handleExport}>
+            </ActionMenuItem>
+            <ActionMenuItem onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
               {t("auditLog.exportCsv")}
-            </Button>
-            <Button variant="secondary" onClick={handleExportExcel}>
+            </ActionMenuItem>
+            <ActionMenuItem onClick={handleExportExcel}>
               <Download size={14} aria-hidden="true" />
               {t("allocations.exportExcel")}
-            </Button>
+            </ActionMenuItem>
             {canManage && (
-              <Button variant="secondary" onClick={() => setImportOpen(true)}>
+              <ActionMenuItem onClick={() => setImportOpen(true)}>
                 <Upload size={14} aria-hidden="true" />
                 {t("warehouses.importCsv")}
-              </Button>
+              </ActionMenuItem>
             )}
+            </ActionMenu>
             <Button
               variant={bulkSelectMode ? "primary" : "secondary"}
               onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedItems(new Set()); }}

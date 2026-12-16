@@ -22,7 +22,7 @@ export function Tabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex flex-wrap items-center gap-1 p-1 rounded-sm border-2 border-[var(--ink)] bg-[var(--surface)]"
+      className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)]"
     >
       {items.map((item) => {
         const selected = item.id === value;
@@ -33,9 +33,9 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(item.id)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-sm transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
  selected
-                ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border)]"
+                ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent"
             }`}
           >

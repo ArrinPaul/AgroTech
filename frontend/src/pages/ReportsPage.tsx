@@ -207,7 +207,7 @@ export default function ReportsPage() {
         { key: "valuation", get label() { return i18n.t("reports.valuation"); }, icon: FileText },
     ];
 
-    const UTIL_COLOR = (pct: number) => pct > 95 ? "var(--chart-5)" : pct > 80 ? "var(--chart-3)" : "var(--chart-1)";
+    const UTIL_COLOR = (pct: number) => pct > 95 ? "var(--chart-danger)" : pct > 80 ? "var(--chart-3)" : "var(--chart-1)";
 
     // Loading states
     const isLoading =
@@ -272,7 +272,7 @@ export default function ReportsPage() {
                         aria-pressed={tab === key}
                         onClick={() => setTab(key)}
                         className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${tab === key
- ? "bg-[var(--brand-600)] text-white"
+ ? "bg-[var(--ink)] text-[var(--surface)]"
                             : "bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)] hover:bg-[var(--surface-hover)]"
                             }`}
                     >
@@ -313,7 +313,7 @@ export default function ReportsPage() {
                                     aria-pressed={groupBy === g}
                                     onClick={() => setGroupBy(g)}
                                     className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors capitalize ${groupBy === g
- ? "bg-[var(--brand-600)] text-white"
+ ? "bg-[var(--ink)] text-[var(--surface)]"
                                         : "bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)] hover:bg-[var(--surface-hover)]"
                                         }`}
                                 >
@@ -329,7 +329,7 @@ export default function ReportsPage() {
             {tab === "dashboard" && dashboardSummary && (
                 <>
                     {/* Summary Cards */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                         <KPI label={`Total ${domain.terms.warehouses}`} value={dashboardSummary.summary.totalWarehouses} icon={<Warehouse size={17} />} />
                         <KPI label={`Total ${domain.terms.items}`} value={dashboardSummary.summary.totalItems} icon={<TrendingUp size={17} />} />
                         <KPI label={`Total ${domain.terms.allocations}`} value={dashboardSummary.summary.totalAllocations} icon={<GitMerge size={17} />} />

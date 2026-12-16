@@ -19,3 +19,4 @@ export { default as EmptyState } from "../EmptyState";
 export { default as Modal } from "../Modal";
 export { default as ConfirmDialog } from "../ConfirmDialog";
 export { SkeletonCard, SkeletonTable, SkeletonChart } from "../Skeleton";
+export { ActionMenu, ActionMenuItem } from "./ActionMenu";

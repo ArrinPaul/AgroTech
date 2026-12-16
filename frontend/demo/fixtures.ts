@@ -34,6 +34,12 @@ export const auditLogs = ["created item", "allocated stock", "adjusted count", "
   _id: `l${i}`, action, entityType: ["item", "allocation", "count", "count", "user", "warehouse"][i], entityId: `x${i}`, performedBy: "u1", performedByName: "Asha Verma", timestamp: now - i * 3_600_000 * 5,
 }));
 
+const dashboardSummary = {
+  summary: { totalWarehouses: 3, totalItems: 10, totalAllocations: 6, avgUtilization: 73.4 },
+  warehouseUtilization: warehouses.map((w) => ({ name: w.name, utilization: Math.round((w.usedCapacity / w.totalCapacity) * 100) })),
+  resourceStatus: { inStock: 1, lowStock: 2, outOfStock: 0 },
+};
+
 export const byFunction: Record<string, unknown> = {
   "auth:getCurrentUser": user,
   "organizations:listOrganizations": [{ ...organization, role: "ADMIN" }],
@@ -44,5 +50,6 @@ export const byFunction: Record<string, unknown> = {
   "resources:listItemResources": itemResources,
   "allocations:listAllocations": allocations,
   "auditLogs:listAuditLogs": auditLogs,
+  "reports:getDashboardSummary": dashboardSummary,
   "users:listUsers": [user, { _id: "u2", email: "ravi@demo.example", name: "Ravi Nair", role: "MANAGER", organizationId: ORG, createdAt: now - 40 * day }, { _id: "u3", email: "meera@demo.example", name: "Meera Shah", role: "OPERATOR", organizationId: ORG, createdAt: now - 12 * day }],
 };

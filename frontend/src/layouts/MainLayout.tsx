@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, Warehouse, BookOpen, FlaskConical,
-  GitMerge, Layers, ShoppingCart, ClipboardCheck, Factory, BrainCircuit, ClipboardList, FileBarChart2,
+  LayoutDashboard, Warehouse, Package, PackageOpen,
+  ArrowRightLeft, ScanBarcode, Receipt, ClipboardCheck, Wrench, Lightbulb, ScrollText, BarChart3,
   Menu, X, LogOut, BookOpen as BrandIcon, Sun, Moon, Keyboard,
   PanelLeftClose, PanelLeft, Users, SlidersHorizontal, Globe,
 } from "lucide-react";
@@ -30,16 +30,16 @@ import {
 const NAV = [
   { to: "/", get label() { return i18n.t("nav.dashboard"); }, icon: LayoutDashboard, section: "Overview" },
   { to: "/warehouses", get label() { return i18n.t("nav.warehouses"); }, icon: Warehouse, section: "Operations" },
-  { to: "/items", get label() { return i18n.t("nav.items"); }, icon: BookOpen, section: "Operations" },
-  { to: "/resources", get label() { return i18n.t("nav.resources"); }, icon: FlaskConical, section: "Operations" },
-  { to: "/allocations", get label() { return i18n.t("nav.allocations"); }, icon: GitMerge, section: "Operations" },
-  { to: "/lots", get label() { return i18n.t("nav.lots"); }, icon: Layers, section: "Operations" },
-  { to: "/sales-orders", get label() { return i18n.t("nav.salesOrders"); }, icon: ShoppingCart, section: "Operations" },
+  { to: "/items", get label() { return i18n.t("nav.items"); }, icon: Package, section: "Operations" },
+  { to: "/resources", get label() { return i18n.t("nav.resources"); }, icon: PackageOpen, section: "Operations" },
+  { to: "/allocations", get label() { return i18n.t("nav.allocations"); }, icon: ArrowRightLeft, section: "Operations" },
+  { to: "/lots", get label() { return i18n.t("nav.lots"); }, icon: ScanBarcode, section: "Operations" },
+  { to: "/sales-orders", get label() { return i18n.t("nav.salesOrders"); }, icon: Receipt, section: "Operations" },
   { to: "/cycle-counts", get label() { return i18n.t("nav.cycleCounts"); }, icon: ClipboardCheck, section: "Operations" },
-  { to: "/work-orders", get label() { return i18n.t("nav.workOrders"); }, icon: Factory, section: "Operations" },
-  { to: "/ai-insights", get label() { return i18n.t("nav.aiInsights"); }, icon: BrainCircuit, section: "Intelligence" },
-  { to: "/audit-log", get label() { return i18n.t("nav.auditLog"); }, icon: ClipboardList, section: "Intelligence" },
-  { to: "/reports", get label() { return i18n.t("nav.reports"); }, icon: FileBarChart2, section: "Intelligence" },
+  { to: "/work-orders", get label() { return i18n.t("nav.workOrders"); }, icon: Wrench, section: "Operations" },
+  { to: "/ai-insights", get label() { return i18n.t("nav.aiInsights"); }, icon: Lightbulb, section: "Intelligence" },
+  { to: "/audit-log", get label() { return i18n.t("nav.auditLog"); }, icon: ScrollText, section: "Intelligence" },
+  { to: "/reports", get label() { return i18n.t("nav.reports"); }, icon: BarChart3, section: "Intelligence" },
   { to: "/team", get label() { return i18n.t("nav.team"); }, icon: Users, section: "Settings" },
   { to: "/custom-fields", get label() { return i18n.t("nav.customFields"); }, icon: SlidersHorizontal, section: "Settings" },
 ];
@@ -174,7 +174,7 @@ export default function MainLayout() {
           </div>
           {expanded && (
             <div className="overflow-hidden min-w-0">
-              <p className="font-display font-bold text-sm tracking-tight leading-none truncate" style={{ color: "var(--rail-text)" }}>
+              <p className="font-display font-semibold text-base leading-none truncate" style={{ color: "var(--rail-text)" }}>
                 {BRAND.shortName}
               </p>
               <p className="text-[11px] mt-1 truncate" style={{ color: "var(--rail-text-muted)" }}>
@@ -196,14 +196,14 @@ export default function MainLayout() {
         </div>
 
         {/* Navigation */}
-        <nav aria-label={t("nav.primary")} className="flex-1 px-3 py-3 overflow-y-auto space-y-4">
+        <nav aria-label={t("nav.primary")} className="flex-1 px-3 py-3 overflow-y-auto space-y-5 border-t" style={{ borderColor: "var(--rail-border)" }}>
           {SECTIONS.map((section) => {
             const items = navItems.filter((n) => n.section === section);
             if (items.length === 0) return null;
             return (
               <div key={section}>
                 {expanded && (
-                  <p className="px-2.5 pb-1 text-[10px] font-semibold " style={{ color: "var(--rail-text-muted)" }}>
+                  <p className="px-3 pb-1.5 text-xs font-medium" style={{ color: "var(--rail-text-muted)", opacity: 0.8 }}>
                     {t(SECTION_KEYS[section])}
                   </p>
                 )}
@@ -220,7 +220,7 @@ export default function MainLayout() {
                       }
                       title={!expanded ? label : undefined}
                     >
-                      <Icon size={17} className="flex-shrink-0" aria-hidden="true" />
+                      <Icon size={16} strokeWidth={1.75} className="flex-shrink-0" aria-hidden="true" />
                       {expanded && <span className="truncate">{label}</span>}
                     </NavLink>
                   ))}
@@ -231,7 +231,7 @@ export default function MainLayout() {
         </nav>
 
         {/* Footer */}
-        <div className="p-3 space-y-2">
+        <div className="p-3 space-y-2 border-t" style={{ borderColor: "var(--rail-border)" }}>
           {expanded ? (
             <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg" style={{ background: "var(--rail-surface)" }}>
               <div

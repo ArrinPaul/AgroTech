@@ -18,7 +18,7 @@ import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
-import { PageHeader, Button, ProgressMeter, Input, Tabs, KPI } from "../components/ui";
+import { PageHeader, Button, ProgressMeter, Input, Tabs, KPI, ActionMenu, ActionMenuItem } from "../components/ui";
 import { usePagination } from "../hooks/usePagination";
 import { usePermissions } from "../hooks/usePermissions";
 import { CustomFieldsInput } from "../components/CustomFieldsInput";
@@ -365,20 +365,24 @@ export default function WarehousesPage() {
                 { id: "heatmap", get label() { return i18n.t("warehouses.heatmap"); }, icon: <BarChart3 size={14} aria-hidden="true" /> },
               ]}
             />
-            <Button variant="secondary" onClick={handleExport}>
+            <ActionMenu label="More">
+            <ActionMenuItem onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
               {t("auditLog.exportCsv")}
-            </Button>
-            <Button variant="secondary" onClick={handleExportExcel}>
+            </ActionMenuItem>
+            <ActionMenuItem onClick={handleExportExcel}>
               <Download size={14} aria-hidden="true" />
               {t("allocations.exportExcel")}
-            </Button>
+            </ActionMenuItem>
             {canManage && (
-              <>
-                <Button variant="secondary" onClick={() => setImportOpen(true)}>
+              <ActionMenuItem onClick={() => setImportOpen(true)}>
                   <Upload size={14} aria-hidden="true" />
                   {t("warehouses.importCsv")}
-                </Button>
+                </ActionMenuItem>
+            )}
+            </ActionMenu>
+            {canManage && (
+              <>
                 <Button
                   variant={bulkSelectMode ? "primary" : "secondary"}
                   onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedWarehouses(new Set()); }}

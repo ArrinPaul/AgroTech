@@ -805,9 +805,13 @@ export default function DashboardPage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {activeWidgets.map((w, idx) => (
-          <div key={w.id} className={w.w === 2 ? "lg:col-span-2" : ""}>
+      <div className="grid grid-cols-1 lg:grid-cols-6 gap-6">
+        {activeWidgets.map((w, idx) => {
+          // Full-width widgets span the row; half-width ones pair up as wide + narrow, alternating.
+          const narrowBefore = activeWidgets.slice(0, idx).filter((x) => x.w !== 2).length;
+          const span = w.w === 2 ? "lg:col-span-6" : narrowBefore % 4 === 0 || narrowBefore % 4 === 3 ? "lg:col-span-4" : "lg:col-span-2";
+          return (
+          <div key={w.id} className={span}>
             {editMode && (
               <div className="mb-1.5 flex items-center justify-between px-2 py-1 rounded border border-[var(--border)] bg-[var(--surface-subtle)] text-xs">
                 <span className="font-medium text-[var(--text-secondary)]">
@@ -853,7 +857,8 @@ export default function DashboardPage() {
             )}
             {renderWidget(w)}
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

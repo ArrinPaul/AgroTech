@@ -19,7 +19,7 @@ import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
-import { PageHeader, Button } from "../components/ui";
+import { PageHeader, Button, ActionMenu, ActionMenuItem } from "../components/ui";
 import type { Allocation } from "../types";
 
 function NewAllocationForm({ onClose }: { onClose: () => void }) {
@@ -531,18 +531,20 @@ export default function AllocationsPage() {
         description={`${sorted.length} of ${allocations.length} ${domain.terms.allocations.toLowerCase()}${bulkSelectMode && selectedAllocations.size > 0 ? ` — ${selectedAllocations.size} selected` : ""}`}
         actions={
           <>
-            <Button variant="secondary" onClick={handleExport}>
+            <ActionMenu label="More">
+            <ActionMenuItem onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
               {t("auditLog.exportCsv")}
-            </Button>
-            <Button variant="secondary" onClick={handleExportExcel}>
+            </ActionMenuItem>
+            <ActionMenuItem onClick={handleExportExcel}>
               <Download size={14} aria-hidden="true" />
               {t("allocations.exportExcel")}
-            </Button>
-            <Button variant="secondary" onClick={() => setTransferOpen(true)}>
+            </ActionMenuItem>
+            <ActionMenuItem onClick={() => setTransferOpen(true)}>
               <ArrowLeftRight size={14} aria-hidden="true" />
               {t("allocations.transferStock")}
-            </Button>
+            </ActionMenuItem>
+            </ActionMenu>
             <Button
               variant={bulkSelectMode ? "primary" : "secondary"}
               onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedAllocations(new Set()); }}

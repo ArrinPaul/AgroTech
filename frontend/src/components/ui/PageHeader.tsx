@@ -11,8 +11,8 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, backTo, actions }: PageHeaderProps) {
   return (
-    <div className="flex flex-col gap-4 pb-2">
-      <div className="min-w-0">
+    <div className="flex flex-col gap-4 pb-2 lg:flex-row lg:items-end lg:justify-between">
+      <div className="min-w-0 lg:shrink-0">
         {backTo && (
           <Link
             to={backTo.to}
@@ -30,7 +30,7 @@ export function PageHeader({ title, description, backTo, actions }: PageHeaderPr
         )}
       </div>
       {actions && (
-        <div className="page-actions flex flex-wrap items-center gap-2 no-print">
+        <div className="page-actions flex flex-wrap items-center gap-2 no-print lg:justify-end lg:max-w-[62%]">
           {actions}
         </div>
       )}

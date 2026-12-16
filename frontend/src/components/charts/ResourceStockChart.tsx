@@ -11,7 +11,7 @@ export default function ResourceStockChart({ data }: { data: ResourceData[] }) {
   return (
     <ResponsiveContainer width="100%" height={200}>
       <BarChart data={data} barSize={44} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
-        <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} />
+        <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} tickFormatter={(v: string) => (v.length > 9 ? `${v.slice(0, 8)}…` : v)} />
         <YAxis tick={{ fontSize: 11 }} />
         <Tooltip />
         <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />

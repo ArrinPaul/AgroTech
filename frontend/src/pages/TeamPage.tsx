@@ -13,7 +13,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
 import { getFriendlyErrorMessage } from "../utils/errors";
-import { PageHeader, Button } from "../components/ui";
+import { PageHeader, Button, Tabs } from "../components/ui";
 import { INDUSTRY_PRESETS } from "../config/domain";
 import type { IndustryProfile, Role } from "../types";
 
@@ -126,6 +126,7 @@ export default function TeamPage() {
   const [email, setEmail] = useState("");
   const [newRole, setNewRole] = useState<Role>("OPERATOR");
   const [adding, setAdding] = useState(false);
+  const [tab, setTab] = useState<"members" | "access" | "workspace" | "integrations">("members");
   const [removeTarget, setRemoveTarget] = useState<{ _id: Id<"users">; name?: string; email: string } | null>(null);
 
   async function handleAdd(e: React.FormEvent) {
@@ -251,6 +252,344 @@ export default function TeamPage() {
         description={`Members of ${selectedOrganization?.name ?? "your organization"} — your role: ${myRole ?? "…"}`}
       />
 
+      <Tabs
+        ariaLabel="Team sections"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: "members", label: t("team.tabMembers") },
+          { id: "access", label: t("team.tabAccess") },
+          { id: "workspace", label: t("team.tabWorkspace") },
+          { id: "integrations", label: t("team.tabIntegrations") },
+        ]}
+      />
+
+      {tab === "members" && (
+        <>
+      <div className="card overflow-hidden">
+        <div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-2">
+          <Shield size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+          <h2 className="text-xs font-semibold text-[var(--text-muted)]">
+            {t("team.rolePermissions")}
+          </h2>
+        </div>
+        <div className="divide-y divide-[var(--border)]">
+          {ROLES.map((r) => (
+            <div key={r} className="px-5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs">
+              <span className="font-mono font-semibold text-[var(--text-primary)] w-24 flex-shrink-0">{r}</span>
+              <span className="text-[var(--text-secondary)]">{ROLE_HELP[r]}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {isAdmin && (
+        <form onSubmit={handleAdd} className="card p-5 space-y-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-full sm:w-80">
+              <label htmlFor="team-add-email" className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+                {t("team.invite.label")} *
+              </label>
+              <input
+                id="team-add-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                className="input"
+              />
+            </div>
+            <div>
+              <label htmlFor="team-add-role" className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+                {t("team.role")}
+              </label>
+              <select id="team-add-role" aria-label={t("team.roleForNewTeammate")} value={newRole} onChange={(e) => setNewRole(e.target.value as Role)} className="input w-40">
+                {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </div>
+            <Button type="submit" variant="primary" loading={adding}>
+              <UserPlus size={15} aria-hidden="true" /> {t("team.invite.submit")}
+            </Button>
+          </div>
+          <p className="text-xs text-[var(--text-muted)]">
+            {t("team.invite.note")}
+          </p>
+          {invites && invites.length > 0 && (
+            <div className="pt-3 border-t border-[var(--border)]">
+              <p className="text-xs font-semibold text-[var(--text-secondary)] mb-2">{t("team.invite.pending")}</p>
+              <ul className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md">
+                {invites.map((inv) => (
+                  <li key={inv._id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span>
+                      <span className="font-medium text-[var(--text-primary)]">{inv.email}</span>
+                      <span className="ml-2 font-mono text-[var(--text-muted)]">{inv.role}</span>
+                      <span className="ml-2 text-[var(--text-muted)]">{t("team.invite.expires", { date: new Date(inv.expiresAt).toLocaleDateString() })}</span>
+                    </span>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={async () => {
+                        if (!currentOrgId) return;
+                        try {
+                          await revokeInvite({ organizationId: currentOrgId, inviteId: inv._id });
+                          addToast(t("team.invite.revoked"), "success");
+                        } catch (err) {
+                          addToast(getFriendlyErrorMessage(err), "error");
+                        }
+                      }}
+                    >
+                      {t("team.invite.revoke")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </form>
+      )}
+
+      {members === undefined ? (
+        <SkeletonTable rows={4} cols={3} />
+      ) : members.length === 0 ? (
+        <EmptyState icon={<Users size={28} />} title={t("team.noTeamMembersYet")} description="Members of this organization will appear here." />
+      ) : (
+      <div className="card overflow-hidden">
+        <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("team.email")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("team.role")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("team.customRole")}</th>
+              <th scope="col" className="px-5 py-3.5"><span className="sr-only">{t("common.actions")}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {members.map((u) => {
+              const isMe = u._id === me?._id;
+              return (
+                <tr key={u._id} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
+                  <td className="px-5 py-4 font-medium text-[var(--text-primary)]">
+                    {u.name || "—"} {isMe && <span className="text-xs text-[var(--text-muted)]">(you)</span>}
+                  </td>
+                  <td className="px-5 py-4 text-[var(--text-secondary)]">{u.email}</td>
+                  <td className="px-5 py-4">
+                    {isAdmin ? (
+                      <select
+                        value={u.role}
+                        onChange={(e) => handleRoleChange(u._id, e.target.value as Role)}
+                        className="input py-1 w-36"
+                        aria-label={`Role for ${u.email}`}
+                      >
+                        {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                      </select>
+                    ) : (
+                      <span className="text-xs font-semibold">{u.role}</span>
+                    )}
+                  </td>
+                  <td className="px-5 py-4">
+                    {isAdmin ? (
+                      <select
+                        value={u.customRoleId ?? ""}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          assignCustomRole({
+                            userId: u._id,
+                            customRoleId: val ? (val as Id<"customRoles">) : undefined,
+                          })
+                            .then(() => addToast(t("team.customRoleUpdated"), "success"))
+                            .catch((err) => addToast(getFriendlyErrorMessage(err), "error"));
+                        }}
+                        className="input py-1 w-40 text-xs"
+                        aria-label={`Custom role for ${u.email}`}
+                      >
+                        <option value="">{t("lots.none")}</option>
+                        {(customRoles ?? []).map((cr) => (
+                          <option key={cr._id} value={cr._id}>{cr.name}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="text-xs text-[var(--text-muted)]">
+                        {customRoles?.find((cr) => cr._id === u.customRoleId)?.name ?? "—"}
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-5 py-4 text-right">
+                    {isAdmin && !isMe && (
+                      <button onClick={() => setRemoveTarget(u)} aria-label={`Remove ${u.email}`} className="text-xs text-rose-600 hover:underline">
+                        {t("warehouses.remove")}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        </div>
+      </div>
+      )}
+
+        </>
+      )}
+
+      {tab === "access" && (
+        <>
+      {isAdmin && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Custom Roles */}
+          <div className="card overflow-hidden">
+            <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Shield size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+                <h2 className="text-xs font-semibold text-[var(--text-muted)]">
+                  {t("team.customRoles")}
+                </h2>
+              </div>
+              <span className="text-xs text-[var(--text-muted)]">{customRoles?.length ?? 0} roles</span>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!currentOrgId || !crName.trim()) return;
+                const perms = crPerms.split(",").map((p) => p.trim()).filter(Boolean);
+                setCreatingCr(true);
+                try {
+                  await createCustomRole({
+                    organizationId: currentOrgId,
+                    name: crName.trim(),
+                    permissions: perms,
+                  });
+                  setCrName("");
+                  addToast(t("team.customRoleCreated"), "success");
+                } catch (err) {
+                  addToast(getFriendlyErrorMessage(err), "error");
+                } finally {
+                  setCreatingCr(false);
+                }
+              }}
+              className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2"
+            >
+              <input type="text" required value={crName} onChange={(e) => setCrName(e.target.value)} placeholder={t("team.roleNameEGFloor")} className="input text-xs flex-1 min-w-[130px]" aria-label={t("team.customRoleName")} />
+              <input type="text" value={crPerms} onChange={(e) => setCrPerms(e.target.value)} placeholder={t("team.permissionsCommaSeparated")} className="input text-xs flex-1 min-w-[160px]" aria-label={t("team.customRolePermissions")} />
+              <Button type="submit" variant="secondary" loading={creatingCr}>{t("team.addRole")}</Button>
+            </form>
+            {customRoles && customRoles.length > 0 && (
+              <div className="divide-y divide-[var(--border)]">
+                {customRoles.map((role) => (
+                  <div key={role._id} className="px-5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                    <div>
+                      <p className="font-medium text-[var(--text-primary)]">{role.name}</p>
+                      <p className="text-[11px] text-[var(--text-muted)]">{role.permissions.join(", ") || "No permissions"}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteCustomRole({ id: role._id }).then(() => addToast(t("team.customRoleDeleted"), "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
+                      className="text-rose-600 hover:underline flex items-center gap-1"
+                    >
+                      <Trash2 size={12} /> {t("warehouses.remove")}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Per-Warehouse Permissions */}
+          <div className="card overflow-hidden">
+            <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Lock size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+                <h2 className="text-xs font-semibold text-[var(--text-muted)]">
+                  {t("team.warehousePermissions")}
+                </h2>
+              </div>
+              <span className="text-xs text-[var(--text-muted)]">{warehousePerms?.length ?? 0} overrides</span>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!currentOrgId || !wpUserId || !wpWarehouseId) return;
+                setSavingWp(true);
+                try {
+                  await setWarehousePerm({
+                    organizationId: currentOrgId,
+                    userId: wpUserId as Id<"users">,
+                    warehouseId: wpWarehouseId as Id<"warehouses">,
+                    canRead: wpCanRead,
+                    canWrite: wpCanWrite,
+                  });
+                  addToast(t("team.warehousePermissionSaved"), "success");
+                } catch (err) {
+                  addToast(getFriendlyErrorMessage(err), "error");
+                } finally {
+                  setSavingWp(false);
+                }
+              }}
+              className="p-4 border-b border-[var(--border)] flex flex-wrap items-center gap-2"
+            >
+              <select required value={wpUserId} onChange={(e) => setWpUserId(e.target.value)} className="input text-xs flex-1 min-w-[130px]" aria-label={t("team.userForWarehousePermission")}>
+                <option value="">{t("team.selectTeammate")}</option>
+                {(members ?? []).map((m) => <option key={m._id} value={m._id}>{m.name || m.email}</option>)}
+              </select>
+              <select required value={wpWarehouseId} onChange={(e) => setWpWarehouseId(e.target.value)} className="input text-xs flex-1 min-w-[130px]" aria-label={t("team.warehouseForPermission")}>
+                <option value="">{t("team.selectWarehouse")}</option>
+                {warehouses.map((w) => <option key={w._id} value={w._id}>{w.name}</option>)}
+              </select>
+              <label className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
+                <input type="checkbox" checked={wpCanRead} onChange={(e) => setWpCanRead(e.target.checked)} /> {t("team.read")}
+              </label>
+              <label className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
+                <input type="checkbox" checked={wpCanWrite} onChange={(e) => setWpCanWrite(e.target.checked)} /> {t("team.write")}
+              </label>
+              <Button type="submit" variant="secondary" loading={savingWp}>{t("common.save")}</Button>
+            </form>
+            {warehousePerms && warehousePerms.length > 0 && (
+              <div className="divide-y divide-[var(--border)]">
+                {warehousePerms.map((wp) => {
+                  const u = members?.find((m) => m._id === wp.userId);
+                  const w = warehouses.find((wh) => wh._id === wp.warehouseId);
+                  return (
+                    <div key={wp._id} className="px-5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                      <div>
+                        <span className="font-medium text-[var(--text-primary)]">{u?.name || u?.email || "User"}</span>
+                        <span className="text-[var(--text-muted)]"> → {w?.name || "Warehouse"} </span>
+                        <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                          ({wp.canRead ? "R" : "-"}{wp.canWrite ? "W" : "-"})
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          currentOrgId &&
+                          removeWarehousePerm({
+                            organizationId: currentOrgId,
+                            userId: wp.userId,
+                            warehouseId: wp.warehouseId,
+                          })
+                            .then(() => addToast(t("team.overrideRemoved"), "info"))
+                            .catch((err) => addToast(getFriendlyErrorMessage(err), "error"))
+                        }
+                        className="text-rose-600 hover:underline flex items-center gap-1"
+                      >
+                        <Trash2 size={12} /> {t("warehouses.remove")}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+        </>
+      )}
+
+      {tab === "workspace" && (
+        <>
       <div className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -528,6 +867,71 @@ export default function TeamPage() {
       <div className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
+            <SlidersHorizontal size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+            <h2 className="text-xs font-semibold text-[var(--text-muted)]">
+              {t("team.customItemFields")}
+            </h2>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-[var(--text-muted)]">{customFields?.length ?? 0} defined</span>
+            {isAdmin && (
+              <a href="/custom-fields" className="text-xs text-[var(--accent-text)] hover:underline">
+                Manage all entities →
+              </a>
+            )}
+          </div>
+        </div>
+        {isAdmin && (
+          <form onSubmit={handleCreateCustomField} className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2.5">
+            <input type="text" required value={cfName} onChange={(e) => setCfName(e.target.value)} placeholder={t("team.fieldNameEGLot")} className="input text-xs w-44" aria-label={t("team.customFieldName")} />
+            <select value={cfType} onChange={(e) => setCfType(e.target.value as typeof cfType)} className="input text-xs w-28" aria-label={t("team.customFieldType")}>
+              <option value="text">{t("team.text")}</option>
+              <option value="number">{t("team.number")}</option>
+              <option value="boolean">{t("team.yesNo")}</option>
+              <option value="select">{t("team.select")}</option>
+              <option value="date">{t("itemDetail.date")}</option>
+            </select>
+            <input type="text" value={cfCategory} onChange={(e) => setCfCategory(e.target.value)} placeholder={t("team.categoryOptional")} className="input text-xs w-36" aria-label={t("team.customFieldCategory")} />
+            {cfType === "select" && (
+              <input type="text" value={cfOptions} onChange={(e) => setCfOptions(e.target.value)} placeholder={t("team.optionsCommaSeparated")} className="input text-xs w-44" aria-label={t("team.customFieldOptions")} />
+            )}
+            <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] px-1">
+              <input type="checkbox" checked={cfRequired} onChange={(e) => setCfRequired(e.target.checked)} />
+              {t("customFieldsPage.required")}
+            </label>
+            <Button type="submit" variant="secondary" loading={creatingCf}>{t("team.addField")}</Button>
+          </form>
+        )}
+        {customFields && customFields.length > 0 && (
+          <div className="divide-y divide-[var(--border)]">
+            {customFields.map((f) => (
+              <div key={f._id} className="px-5 py-2.5 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-3">
+                  <span className="font-medium text-[var(--text-primary)]">{f.name}</span>
+                  <span className="font-mono text-[var(--text-muted)]">{f.key}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-[var(--surface-hover)] text-[var(--text-secondary)]">{f.fieldType}</span>
+                  {f.category && <span className="text-[var(--text-muted)]">{t("team.category")} {f.category}</span>}
+                  {f.required && <span className="text-rose-600 font-medium">{t("customFieldsPage.required")}</span>}
+                </div>
+                {isAdmin && (
+                  <button type="button" onClick={() => deleteCustomField({ id: f._id })} className="text-rose-600 hover:underline flex items-center gap-1" aria-label={`Delete custom field ${f.name}`}>
+                    <Trash2 size={12} /> {t("warehouses.remove")}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+        </>
+      )}
+
+      {tab === "integrations" && (
+        <>
+      <div className="card overflow-hidden">
+        <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
             <Bell size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
             <h2 className="text-xs font-semibold text-[var(--text-muted)]">
               {t("team.alertRules")}
@@ -781,378 +1185,7 @@ export default function TeamPage() {
         </div>
       )}
 
-      <div className="card overflow-hidden">
-        <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-[var(--text-muted)]">
-              {t("team.customItemFields")}
-            </h2>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-[var(--text-muted)]">{customFields?.length ?? 0} defined</span>
-            {isAdmin && (
-              <a href="/custom-fields" className="text-xs text-[var(--accent-text)] hover:underline">
-                Manage all entities →
-              </a>
-            )}
-          </div>
-        </div>
-        {isAdmin && (
-          <form onSubmit={handleCreateCustomField} className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2.5">
-            <input type="text" required value={cfName} onChange={(e) => setCfName(e.target.value)} placeholder={t("team.fieldNameEGLot")} className="input text-xs w-44" aria-label={t("team.customFieldName")} />
-            <select value={cfType} onChange={(e) => setCfType(e.target.value as typeof cfType)} className="input text-xs w-28" aria-label={t("team.customFieldType")}>
-              <option value="text">{t("team.text")}</option>
-              <option value="number">{t("team.number")}</option>
-              <option value="boolean">{t("team.yesNo")}</option>
-              <option value="select">{t("team.select")}</option>
-              <option value="date">{t("itemDetail.date")}</option>
-            </select>
-            <input type="text" value={cfCategory} onChange={(e) => setCfCategory(e.target.value)} placeholder={t("team.categoryOptional")} className="input text-xs w-36" aria-label={t("team.customFieldCategory")} />
-            {cfType === "select" && (
-              <input type="text" value={cfOptions} onChange={(e) => setCfOptions(e.target.value)} placeholder={t("team.optionsCommaSeparated")} className="input text-xs w-44" aria-label={t("team.customFieldOptions")} />
-            )}
-            <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] px-1">
-              <input type="checkbox" checked={cfRequired} onChange={(e) => setCfRequired(e.target.checked)} />
-              {t("customFieldsPage.required")}
-            </label>
-            <Button type="submit" variant="secondary" loading={creatingCf}>{t("team.addField")}</Button>
-          </form>
-        )}
-        {customFields && customFields.length > 0 && (
-          <div className="divide-y divide-[var(--border)]">
-            {customFields.map((f) => (
-              <div key={f._id} className="px-5 py-2.5 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-3">
-                  <span className="font-medium text-[var(--text-primary)]">{f.name}</span>
-                  <span className="font-mono text-[var(--text-muted)]">{f.key}</span>
-                  <span className="px-1.5 py-0.5 rounded bg-[var(--surface-hover)] text-[var(--text-secondary)]">{f.fieldType}</span>
-                  {f.category && <span className="text-[var(--text-muted)]">{t("team.category")} {f.category}</span>}
-                  {f.required && <span className="text-rose-600 font-medium">{t("customFieldsPage.required")}</span>}
-                </div>
-                {isAdmin && (
-                  <button type="button" onClick={() => deleteCustomField({ id: f._id })} className="text-rose-600 hover:underline flex items-center gap-1" aria-label={`Delete custom field ${f.name}`}>
-                    <Trash2 size={12} /> {t("warehouses.remove")}
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {isAdmin && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Custom Roles */}
-          <div className="card overflow-hidden">
-            <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Shield size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-                <h2 className="text-xs font-semibold text-[var(--text-muted)]">
-                  {t("team.customRoles")}
-                </h2>
-              </div>
-              <span className="text-xs text-[var(--text-muted)]">{customRoles?.length ?? 0} roles</span>
-            </div>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!currentOrgId || !crName.trim()) return;
-                const perms = crPerms.split(",").map((p) => p.trim()).filter(Boolean);
-                setCreatingCr(true);
-                try {
-                  await createCustomRole({
-                    organizationId: currentOrgId,
-                    name: crName.trim(),
-                    permissions: perms,
-                  });
-                  setCrName("");
-                  addToast(t("team.customRoleCreated"), "success");
-                } catch (err) {
-                  addToast(getFriendlyErrorMessage(err), "error");
-                } finally {
-                  setCreatingCr(false);
-                }
-              }}
-              className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2"
-            >
-              <input type="text" required value={crName} onChange={(e) => setCrName(e.target.value)} placeholder={t("team.roleNameEGFloor")} className="input text-xs flex-1 min-w-[130px]" aria-label={t("team.customRoleName")} />
-              <input type="text" value={crPerms} onChange={(e) => setCrPerms(e.target.value)} placeholder={t("team.permissionsCommaSeparated")} className="input text-xs flex-1 min-w-[160px]" aria-label={t("team.customRolePermissions")} />
-              <Button type="submit" variant="secondary" loading={creatingCr}>{t("team.addRole")}</Button>
-            </form>
-            {customRoles && customRoles.length > 0 && (
-              <div className="divide-y divide-[var(--border)]">
-                {customRoles.map((role) => (
-                  <div key={role._id} className="px-5 py-2.5 flex items-center justify-between gap-2 text-xs">
-                    <div>
-                      <p className="font-medium text-[var(--text-primary)]">{role.name}</p>
-                      <p className="text-[11px] text-[var(--text-muted)]">{role.permissions.join(", ") || "No permissions"}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => deleteCustomRole({ id: role._id }).then(() => addToast(t("team.customRoleDeleted"), "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
-                      className="text-rose-600 hover:underline flex items-center gap-1"
-                    >
-                      <Trash2 size={12} /> {t("warehouses.remove")}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Per-Warehouse Permissions */}
-          <div className="card overflow-hidden">
-            <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Lock size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-                <h2 className="text-xs font-semibold text-[var(--text-muted)]">
-                  {t("team.warehousePermissions")}
-                </h2>
-              </div>
-              <span className="text-xs text-[var(--text-muted)]">{warehousePerms?.length ?? 0} overrides</span>
-            </div>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!currentOrgId || !wpUserId || !wpWarehouseId) return;
-                setSavingWp(true);
-                try {
-                  await setWarehousePerm({
-                    organizationId: currentOrgId,
-                    userId: wpUserId as Id<"users">,
-                    warehouseId: wpWarehouseId as Id<"warehouses">,
-                    canRead: wpCanRead,
-                    canWrite: wpCanWrite,
-                  });
-                  addToast(t("team.warehousePermissionSaved"), "success");
-                } catch (err) {
-                  addToast(getFriendlyErrorMessage(err), "error");
-                } finally {
-                  setSavingWp(false);
-                }
-              }}
-              className="p-4 border-b border-[var(--border)] flex flex-wrap items-center gap-2"
-            >
-              <select required value={wpUserId} onChange={(e) => setWpUserId(e.target.value)} className="input text-xs flex-1 min-w-[130px]" aria-label={t("team.userForWarehousePermission")}>
-                <option value="">{t("team.selectTeammate")}</option>
-                {(members ?? []).map((m) => <option key={m._id} value={m._id}>{m.name || m.email}</option>)}
-              </select>
-              <select required value={wpWarehouseId} onChange={(e) => setWpWarehouseId(e.target.value)} className="input text-xs flex-1 min-w-[130px]" aria-label={t("team.warehouseForPermission")}>
-                <option value="">{t("team.selectWarehouse")}</option>
-                {warehouses.map((w) => <option key={w._id} value={w._id}>{w.name}</option>)}
-              </select>
-              <label className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
-                <input type="checkbox" checked={wpCanRead} onChange={(e) => setWpCanRead(e.target.checked)} /> {t("team.read")}
-              </label>
-              <label className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
-                <input type="checkbox" checked={wpCanWrite} onChange={(e) => setWpCanWrite(e.target.checked)} /> {t("team.write")}
-              </label>
-              <Button type="submit" variant="secondary" loading={savingWp}>{t("common.save")}</Button>
-            </form>
-            {warehousePerms && warehousePerms.length > 0 && (
-              <div className="divide-y divide-[var(--border)]">
-                {warehousePerms.map((wp) => {
-                  const u = members?.find((m) => m._id === wp.userId);
-                  const w = warehouses.find((wh) => wh._id === wp.warehouseId);
-                  return (
-                    <div key={wp._id} className="px-5 py-2.5 flex items-center justify-between gap-2 text-xs">
-                      <div>
-                        <span className="font-medium text-[var(--text-primary)]">{u?.name || u?.email || "User"}</span>
-                        <span className="text-[var(--text-muted)]"> → {w?.name || "Warehouse"} </span>
-                        <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                          ({wp.canRead ? "R" : "-"}{wp.canWrite ? "W" : "-"})
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          currentOrgId &&
-                          removeWarehousePerm({
-                            organizationId: currentOrgId,
-                            userId: wp.userId,
-                            warehouseId: wp.warehouseId,
-                          })
-                            .then(() => addToast(t("team.overrideRemoved"), "info"))
-                            .catch((err) => addToast(getFriendlyErrorMessage(err), "error"))
-                        }
-                        className="text-rose-600 hover:underline flex items-center gap-1"
-                      >
-                        <Trash2 size={12} /> {t("warehouses.remove")}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      <div className="card overflow-hidden">
-        <div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-2">
-          <Shield size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-          <h2 className="text-xs font-semibold text-[var(--text-muted)]">
-            {t("team.rolePermissions")}
-          </h2>
-        </div>
-        <div className="divide-y divide-[var(--border)]">
-          {ROLES.map((r) => (
-            <div key={r} className="px-5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs">
-              <span className="font-mono font-semibold text-[var(--text-primary)] w-24 flex-shrink-0">{r}</span>
-              <span className="text-[var(--text-secondary)]">{ROLE_HELP[r]}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {isAdmin && (
-        <form onSubmit={handleAdd} className="card p-5 space-y-3">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="w-full sm:w-80">
-              <label htmlFor="team-add-email" className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
-                {t("team.invite.label")} *
-              </label>
-              <input
-                id="team-add-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                className="input"
-              />
-            </div>
-            <div>
-              <label htmlFor="team-add-role" className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
-                {t("team.role")}
-              </label>
-              <select id="team-add-role" aria-label={t("team.roleForNewTeammate")} value={newRole} onChange={(e) => setNewRole(e.target.value as Role)} className="input w-40">
-                {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-              </select>
-            </div>
-            <Button type="submit" variant="primary" loading={adding}>
-              <UserPlus size={15} aria-hidden="true" /> {t("team.invite.submit")}
-            </Button>
-          </div>
-          <p className="text-xs text-[var(--text-muted)]">
-            {t("team.invite.note")}
-          </p>
-          {invites && invites.length > 0 && (
-            <div className="pt-3 border-t border-[var(--border)]">
-              <p className="text-xs font-semibold text-[var(--text-secondary)] mb-2">{t("team.invite.pending")}</p>
-              <ul className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md">
-                {invites.map((inv) => (
-                  <li key={inv._id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span>
-                      <span className="font-medium text-[var(--text-primary)]">{inv.email}</span>
-                      <span className="ml-2 font-mono text-[var(--text-muted)]">{inv.role}</span>
-                      <span className="ml-2 text-[var(--text-muted)]">{t("team.invite.expires", { date: new Date(inv.expiresAt).toLocaleDateString() })}</span>
-                    </span>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={async () => {
-                        if (!currentOrgId) return;
-                        try {
-                          await revokeInvite({ organizationId: currentOrgId, inviteId: inv._id });
-                          addToast(t("team.invite.revoked"), "success");
-                        } catch (err) {
-                          addToast(getFriendlyErrorMessage(err), "error");
-                        }
-                      }}
-                    >
-                      {t("team.invite.revoke")}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </form>
-      )}
-
-      {members === undefined ? (
-        <SkeletonTable rows={4} cols={3} />
-      ) : members.length === 0 ? (
-        <EmptyState icon={<Users size={28} />} title={t("team.noTeamMembersYet")} description="Members of this organization will appear here." />
-      ) : (
-      <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("team.email")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("team.role")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("team.customRole")}</th>
-              <th scope="col" className="px-5 py-3.5"><span className="sr-only">{t("common.actions")}</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {members.map((u) => {
-              const isMe = u._id === me?._id;
-              return (
-                <tr key={u._id} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
-                  <td className="px-5 py-4 font-medium text-[var(--text-primary)]">
-                    {u.name || "—"} {isMe && <span className="text-xs text-[var(--text-muted)]">(you)</span>}
-                  </td>
-                  <td className="px-5 py-4 text-[var(--text-secondary)]">{u.email}</td>
-                  <td className="px-5 py-4">
-                    {isAdmin ? (
-                      <select
-                        value={u.role}
-                        onChange={(e) => handleRoleChange(u._id, e.target.value as Role)}
-                        className="input py-1 w-36"
-                        aria-label={`Role for ${u.email}`}
-                      >
-                        {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-                      </select>
-                    ) : (
-                      <span className="text-xs font-semibold">{u.role}</span>
-                    )}
-                  </td>
-                  <td className="px-5 py-4">
-                    {isAdmin ? (
-                      <select
-                        value={u.customRoleId ?? ""}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          assignCustomRole({
-                            userId: u._id,
-                            customRoleId: val ? (val as Id<"customRoles">) : undefined,
-                          })
-                            .then(() => addToast(t("team.customRoleUpdated"), "success"))
-                            .catch((err) => addToast(getFriendlyErrorMessage(err), "error"));
-                        }}
-                        className="input py-1 w-40 text-xs"
-                        aria-label={`Custom role for ${u.email}`}
-                      >
-                        <option value="">{t("lots.none")}</option>
-                        {(customRoles ?? []).map((cr) => (
-                          <option key={cr._id} value={cr._id}>{cr.name}</option>
-                        ))}
-                      </select>
-                    ) : (
-                      <span className="text-xs text-[var(--text-muted)]">
-                        {customRoles?.find((cr) => cr._id === u.customRoleId)?.name ?? "—"}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-5 py-4 text-right">
-                    {isAdmin && !isMe && (
-                      <button onClick={() => setRemoveTarget(u)} aria-label={`Remove ${u.email}`} className="text-xs text-rose-600 hover:underline">
-                        {t("warehouses.remove")}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        </div>
-      </div>
+        </>
       )}
 
       <ConfirmDialog
