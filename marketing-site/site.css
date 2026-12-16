@@ -1,4 +1,4 @@
-:root{--paper:#f3ecd9;--paper2:#fffdf6;--ink:#1d1a14;--muted:#5d5645;--rule:#d9cfb4;--red:#c8442b;--hl:#f2b84b;--line:#cdc2a3;--dash:var(--dash);--soft:var(--soft);--stripe:#3a352a;--stripe-red:#a8341e;--sh:#1d1a14;--band-bg:#1d1a14;--band-fg:#f3ecd9;color-scheme:light;
+:root{--paper:#f3ecd9;--paper2:#fffdf6;--ink:#1d1a14;--muted:#6a6350;--rule:#d8cfb3;--red:#c8442b;--hl:#f2b84b;--line:#cdc2a3;--dash:var(--dash);--soft:var(--soft);--stripe:#3a352a;--stripe-red:#a8341e;--sh:#1d1a14;--band-bg:#1d1a14;--band-fg:#f3ecd9;color-scheme:light;
 --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;--mono:ui-monospace,Consolas,"SFMono-Regular",monospace}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -115,7 +115,7 @@ input:focus,select:focus,textarea:focus,a:focus-visible,.btn:focus-visible{outli
 .theme-toggle:hover{background:var(--ink);color:var(--paper)}
 :focus-visible{outline:3px solid var(--red);outline-offset:3px}
 /* dark mode */
-html[data-theme=dark]{--paper:#17140e;--paper2:#221e15;--ink:#f3ecd9;--muted:#b0a68b;--rule:#2f2a1e;--red:#e8745a;--line:#3a3426;--dash:#4a4332;--soft:#d6cdb2;--stripe:#5b5340;--stripe-red:#b8452d;--sh:#000;--band-bg:#0d0b07;--band-fg:#f3ecd9;color-scheme:dark}
+html[data-theme=dark]{--paper:#0f0d09;--paper2:#1d1912;--ink:#f3ecd9;--muted:#a39a80;--rule:#2b261c;--red:#e8745a;--line:#3c3527;--dash:#4a4333;--soft:#d3c9ac;--stripe:#6a6048;--stripe-red:#b8452d;--sh:#000;--band-bg:#1d1912;--band-fg:#f3ecd9;color-scheme:dark}
 html[data-theme=dark] .btn{background:#f3ecd9;color:#17140e;border-color:#f3ecd9}
 html[data-theme=dark] .btn:hover{background:var(--red);border-color:var(--red);color:#17140e}
 html[data-theme=dark] .btn.ghost{background:transparent;color:#f3ecd9}

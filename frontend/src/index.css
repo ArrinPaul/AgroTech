@@ -34,10 +34,10 @@
 
 :root {
   --bg-primary: #F3ECD9;
-  --bg-secondary: #E9E0C6;
+  --bg-secondary: #EAE1C8;
   --surface: #FFFDF6;
-  --surface-subtle: #F6F0DE;
-  --surface-hover: #F8F2E0;
+  --surface-subtle: #F7F1DF;
+  --surface-hover: #F9F4E3;
   --surface-elevated: #FFFDF6;
   --surface-overlay: rgba(255, 253, 246, 0.97);
 
@@ -46,21 +46,21 @@
 
   /* Command rail: dark ink */
   --rail-bg: #1D1A14;
-  --rail-surface: #2A261D;
-  --rail-border: #3A3528;
+  --rail-surface: #2B271D;
+  --rail-border: #3B362A;
   --rail-text: #F3ECD9;
-  --rail-text-muted: #A89F86;
+  --rail-text-muted: #B3AA90;
   --rail-active-bg: #F2B84B;
   --rail-active-text: #1D1A14;
 
-  --border: #D9CFB4;
-  --border-light: #E6DEC6;
+  --border: #D8CFB3;
+  --border-light: #E7DFC8;
   --border-strong: #1D1A14;
   --border-focus: #C8442B;
 
   --text-primary: #1D1A14;
-  --text-secondary: #3D382C;
-  --text-muted: #6B6452;
+  --text-secondary: #3F3B30;
+  --text-muted: #6A6350;
   --text-inverse: #F3ECD9;
 
   --accent: #1D1A14;
@@ -76,25 +76,25 @@
   --brand-600: #C8442B;
   --brand-700: #A5321D;
 
-  --status-success-text: #2F6B3A;
-  --status-success-bg: #E6EFD9;
-  --status-success-border: #B9D0A4;
-  --status-warning-text: #8A5A00;
-  --status-warning-bg: #FBE9B8;
-  --status-warning-border: #EBCB78;
+  --status-success-text: #2B6E57;
+  --status-success-bg: #E3F0E8;
+  --status-success-border: #A9CDBA;
+  --status-warning-text: #8A5300;
+  --status-warning-bg: #FCEBC4;
+  --status-warning-border: #E9C57A;
   --status-danger-text: #A5321D;
   --status-danger-bg: #F8DDD3;
   --status-danger-border: #E5AE9C;
-  --status-info-text: #2D5A6B;
-  --status-info-bg: #E1ECEE;
-  --status-info-border: #B2CBD1;
+  --status-info-text: #2A5F7E;
+  --status-info-bg: #E0EBF1;
+  --status-info-border: #AFC9D8;
 
   --chart-1: #1D1A14;
   --chart-2: #C8442B;
   --chart-3: #F2B84B;
-  --chart-4: #2F6B3A;
-  --chart-5: #6B6452;
-  --chart-grid: #E0D6BA;
+  --chart-4: #2B6E57;
+  --chart-5: #2A5F7E;
+  --chart-grid: #E3DABF;
   --chart-track: #E9E0C6;
 
   --shadow-xs: none;
@@ -120,32 +120,32 @@
 .dark {
   color-scheme: dark;
 
-  --bg-primary: #17140E;
-  --bg-secondary: #1D1A12;
-  --surface: #221E15;
-  --surface-subtle: #2A251A;
-  --surface-hover: #30291D;
-  --surface-elevated: #2A251A;
-  --surface-overlay: rgba(34, 30, 21, 0.97);
+  --bg-primary: #0F0D09;
+  --bg-secondary: #15120D;
+  --surface: #1D1912;
+  --surface-subtle: #27221A;
+  --surface-hover: #2F291F;
+  --surface-elevated: #27221A;
+  --surface-overlay: rgba(29, 25, 18, 0.97);
 
   --ink: #F3ECD9;
 
-  --rail-bg: #100E09;
-  --rail-surface: #1C1910;
-  --rail-border: #2B2619;
+  --rail-bg: #0A0907;
+  --rail-surface: #17140E;
+  --rail-border: #26221A;
   --rail-text: #F3ECD9;
-  --rail-text-muted: #A89F86;
+  --rail-text-muted: #A79E85;
   --rail-active-bg: #F2B84B;
   --rail-active-text: #1D1A14;
 
-  --border: #3A3426;
-  --border-light: #2D281C;
+  --border: #3C3527;
+  --border-light: #2B261C;
   --border-strong: #F3ECD9;
   --border-focus: #F2B84B;
 
   --text-primary: #F3ECD9;
-  --text-secondary: #D2C9AF;
-  --text-muted: #A89F86;
+  --text-secondary: #D3C9AC;
+  --text-muted: #A39A80;
   --text-inverse: #1D1A14;
 
   --accent: #F2B84B;
@@ -160,26 +160,26 @@
   --brand-600: #E0644A;
   --brand-700: #C8442B;
 
-  --status-success-text: #A9D18E;
-  --status-success-bg: #1F2A18;
-  --status-success-border: #3C5530;
-  --status-warning-text: #F2B84B;
-  --status-warning-bg: #33280F;
-  --status-warning-border: #5A4719;
-  --status-danger-text: #F09A85;
-  --status-danger-bg: #351A13;
-  --status-danger-border: #66332A;
-  --status-info-text: #9CC4CF;
-  --status-info-bg: #152329;
-  --status-info-border: #2E4A54;
+  --status-success-text: #7FD3AE;
+  --status-success-bg: #13251D;
+  --status-success-border: #2C5645;
+  --status-warning-text: #F4C26B;
+  --status-warning-bg: #2E2310;
+  --status-warning-border: #5C4719;
+  --status-danger-text: #F4A18C;
+  --status-danger-bg: #321813;
+  --status-danger-border: #693428;
+  --status-info-text: #8FC4DE;
+  --status-info-bg: #122029;
+  --status-info-border: #2D4C5F;
 
   --chart-1: #F3ECD9;
   --chart-2: #E0644A;
   --chart-3: #F2B84B;
-  --chart-4: #A9D18E;
-  --chart-5: #A89F86;
-  --chart-grid: #3A3426;
-  --chart-track: #2D281C;
+  --chart-4: #7FD3AE;
+  --chart-5: #8FC4DE;
+  --chart-grid: #332D21;
+  --chart-track: #2B261C;
 
   --shadow-md: 3px 3px 0 #000;
   --shadow-lg: 5px 5px 0 #000;
