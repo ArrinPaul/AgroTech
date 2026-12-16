@@ -1,0 +1,167 @@
+import io
+NAV=[("index.html","Home"),("features.html","Features"),("about.html","About"),("contact.html","Contact")]
+def page(fname,title,body,desc):
+    nav="".join(f'<a href="{h}"{" aria-current=\"page\"" if h==fname else ""}>{t}</a>' for h,t in NAV)
+    html=f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title><meta name="description" content="{desc}"><link rel="stylesheet" href="site.css"></head>
+<body>
+<div class="wrap"><header class="nav"><a class="brand" href="index.html">StockLedger</a><nav aria-label="Main">{nav}</nav></header></div>
+<main>{body}</main>
+<footer><div class="wrap"><span>StockLedger · inventory and warehouse software for small operators</span>
+<span>{"".join(f'<a href="{h}">{t}</a>' for h,t in NAV)}</span></div></footer>
+</body></html>'''
+    io.open(fname,"w",encoding="utf8").write(html)
+
+# ---------- HOME ----------
+home='''
+<div class="wrap"><section class="hero">
+ <div><span class="eyebrow">Inventory and warehouse software</span>
+ <h1>Know what is on every shelf, <em class="hl">before</em> you promise it.</h1>
+ <p class="lead">StockLedger is for small operators with one or a few stockrooms. Every unit in, out or moved is written down once, and nothing leaves a bay that cannot hold it.</p>
+ <div class="actions"><a class="btn" href="contact.html">Request early access</a><a class="link" href="features.html">See what it does</a></div></div>
+ <div class="stack"><div class="sheet tilt"><h4>Bay B · Tuesday</h4>
+  <div class="row"><span>Receive · Pallet 114</span><b>+240</b></div>
+  <div class="row"><span>Pick · Order SO-2031</span><b class="neg">−60</b></div>
+  <div class="row"><span>Move · B-02 → C-07</span><b>±0</b></div>
+  <div class="row"><span>Count adjust · approved</span><b class="neg">−3</b></div>
+  <div class="row"><span>On hand</span><b>177</b></div></div>
+  <div class="sheet small"><h4>Capacity now</h4>
+   <div class="cap"><span>Bay A</span><span>148 / 240</span></div><div class="meter"><i style="width:62%"></i></div>
+   <div class="cap"><span>Bay B</span><span>240 / 240</span></div><div class="meter full"><i style="width:100%"></i></div>
+   <div class="cap"><span>Cold room</span><span>38 / 100</span></div><div class="meter"><i style="width:38%"></i></div>
+   <span class="stamp" aria-hidden="true">Bay B full · blocked</span></div></div>
+</section></div>
+
+<section class="band"><div class="wrap"><div class="split">
+ <div><span class="eyebrow">The idea</span><h2>Written down once.</h2>
+ <p class="lead">A spreadsheet lets anyone overwrite last week. A ledger does not. StockLedger keeps stock as a list of movements, so the number on screen can always be explained.</p></div>
+ <ol class="notes">
+  <li><strong>Every movement is a line.</strong>Received, picked, moved or adjusted, with who did it and when.</li>
+  <li><strong>Mistakes are corrected, not erased.</strong>A fix is a new line beside the old one, so the history stays honest.</li>
+  <li><strong>On hand is just the sum.</strong>No hidden total to drift away from reality.</li>
+ </ol></div></div></section>
+
+<div class="wrap"><section>
+ <span class="eyebrow">Three things it will not let you do</span>
+ <h2>Say no early, while it is still cheap.</h2>
+ <div class="split" style="margin-top:46px"><div><h3>Overbook a bay.</h3><p>Capacity is checked when stock is allocated. If the bay cannot take it, the allocation is refused with the reason, before a pallet is on the forklift.</p></div>
+ <div class="sheet"><h4>Allocate 60 units to Bay B</h4>
+  <div class="meter full" aria-label="Bay B is 100% full"><i style="width:100%"></i></div>
+  <div class="cap"><span>240 of 240 used</span><span>0 free</span></div>
+  <div class="row" style="margin-top:12px"><span class="neg"><b>Refused</b> · Bay B has 0 units free</span></div></div></div>
+
+ <div class="split flip" style="margin-top:70px"><div><h3>Ship a lot that was recalled.</h3><p>Lots and serial numbers are tracked from receipt to shipment. Search one lot and see every bay it sits in and every open order that includes it.</p></div>
+ <div class="sheet"><h4>Trace · Lot 8841 · Recalled</h4>
+  <div class="row"><span>Bay B · bin B-02</span><b>120</b></div>
+  <div class="row"><span>Bay C · bin C-07</span><b>48</b></div>
+  <div class="row"><span>Cold room</span><b>12</b></div>
+  <div class="row"><span>Open orders</span><b class="neg">2</b></div></div></div>
+
+ <div class="split" style="margin-top:70px"><div><h3>Fix a count without a second pair of eyes.</h3><p>A cycle count produces a proposed adjustment. A manager reviews it before stock changes, and the approval is recorded in the audit log.</p></div>
+ <div class="sheet"><h4>Cycle count · Bin C-07</h4>
+  <div class="row"><span>Expected</span><b>51</b></div>
+  <div class="row"><span>Counted</span><b>48</b></div>
+  <div class="row"><span>Variance</span><b class="neg">−3</b></div>
+  <div class="row"><span>Status</span><b>Waiting for a manager</b></div></div></div>
+</section></div>
+
+<div class="wrap"><section style="padding-top:20px">
+ <span class="eyebrow">Who it is for</span><h2>Built for stockrooms that outgrew the spreadsheet.</h2>
+ <div class="who" style="margin-top:34px">
+  <div><h3>One-warehouse distributors</h3><p>Receive, store, pick and ship with reservations, pick lists and purchase orders in one place.</p></div>
+  <div><h3>Food and cold storage</h3><p>Expiry dates, first-expired-first-out valuation and lot recall for goods that cannot sit forever.</p></div>
+  <div><h3>Parts and light production</h3><p>Bills of materials and work orders turn components into finished stock, and show how many units you can still make.</p></div>
+  <div><h3>Teams that work in two languages</h3><p>The whole app is available in English and Hindi, and each person picks their own.</p></div>
+ </div>
+</section></div>
+
+<section class="band cta-band"><div class="wrap"><span class="eyebrow">Early access</span><h2>Tell us about your stockroom.</h2>
+<p class="lead" style="margin-bottom:30px">A few lines about what you store and how you track it now is enough to start.</p>
+<a class="btn" style="background:var(--hl);border-color:var(--hl);color:var(--ink)" href="contact.html">Request early access</a></div></section>
+'''
+page("index.html","StockLedger — inventory software for small warehouses",home,"StockLedger keeps stock as a ledger of movements and refuses allocations a bay cannot hold. For small warehouse operators.")
+
+# ---------- FEATURES ----------
+def feat(n,title,text,items,sheet):
+    li="".join(f"<li>{i}</li>" for i in items)
+    cls = "feat alt" if int(n) % 2 == 0 else "feat"
+    return f'<div class="{cls}"><div class="no">{n}</div><div><h3>{title}</h3><p>{text}</p><ul>{li}</ul></div>{sheet}</div>'
+features='''
+<div class="wrap"><div class="pagehead"><span class="eyebrow">Features</span>
+<h1>What is in the ledger.</h1>
+<p class="lead">Six working areas, one set of numbers. Each one writes to the same stock ledger, so they never disagree.</p></div>
+'''+feat("01","A capacity gate on every bay","Warehouses and storage bins have a capacity. Allocating stock checks it first and refuses what does not fit.",["Warehouse and bin capacity, with zones","Allocations that fail say why","A heatmap of how full each facility is"],
+'<div class="sheet"><h4>Capacity</h4><div class="row"><span>Bay A</span><b>62%</b></div><div class="row"><span>Bay B</span><b class="neg">100%</b></div><div class="row"><span>Cold room</span><b>38%</b></div></div>')+\
+feat("02","A ledger of every movement","Receipts, picks, transfers and adjustments are recorded as movements with a user and a time.",["On-hand stock is derived from the movements","Corrections are new lines, not edits","Every change also lands in an audit log you can export"],
+'<div class="sheet"><h4>Movements</h4><div class="row"><span>Receive</span><b>+240</b></div><div class="row"><span>Pick</span><b class="neg">−60</b></div><div class="row"><span>Adjust</span><b class="neg">−3</b></div></div>')+\
+feat("03","Lots, serials and recall","Give stock a lot number, expiry and serial numbers, then put a lot on QA hold or recall it.",["Trace a lot or serial to bins and open orders","Expiry-aware picking and valuation","Lot status: active, QA hold, recalled, expired"],
+'<div class="sheet"><h4>Lot 8841</h4><div class="row"><span>Status</span><b class="neg">Recalled</b></div><div class="row"><span>Bins</span><b>3</b></div><div class="row"><span>Open orders</span><b>2</b></div></div>')+\
+feat("04","Orders, in and out","Sales orders move from draft to reserved, picked and shipped, with a pick list. Purchase orders receive stock, including partial deliveries.",["Reservations stop two orders claiming the same units","Reorder suggestions when stock falls below a minimum","Supplier price history"],
+'<div class="sheet"><h4>SO-2031</h4><div class="row"><span>Draft</span><b>✓</b></div><div class="row"><span>Reserved</span><b>✓</b></div><div class="row"><span>Picked</span><b>✓</b></div><div class="row"><span>Shipped</span><b>—</b></div></div>')+\
+feat("05","Counts and light production","Cycle counts propose adjustments that a manager approves. Work orders use a bill of materials to turn components into finished goods.",["Variance shown before anything changes","See how many units the components allow","Production output is booked back into stock"],
+'<div class="sheet"><h4>Work order WO-014</h4><div class="row"><span>Target</span><b>20</b></div><div class="row"><span>Components allow</span><b>12</b></div><div class="row"><span>Status</span><b>Blocked</b></div></div>')+\
+feat("06","Teams, roles and separate workspaces","Invite people by email and give them a role. Each organization sees only its own data.",["Admin, Manager and Operator roles, plus custom roles","Per-warehouse permissions","Invitations people accept themselves"],
+'<div class="sheet"><h4>Team</h4><div class="row"><span>Admin</span><b>2</b></div><div class="row"><span>Manager</span><b>3</b></div><div class="row"><span>Operator</span><b>9</b></div></div>')+'''
+<section><span class="eyebrow">Also in the box</span><h2>The smaller things that save an afternoon.</h2>
+<div class="also" style="margin-top:30px">
+ <div><b>Custom fields</b><span>Add your own fields to items, lots, orders and suppliers.</span></div>
+ <div><b>Industry presets</b><span>Rename things to match your trade.</span></div>
+ <div><b>Import and export</b><span>CSV in, CSV and Excel out.</span></div>
+ <div><b>Barcode scanning</b><span>Use a camera or a USB scanner to look things up.</span></div>
+ <div><b>Valuation</b><span>First in first out, first expired first out, or weighted average.</span></div>
+ <div><b>English and Hindi</b><span>Each person chooses their language.</span></div>
+ <div><b>API keys and webhooks</b><span>Connect other tools when you need to.</span></div>
+ <div><b>Forecasts, plainly</b><span>Simple statistics with the rules written down. No machine learning claims.</span></div>
+ <div><b>Audit log</b><span>Who changed what, and when.</span></div>
+</div></section></div>
+<section class="band cta-band"><div class="wrap"><h2>See it with your own stock.</h2><a class="btn" style="background:var(--hl);border-color:var(--hl);color:var(--ink)" href="contact.html">Request early access</a></div></section>
+'''
+page("features.html","Features — StockLedger",features,"Capacity checks, a movement ledger, lots and recall, orders, counts, work orders and team roles.")
+
+# ---------- ABOUT ----------
+about='''
+<div class="wrap"><div class="pagehead"><span class="eyebrow">About</span>
+<h1>Small stockrooms deserve real controls.</h1></div>
+<section class="about-top" style="padding-top:30px"><p class="quote">Most inventory software is built for companies with a department to run it. Most small operators get a spreadsheet. StockLedger is the middle: the discipline of a ledger, without the setup project.</p>
+<div class="sheet tilt"><h4>How a mistake is fixed</h4>
+ <div class="row"><span>Receive · Pallet 114</span><b>+420</b></div>
+ <div class="row"><span>Correction · typo, meant 240</span><b class="neg">−180</b></div>
+ <div class="row"><span>On hand</span><b>240</b></div>
+ <p class="note">The wrong line stays. The fix sits next to it, with a reason.</p></div></section>
+<section class="principles" style="padding-top:30px"><span class="eyebrow">What we hold to</span>
+<ol class="notes">
+ <li><strong>Say no early.</strong>A refused allocation at the desk is cheaper than an overfull bay at the dock.</li>
+ <li><strong>Write it down once.</strong>History is added to, never rewritten. Anyone can ask why a number is what it is.</li>
+ <li><strong>Plain words.</strong>Your trade has its own names for things, so the app lets you use them, in English or Hindi.</li>
+ <li><strong>Honest numbers.</strong>The forecasts are simple statistics and we say so, with the rules written down. They are a prompt to look, not an oracle.</li>
+ <li><strong>Your workspace is yours.</strong>Each organization is isolated from every other, and people only join by accepting an invitation.</li>
+</ol></section></div>
+<section class="band cta-band"><div class="wrap"><h2>Run a stockroom? Tell us how you do it today.</h2><a class="btn" style="background:var(--hl);border-color:var(--hl);color:var(--ink)" href="contact.html">Talk to us</a></div></section>
+'''
+page("about.html","About — StockLedger",about,"Why StockLedger exists and the principles behind it.")
+
+# ---------- CONTACT ----------
+contact='''
+<div class="wrap"><div class="pagehead"><span class="eyebrow">Early access</span><h1>Tell us about your stockroom.</h1>
+<p class="lead">A few lines is plenty. We would like to know what you store and what goes wrong with it now.</p></div>
+<div class="contact">
+<!-- TODO before launch: point this form at a real endpoint (or a mailto: address). It does not send anything yet. -->
+<form action="#" method="post" onsubmit="return false">
+ <label for="name">Your name</label><input id="name" name="name" autocomplete="name" required>
+ <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required>
+ <label for="kind">What do you store?</label>
+ <select id="kind" name="kind"><option>General goods</option><option>Food or cold storage</option><option>Parts and components</option><option>Something else</option></select>
+ <label for="msg">How do you track it today?</label><textarea id="msg" name="msg"></textarea>
+ <button class="btn" type="submit">Send request</button>
+</form>
+<div><span class="eyebrow">What happens next</span>
+<ol class="steps">
+ <li><b>01</b>You tell us about your stockroom.</li>
+ <li><b>02</b>We reply by email with questions about your setup.</li>
+ <li><b>03</b>We set up a workspace with you and import what you have.</li>
+</ol>
+<div class="sheet small" style="margin-top:36px"><h4>Useful to mention</h4>
+<ul class="ask"><li>What you store, and roughly how many items</li><li>How many bays, shelves or rooms</li><li>How you count and track stock today</li><li>What goes wrong most often</li></ul></div></div></div></div>
+'''
+page("contact.html","Contact — StockLedger",contact,"Request early access to StockLedger.")

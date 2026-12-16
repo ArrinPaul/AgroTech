@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact — StockLedger</title><meta name="description" content="Request early access to StockLedger."><link rel="stylesheet" href="site.css"></head>
+<body>
+<div class="wrap"><header class="nav"><a class="brand" href="index.html">StockLedger</a><nav aria-label="Main"><a href="index.html">Home</a><a href="features.html">Features</a><a href="about.html">About</a><a href="contact.html" aria-current="page">Contact</a></nav></header></div>
+<main>
+<div class="wrap"><div class="pagehead"><span class="eyebrow">Early access</span><h1>Tell us about your stockroom.</h1>
+<p class="lead">A few lines is plenty. We would like to know what you store and what goes wrong with it now.</p></div>
+<div class="contact">
+<!-- TODO before launch: point this form at a real endpoint (or a mailto: address). It does not send anything yet. -->
+<form action="#" method="post" onsubmit="return false">
+ <label for="name">Your name</label><input id="name" name="name" autocomplete="name" required>
+ <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required>
+ <label for="kind">What do you store?</label>
+ <select id="kind" name="kind"><option>General goods</option><option>Food or cold storage</option><option>Parts and components</option><option>Something else</option></select>
+ <label for="msg">How do you track it today?</label><textarea id="msg" name="msg"></textarea>
+ <button class="btn" type="submit">Send request</button>
+</form>
+<div><span class="eyebrow">What happens next</span>
+<ol class="steps">
+ <li><b>01</b>You tell us about your stockroom.</li>
+ <li><b>02</b>We reply by email with questions about your setup.</li>
+ <li><b>03</b>We set up a workspace with you and import what you have.</li>
+</ol>
+<div class="sheet small" style="margin-top:36px"><h4>Useful to mention</h4>
+<ul class="ask"><li>What you store, and roughly how many items</li><li>How many bays, shelves or rooms</li><li>How you count and track stock today</li><li>What goes wrong most often</li></ul></div></div></div></div>
+</main>
+<footer><div class="wrap"><span>StockLedger · inventory and warehouse software for small operators</span>
+<span><a href="index.html">Home</a><a href="features.html">Features</a><a href="about.html">About</a><a href="contact.html">Contact</a></span></div></footer>
+</body></html>
