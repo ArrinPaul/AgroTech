@@ -183,6 +183,19 @@ describe("sign-in", () => {
     await expectConvexError(t.action(api.authApi.signIn, { email: "ghost@x.test", password: PASSWORD }), /Too many attempts/);
   });
 
+  it("junk tokens cannot block a real reset or verification for everyone else", async () => {
+    const t = newTest();
+    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: PASSWORD, name: "Nina Field" });
+    const verifyToken = tokenFromLink(links[links.length - 1]);
+    for (let i = 0; i < 70; i++) {
+      await expectConvexError(t.action(api.authApi.verifyEmail, { token: "junk-" + i }), /invalid or has expired/);
+      await expectConvexError(t.action(api.authApi.resetPassword, { token: "junk-" + i, newPassword: PASSWORD }), /invalid or has expired/);
+    }
+    await t.action(api.authApi.verifyEmail, { token: verifyToken });
+    await t.action(api.authApi.requestPasswordReset, { email: "nina@farm.test" });
+    await t.action(api.authApi.resetPassword, { token: tokenFromLink(links[links.length - 1]), newPassword: "New-Tractor-77" });
+  });
+
   it("cannot sign in to a migrated account that has no password yet", async () => {
     const t = newTest();
     const now = Date.now();

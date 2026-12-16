@@ -116,7 +116,8 @@ export const signUp = action({
 export const verifyEmail = action({
   args: { token: v.string() },
   handler: async (ctx, args) => {
-    await limit(ctx, "verify", 60, HOUR);
+    // No rate limit here. These tokens are 32 random bytes and cannot be guessed, and a limit shared
+    // by every caller would let anyone lock all users out of this step by sending junk tokens.
     const userId = await ctx.runMutation(internal.authInternal.consumeToken, {
       tokenHash: await sha256Hex(args.token),
       type: "VERIFY_EMAIL",
@@ -210,7 +211,6 @@ export const resetPassword = action({
   handler: async (ctx, args) => {
     const policy = passwordPolicyError(args.newPassword);
     if (policy) throw new ConvexError(policy);
-    await limit(ctx, "reset-confirm", 60, HOUR);
     const userId = await ctx.runMutation(internal.authInternal.consumeToken, {
       tokenHash: await sha256Hex(args.token),
       type: "RESET_PASSWORD",
@@ -310,7 +310,6 @@ export const requestEmailChange = action({
 export const confirmEmailChange = action({
   args: { token: v.string() },
   handler: async (ctx, args) => {
-    await limit(ctx, "email-change-confirm", 60, HOUR);
     const ok = await ctx.runMutation(internal.authInternal.applyEmailChange, { tokenHash: await sha256Hex(args.token) });
     if (!ok) throw new ConvexError("This confirmation link is invalid or has expired.");
     return { ok: true as const };
