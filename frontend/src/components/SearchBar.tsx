@@ -221,7 +221,7 @@ export default function SearchBar({
                       }
                       handleFilterChange(filter.key, newValues);
                     }}
-                    className="rounded text-blue-600 focus:ring-blue-500"
+                    className="rounded text-[var(--status-info-text)] focus:ring-[var(--border-focus)]"
                   />
                   <span className="text-sm">{option.label}</span>
                 </label>
@@ -337,8 +337,8 @@ export default function SearchBar({
             aria-expanded={showFilters}
             onClick={() => setShowFilters(!showFilters)}
             className={`relative flex items-center gap-2 px-4 py-2 border rounded-lg transition-colors ${
-              showFilters || activeFiltersCount > 0
-                ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300"
+ showFilters || activeFiltersCount > 0
+                ? "border-[var(--status-info-border)] bg-[var(--status-info-bg)]  text-[var(--status-info-text)] "
                 : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
             }`}
           >
@@ -367,7 +367,7 @@ export default function SearchBar({
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="text-sm text-red-600 dark:text-red-400 hover:underline"
+                className="text-sm text-[var(--status-danger-text)] hover:underline"
               >
                 {t("common.clearAll")} ({activeFiltersCount})
               </button>
@@ -386,7 +386,7 @@ export default function SearchBar({
             <button
               type="button"
               onClick={() => setShowFilters(false)}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              className="px-4 py-2 bg-[var(--accent)] text-white rounded-lg hover:bg-[var(--accent-hover)] transition-colors"
             >
               {t("common.applyFilters")}
             </button>

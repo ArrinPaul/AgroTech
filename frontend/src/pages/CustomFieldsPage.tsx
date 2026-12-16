@@ -164,7 +164,7 @@ export default function CustomFieldsPage() {
               type="button"
               onClick={() => setSelectedEntity(ent.value)}
               className={`px-3 py-1.5 rounded-[var(--radius-sm)] text-xs font-medium border transition-colors ${
-                active
+ active
                   ? "bg-[var(--accent-subtle)] text-[var(--accent-text)] border-[var(--accent)]"
                   : "bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)] hover:bg-[var(--surface-hover)]"
               }`}

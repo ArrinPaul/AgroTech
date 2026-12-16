@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
-import { Sprout } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { BRAND } from "../../config/brand";
 
 interface AuthShellProps {
@@ -24,11 +24,11 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
       >
         <div className="flex items-center gap-3">
           <div
-            className="w-9 h-9 rounded-md flex items-center justify-center text-white"
-            style={{ background: "var(--rail-active-bg)" }}
+            className="w-9 h-9 rounded-md flex items-center justify-center"
+            style={{ background: "var(--rail-active-bg)", color: "var(--rail-active-text)" }}
             aria-hidden="true"
           >
-            <Sprout size={18} />
+            <BookOpen size={18} />
           </div>
           <div>
             <p className="font-display font-bold text-base leading-none" style={{ color: "var(--rail-text)" }}>
@@ -39,8 +39,8 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
         </div>
 
         <div className="space-y-3 max-w-md my-auto py-8">
-          <p className="text-xs font-mono uppercase tracking-wider" style={{ color: "#5EEAD4" }}>{eyebrow}</p>
-          <h1 className="font-display text-3xl xl:text-4xl font-bold tracking-tight leading-[1.15]" style={{ color: "#FFFFFF" }}>
+          <p className="text-xs font-mono uppercase tracking-wider" style={{ color: "var(--highlight)" }}>{eyebrow}</p>
+          <h1 className="font-display text-3xl xl:text-4xl font-bold tracking-tight leading-[1.15]" style={{ color: "var(--rail-text)" }}>
             {headline}
           </h1>
           <p className="text-sm leading-relaxed" style={{ color: "var(--rail-text-muted)" }}>{description}</p>
@@ -55,11 +55,11 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
         <div className="w-full max-w-[420px] space-y-6">
           <div className="flex items-center gap-2.5 lg:hidden">
             <div
-              className="w-8 h-8 rounded-md flex items-center justify-center text-white"
+              className="w-8 h-8 rounded-md flex items-center justify-center"
               style={{ background: "var(--accent)" }}
               aria-hidden="true"
             >
-              <Sprout size={17} />
+              <BookOpen size={17} />
             </div>
             <span className="font-semibold text-base text-[var(--text-primary)]">{BRAND.name}</span>
           </div>

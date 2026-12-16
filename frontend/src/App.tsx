@@ -42,7 +42,7 @@ function LoadingFallback() {
   return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--bg-primary)" }}>
       <div className="flex flex-col items-center gap-3">
-        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-[var(--status-success-border)] border-t-transparent rounded-full animate-spin" />
         <span className="text-xs text-[var(--text-muted)] font-medium">Loading {BRAND.name}...</span>
       </div>
     </div>
@@ -52,7 +52,7 @@ function LoadingFallback() {
 function PageFallback() {
   return (
     <div className="flex items-center justify-center py-24" role="status" aria-label="Loading page">
-      <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+      <div className="w-6 h-6 border-2 border-[var(--status-success-border)] border-t-transparent rounded-full animate-spin" />
     </div>
   );
 }

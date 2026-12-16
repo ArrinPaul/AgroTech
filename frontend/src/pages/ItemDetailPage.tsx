@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { Sprout, Calendar, Package, FlaskConical, GitMerge } from "lucide-react";
+import { BookOpen, Calendar, Package, FlaskConical, GitMerge } from "lucide-react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -39,7 +39,7 @@ export default function ItemDetailPage() {
     if (!item) {
         return (
             <div className="text-center py-20">
-                <Sprout size={40} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
+                <BookOpen size={40} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
                 <p className="font-medium" style={{ color: "var(--text-muted)" }}>{domain.terms.item} not found</p>
                 <button onClick={() => navigate("/items")} className="text-sm hover:underline mt-2" style={{ color: "var(--brand-600)" }}>
                     {t("allocationDetail.backTo")} {domain.terms.items}
@@ -86,7 +86,7 @@ export default function ItemDetailPage() {
             {/* Linked Resources */}
             <div className="card p-5">
                 <h2 className="font-semibold flex items-center gap-2 mb-4" style={{ color: "var(--text-primary)" }}>
-                    <FlaskConical size={16} className="text-green-600" /> {t("itemDetail.linkedResources")}
+                    <FlaskConical size={16} className="text-[var(--status-success-text)]" /> {t("itemDetail.linkedResources")}
                 </h2>
                 {linkedResources.length === 0 ? (
                     <p className="text-sm text-center py-6" style={{ color: "var(--text-muted)" }}>{t("itemDetail.noResourcesLinkedToThis")}</p>
@@ -112,14 +112,14 @@ export default function ItemDetailPage() {
                                     <tr key={lr._id} style={{ borderBottom: "1px solid var(--border)" }}>
                                         <td className="py-2 font-medium" style={{ color: "var(--text-primary)" }}>{lr.resource?.name ?? lr.resourceId}</td>
                                         <td className="py-2">
-                                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${lr.resource?.type === "FERTILIZER" ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300" : "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300"}`}>
+                                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${lr.resource?.type === "FERTILIZER" ? "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  " : "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  "}`}>
                                                 {lr.resource?.type ?? "Unknown"}
                                             </span>
                                         </td>
                                         <td className="py-2.5 font-mono tabular-nums" style={{ color: "var(--text-muted)" }}>{lr.requiredQuantity} {unit}/unit</td>
                                         <td className="py-2.5 font-mono tabular-nums" style={{ color: "var(--text-muted)" }}>{stock.toLocaleString()} {unit}</td>
                                         <td className="py-2.5">
-                                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${ok ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300" : "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"}`}>
+                                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${ok ? "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  " : "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  "}`}>
                                                 {ok ? "Sufficient" : `Insufficient (${needed.toLocaleString()} ${unit} needed)`}
                                             </span>
                                         </td>
@@ -218,7 +218,7 @@ export default function ItemDetailPage() {
                                 <tr key={a._id} style={{ borderBottom: "1px solid var(--border)" }}>
                                     <td className="py-2" style={{ color: "var(--text-muted)" }}>{new Date(a.createdAt).toLocaleDateString()}</td>
                                     <td className="py-2" style={{ color: "var(--text-secondary)" }}>
-                                        <Link to={`/allocations/${a._id}`} className="text-green-600 hover:underline">{a.warehouseName ?? "Unknown warehouse"}</Link>
+                                        <Link to={`/allocations/${a._id}`} className="text-[var(--status-success-text)] hover:underline">{a.warehouseName ?? "Unknown warehouse"}</Link>
                                     </td>
                                     <td className="py-2 font-semibold" style={{ color: "var(--text-primary)" }}>{(a.allocatedQuantity ?? 0).toLocaleString()} units</td>
                                     <td className="py-2" style={{ color: "var(--text-muted)" }}>{a.createdByName}</td>

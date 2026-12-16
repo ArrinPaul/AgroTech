@@ -10,7 +10,7 @@ export default function OfflineBanner() {
   return (
     <div
       role="status"
-      className="px-4 py-2 text-xs font-medium flex items-center justify-center gap-2 border-b border-[var(--border)] bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
+      className="px-4 py-2 text-xs font-medium flex items-center justify-center gap-2 border-b border-[var(--border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)] "
     >
       <WifiOff size={14} aria-hidden="true" />
       {!online

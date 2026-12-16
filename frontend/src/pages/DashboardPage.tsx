@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Warehouse, Sprout, FlaskConical, GitMerge,
+  Warehouse, BookOpen, FlaskConical, GitMerge,
   BrainCircuit, AlertTriangle, Info, Plus, ArrowUpRight,
   SlidersHorizontal, ArrowUp, ArrowDown, Trash2, RotateCcw, Save, Columns2,
 } from "lucide-react";
@@ -317,7 +317,7 @@ export default function DashboardPage() {
               label={`Total ${domain.terms.items}`}
               value={items.length}
               meta={`${items.filter((c) => c.status === "STORED").length} stored`}
-              icon={<Sprout size={18} />}
+              icon={<BookOpen size={18} />}
             />
             <KPI
               label={domain.terms.resources}

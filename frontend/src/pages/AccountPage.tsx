@@ -176,7 +176,7 @@ export default function AccountPage() {
                   <p className="font-medium text-[var(--text-primary)]">
                     {describeDevice(s.userAgent, t("account.sessions.unknownDevice"))}
                     {s.current && (
-                      <span className="ml-2 text-[11px] font-medium px-2 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                      <span className="ml-2 text-[11px] font-medium px-2 py-0.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)] ">
                         {t("account.sessions.thisDevice")}
                       </span>
                     )}

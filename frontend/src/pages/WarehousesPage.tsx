@@ -510,8 +510,8 @@ export default function WarehousesPage() {
                 <td className="px-5 py-4 text-[13px]" style={{ color: "var(--text-muted)" }}>{new Date(w.createdAt).toLocaleDateString()}</td>
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-0.5 justify-end">
-                    <button onClick={() => setBinsTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-all" aria-label={`Bins for ${w.name}`} title={t("warehouses.zonesBins")}><Layers size={15} aria-hidden="true" /></button>
-                    {canManage && <button onClick={() => setEditTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-all" aria-label={`Edit ${w.name}`}><Pencil size={15} aria-hidden="true" /></button>}
+                    <button onClick={() => setBinsTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] transition-all" aria-label={`Bins for ${w.name}`} title={t("warehouses.zonesBins")}><Layers size={15} aria-hidden="true" /></button>
+                    {canManage && <button onClick={() => setEditTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-all" aria-label={`Edit ${w.name}`}><Pencil size={15} aria-hidden="true" /></button>}
                     {canManage && <button onClick={() => setDeleteTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${w.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
                   </div>
                 </td>

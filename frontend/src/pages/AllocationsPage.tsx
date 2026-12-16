@@ -173,7 +173,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
 
       {/* Capacity check */}
       {selectedWarehouse && qty > 0 && (
-        <div className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${capacityOk ? "bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300" : "bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300"}`}>
+        <div className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${capacityOk ? "bg-[var(--status-success-bg)]  text-[var(--status-success-text)] " : "bg-[var(--status-danger-bg)]  text-[var(--status-danger-text)] "}`}>
           {capacityOk ? <CheckCircle size={14} /> : <AlertTriangle size={14} />}
           {capacityOk
             ? `Capacity OK — ${remainingCapacity! - qty} units will remain`
@@ -186,7 +186,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
         <div className="space-y-1">
           <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>{t("allocations.resourceRequirements")}</p>
           {resourceChecks.map((rc) => (
-            <div key={rc.name} className={`flex items-center justify-between rounded-lg px-3 py-1.5 text-xs ${rc.ok ? "bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300" : "bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300"}`}>
+            <div key={rc.name} className={`flex items-center justify-between rounded-lg px-3 py-1.5 text-xs ${rc.ok ? "bg-[var(--status-success-bg)]  text-[var(--status-success-text)] " : "bg-[var(--status-danger-bg)]  text-[var(--status-danger-text)] "}`}>
               <span className="flex items-center gap-1.5">
                 {rc.ok ? <CheckCircle size={12} /> : <AlertTriangle size={12} />}
                 {rc.name}
@@ -563,7 +563,7 @@ export default function AllocationsPage() {
           type="button"
           onClick={() => setTab("allocations")}
           className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-            tab === "allocations" ? "bg-[var(--accent)] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+ tab === "allocations" ? "bg-[var(--accent)] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
           }`}
         >
           {domain.terms.allocations} ({allocations.length})
@@ -572,7 +572,7 @@ export default function AllocationsPage() {
           type="button"
           onClick={() => setTab("transfers")}
           className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-            tab === "transfers" ? "bg-[var(--accent)] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+ tab === "transfers" ? "bg-[var(--accent)] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
           }`}
         >
           {t("allocations.transferOrders")} ({transfers?.length ?? 0})
@@ -606,11 +606,11 @@ export default function AllocationsPage() {
                     <td className="px-5 py-3.5 font-mono tabular-nums text-[var(--text-primary)]">{tr.quantity.toLocaleString()}</td>
                     <td className="px-5 py-3.5">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                        tr.status === "RECEIVED"
-                          ? "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300"
+ tr.status === "RECEIVED"
+                          ? "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  "
                           : tr.status === "CANCELLED"
-                            ? "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
-                            : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                            ? "bg-[var(--surface-subtle)] text-[var(--text-secondary)]  "
+                            : "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  "
                       }`}>
                         {tr.status === "IN_TRANSIT" ? "In Transit" : tr.status === "RECEIVED" ? "Received" : "Cancelled"}
                       </span>
@@ -638,13 +638,13 @@ export default function AllocationsPage() {
 
       {/* Bulk Actions Bar */}
       {bulkSelectMode && selectedAllocations.size > 0 && (
-        <div className="bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-lg p-4">
+        <div className="bg-[var(--status-info-bg)] border border-[var(--status-info-border)]  rounded-lg p-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-blue-700 dark:text-blue-300">
+            <span className="text-sm text-[var(--status-info-text)] ">
               {selectedAllocations.size} allocations selected
             </span>
             <button onClick={handleBulkDeallocate}
-              className="px-3 py-1 text-xs bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-300 rounded-md hover:bg-red-200 dark:hover:bg-red-700">
+              className="px-3 py-1 text-xs bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  rounded-md hover:bg-[var(--status-danger-bg)] ">
               {t("allocations.deallocateAll")}
             </button>
           </div>
@@ -688,7 +688,7 @@ export default function AllocationsPage() {
                   <input type="checkbox" aria-label={t("allocations.selectAllAllocationsOnThis")}
                     checked={selectedAllocations.size === paginatedData.items.length && paginatedData.items.length > 0}
                     onChange={toggleSelectAll}
-                    className="rounded border-gray-300 text-green-600 focus:ring-green-500" />
+                    className="rounded border-[var(--border)] text-[var(--status-success-text)] focus:ring-[var(--border-focus)]" />
                 </th>
               )}
               <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.item")}</th>
@@ -708,11 +708,11 @@ export default function AllocationsPage() {
                 {bulkSelectMode && (
                   <td className="px-5 py-4">
                     <input type="checkbox" aria-label={`Select allocation of ${a.itemName ?? "unknown item"}`} checked={selectedAllocations.has(a._id)} onChange={() => toggleSelection(a._id)}
-                      className="rounded border-gray-300 text-green-600 focus:ring-green-500" />
+                      className="rounded border-[var(--border)] text-[var(--status-success-text)] focus:ring-[var(--border-focus)]" />
                   </td>
                 )}
                 <td className="px-5 py-4 font-medium" style={{ color: "var(--text-primary)" }}>
-                  <button onClick={() => navigate(`/allocations/${a._id}`)} className="text-green-700 dark:text-green-400 hover:underline">{a.itemName ?? a.itemId ?? "Unknown item"}</button>
+                  <button onClick={() => navigate(`/allocations/${a._id}`)} className="text-[var(--status-success-text)] hover:underline">{a.itemName ?? a.itemId ?? "Unknown item"}</button>
                   {(a.batchNumber || a.expiresAt || a.binId) && (
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                       {a.binId && allBins?.find((b) => b._id === a.binId) && (
@@ -727,11 +727,11 @@ export default function AllocationsPage() {
                       )}
                       {a.expiresAt && (
                         <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                          a.expiresAt < now
-                            ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"
+ a.expiresAt < now
+                            ? "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  "
                             : a.expiresAt < now + 14 * 86400000
-                              ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
-                              : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+                              ? "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  "
+                              : "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  "
                         }`}>
                           {t("allocations.exp")} {new Date(a.expiresAt).toLocaleDateString()}
                         </span>

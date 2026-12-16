@@ -2,7 +2,7 @@ import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BrainCircuit, AlertTriangle, Info, TrendingUp, Lightbulb, X, Warehouse, FlaskConical, Sprout, BarChart3, Calendar, ArrowRight } from "lucide-react";
+import { BrainCircuit, AlertTriangle, Info, TrendingUp, Lightbulb, X, Warehouse, FlaskConical, BookOpen, BarChart3, Calendar, ArrowRight } from "lucide-react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useData } from "../contexts/DataContext";
@@ -15,9 +15,9 @@ import {
 } from "recharts";
 
 const SEV_CONFIG = {
-  critical: { bg: "bg-red-50 dark:bg-red-900/30", border: "border-red-400 dark:border-red-700", text: "text-red-800 dark:text-red-300", badge: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300", icon: AlertTriangle, iconColor: "text-red-600 dark:text-red-400" },
-  warning:  { bg: "bg-yellow-50 dark:bg-yellow-900/30", border: "border-yellow-400 dark:border-yellow-700", text: "text-yellow-800 dark:text-yellow-300", badge: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300", icon: AlertTriangle, iconColor: "text-yellow-600 dark:text-yellow-400" },
-  info:     { bg: "bg-blue-50 dark:bg-blue-900/30", border: "border-blue-400 dark:border-blue-700", text: "text-blue-800 dark:text-blue-300", badge: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300", icon: Info, iconColor: "text-blue-600 dark:text-blue-400" },
+  critical: { bg: "bg-[var(--status-danger-bg)] ", border: "border-[var(--status-danger-border)] ", text: "text-[var(--status-danger-text)] ", badge: "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  ", icon: AlertTriangle, iconColor: "text-[var(--status-danger-text)] " },
+  warning:  { bg: "bg-[var(--status-warning-bg)] ", border: "border-[var(--status-warning-border)] ", text: "text-[var(--status-warning-text)] ", badge: "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  ", icon: AlertTriangle, iconColor: "text-[var(--status-warning-text)] " },
+  info:     { bg: "bg-[var(--status-info-bg)] ", border: "border-[var(--status-info-border)] ", text: "text-[var(--status-info-text)] ", badge: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  ", icon: Info, iconColor: "text-[var(--status-info-text)] " },
 };
 
 const TYPE_LABELS: Record<string, string> = {
@@ -117,7 +117,7 @@ export default function AIInsightsPage() {
     { key: "insights" as const, get label() { return i18n.t("nav.aiInsights"); }, icon: BrainCircuit },
     { key: "warehouse" as const, get label() { return i18n.t("aiInsights.warehouseOptimization"); }, icon: Warehouse },
     { key: "resource" as const, get label() { return i18n.t("aiInsights.resourceForecast"); }, icon: FlaskConical },
-    { key: "demand" as const, get label() { return i18n.t("aiInsights.demandForecast"); }, icon: Sprout },
+    { key: "demand" as const, get label() { return i18n.t("aiInsights.demandForecast"); }, icon: BookOpen },
   ];
 
   const UTIL_COLOR = (pct: number) => pct > 95 ? "var(--chart-5)" : pct > 80 ? "var(--chart-3)" : "var(--chart-1)";
@@ -141,7 +141,7 @@ export default function AIInsightsPage() {
         {tabs.map(({ key, label, icon: Icon }) => (
           <button key={key} type="button" aria-pressed={activeTab === key} onClick={() => setActiveTab(key)}
             className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-              activeTab === key
+ activeTab === key
                 ? "bg-[var(--brand-600)] text-white"
                 : "bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)] hover:bg-[var(--surface-hover)]"
             }`}>
@@ -234,11 +234,11 @@ export default function AIInsightsPage() {
               {/* Summary cards */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <StatCard label={t("heatmap.avgUtilization")} value={`${warehouseOpt.summary.avgUtilization}%`}
-                  color={warehouseOpt.summary.avgUtilization > 80 ? "text-amber-600" : "text-green-600"} />
+                  color={warehouseOpt.summary.avgUtilization > 80 ? "text-[var(--status-warning-text)]" : "text-[var(--status-success-text)]"} />
                 <StatCard label={t("aiInsights.overloaded")} value={warehouseOpt.summary.overloadedCount}
-                  color={warehouseOpt.summary.overloadedCount > 0 ? "text-red-600" : "text-green-600"} />
+                  color={warehouseOpt.summary.overloadedCount > 0 ? "text-[var(--status-danger-text)]" : "text-[var(--status-success-text)]"} />
                 <StatCard label={t("aiInsights.underutilized")} value={warehouseOpt.summary.underutilizedCount}
-                  color="text-blue-600" />
+                  color="text-[var(--status-info-text)]" />
                 <StatCard label={t("aiInsights.totalRemaining")} value={warehouseOpt.summary.totalRemainingCapacity.toLocaleString()}
                   color="text-[var(--text-secondary)]" />
               </div>
@@ -295,17 +295,17 @@ export default function AIInsightsPage() {
               {/* Capacity Planning */}
               {warehouseOpt.capacityPlanning.length > 0 && (
                 <div className="bg-[var(--status-warning-bg)] rounded-md border border-[var(--status-warning-border)] p-5">
-                  <h3 className="font-semibold text-amber-800 dark:text-amber-300 mb-3 flex items-center gap-2">
+                  <h3 className="font-semibold text-[var(--status-warning-text)] mb-3 flex items-center gap-2">
                     <Calendar size={16} /> {t("aiInsights.capacityPlanningAlerts")}
                   </h3>
                   <div className="space-y-2">
                     {warehouseOpt.capacityPlanning.map((p, i) => (
-                      <div key={i} className="flex items-center justify-between rounded-lg p-3 border border-amber-100 dark:border-amber-800" style={{ background: "var(--surface)" }}>
+                      <div key={i} className="flex items-center justify-between rounded-lg p-3 border border-[var(--status-warning-border)] " style={{ background: "var(--surface)" }}>
                         <div>
                           <p className="font-medium text-sm text-[var(--text-primary)]">{p.warehouse}</p>
                           <p className="text-xs" style={{ color: "var(--text-muted)" }}>{p.utilization}% utilized — Growth rate: {p.growthRate}%/month</p>
                         </div>
-                        <span className="text-sm font-semibold text-amber-600 dark:text-amber-400">
+                        <span className="text-sm font-semibold text-[var(--status-warning-text)] ">
                           Full in ~{p.estimatedDaysToFull} days
                         </span>
                       </div>
@@ -326,11 +326,11 @@ export default function AIInsightsPage() {
           ) : (
             <>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                <StatCard label={t("aiInsights.totalResources")} value={resourceForecast.resources.length} color="text-blue-600" />
+                <StatCard label={t("aiInsights.totalResources")} value={resourceForecast.resources.length} color="text-[var(--status-info-text)]" />
                 <StatCard label={t("aiInsights.atRisk")} value={resourceForecast.resources.filter((r) => r.daysUntilDepletion !== null && r.daysUntilDepletion < 30).length}
-                  color="text-red-600" />
+                  color="text-[var(--status-danger-text)]" />
                 <StatCard label={t("aiInsights.stable")} value={resourceForecast.resources.filter((r) => r.daysUntilDepletion === null || r.daysUntilDepletion >= 30).length}
-                  color="text-green-600" />
+                  color="text-[var(--status-success-text)]" />
               </div>
 
               {/* Resource forecast chart */}
@@ -365,14 +365,14 @@ export default function AIInsightsPage() {
                       <h4 className="font-medium text-sm text-[var(--text-primary)]">{r.name}</h4>
                       <div className="flex items-center gap-1.5">
                         {detail?.recommendedOrderNow && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                          <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-[var(--status-warning-bg)] text-[var(--status-warning-text)] ">
                             {t("aiInsights.reorderNow")}
                           </span>
                         )}
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                          r.trend === "increasing" ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
-                            : r.trend === "decreasing" ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                            : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+ r.trend === "increasing" ? "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  "
+                            : r.trend === "decreasing" ? "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  "
+                            : "bg-[var(--surface-subtle)] text-[var(--text-secondary)]  "
                         }`}>
                           {r.trend}
                         </span>
@@ -383,7 +383,7 @@ export default function AIInsightsPage() {
                       <div><span className="text-[var(--text-muted)]">{t("aiInsights.avgDay")}</span> <span className="font-medium text-[var(--text-primary)]">{r.avgDailyUsage.toFixed(1)}</span></div>
                       <div>
                         <span className="text-[var(--text-muted)]">{t("aiInsights.depletion")}</span>{" "}
-                        <span className={`font-medium ${r.daysUntilDepletion !== null && r.daysUntilDepletion < 30 ? "text-red-600" : "text-green-600"}`}>
+                        <span className={`font-medium ${r.daysUntilDepletion !== null && r.daysUntilDepletion < 30 ? "text-[var(--status-danger-text)]" : "text-[var(--status-success-text)]"}`}>
                           {r.daysUntilDepletion !== null ? `${r.daysUntilDepletion}d` : "Safe"}
                         </span>
                       </div>
@@ -414,10 +414,10 @@ export default function AIInsightsPage() {
           ) : (
             <>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <StatCard label={t("aiInsights.itemsTracked")} value={demandForecast.items.length} color="text-green-600" />
-                <StatCard label={t("aiInsights.totalCurrentQty")} value={demandForecast.summary.totalCurrentQuantity.toLocaleString()} color="text-blue-600" />
+                <StatCard label={t("aiInsights.itemsTracked")} value={demandForecast.items.length} color="text-[var(--status-success-text)]" />
+                <StatCard label={t("aiInsights.totalCurrentQty")} value={demandForecast.summary.totalCurrentQuantity.toLocaleString()} color="text-[var(--status-info-text)]" />
                 <StatCard label={t("aiInsights.avgGrowthRate")} value={`${demandForecast.summary.avgGrowthRate.toFixed(1)}%`}
-                  color={demandForecast.summary.avgGrowthRate > 0 ? "text-green-600" : "text-red-600"} />
+                  color={demandForecast.summary.avgGrowthRate > 0 ? "text-[var(--status-success-text)]" : "text-[var(--status-danger-text)]"} />
                 <StatCard label={t("aiInsights.highDemand")} value={demandForecast.summary.highDemandItems} color="text-[var(--accent-text)]" />
               </div>
 
@@ -460,19 +460,19 @@ export default function AIInsightsPage() {
                   <div key={i} className="card p-4">
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-medium text-[var(--text-primary)] flex items-center gap-2">
-                        <Sprout size={14} className="text-green-600" /> {item.name}
+                        <BookOpen size={14} className="text-[var(--status-success-text)]" /> {item.name}
                       </h4>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                        item.trend === "growing" ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                          : item.trend === "declining" ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
-                          : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+ item.trend === "growing" ? "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  "
+                          : item.trend === "declining" ? "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  "
+                          : "bg-[var(--surface-subtle)] text-[var(--text-secondary)]  "
                       }`}>
                         {item.trend}
                       </span>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-xs mb-2">
                       <div><span className="text-[var(--text-muted)]">{t("aiInsights.current")}</span> <span className="font-medium text-[var(--text-primary)]">{item.currentQuantity.toLocaleString()}</span></div>
-                      <div><span className="text-[var(--text-muted)]">{t("aiInsights.growth")}</span> <span className={`font-medium ${item.growthRate > 0 ? "text-green-600" : "text-red-600"}`}>{item.growthRate.toFixed(1)}%</span></div>
+                      <div><span className="text-[var(--text-muted)]">{t("aiInsights.growth")}</span> <span className={`font-medium ${item.growthRate > 0 ? "text-[var(--status-success-text)]" : "text-[var(--status-danger-text)]"}`}>{item.growthRate.toFixed(1)}%</span></div>
                       <div><span className="text-[var(--text-muted)]">{t("aiInsights.season")}</span> <span className="font-medium text-[var(--text-primary)]">{item.seasonalFactor.toFixed(2)}x</span></div>
                     </div>
                     {item.projections && item.projections.length > 0 && (

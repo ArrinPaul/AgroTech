@@ -10,11 +10,11 @@ import { useData } from "../contexts/DataContext";
 
 const UTILIZATION_COLORS = {
   empty: { bg: "bg-[var(--surface-hover)]", border: "border-[var(--border)]", text: "text-[var(--text-muted)]", get label() { return i18n.t("heatmap.empty"); } },
-  low: { bg: "bg-green-50 dark:bg-green-900/30", border: "border-green-200 dark:border-green-700", text: "text-green-700 dark:text-green-400", get label() { return i18n.t("heatmap.low"); } },
-  moderate: { bg: "bg-blue-50 dark:bg-blue-900/30", border: "border-blue-200 dark:border-blue-700", text: "text-blue-700 dark:text-blue-400", get label() { return i18n.t("heatmap.moderate"); } },
-  high: { bg: "bg-amber-50 dark:bg-amber-900/30", border: "border-amber-200 dark:border-amber-700", text: "text-amber-700 dark:text-amber-400", get label() { return i18n.t("heatmap.high"); } },
-  critical: { bg: "bg-red-50 dark:bg-red-900/30", border: "border-red-200 dark:border-red-700", text: "text-red-700 dark:text-red-400", get label() { return i18n.t("heatmap.critical"); } },
-  full: { bg: "bg-red-100 dark:bg-red-900/50", border: "border-red-400 dark:border-red-600", text: "text-red-800 dark:text-red-300", get label() { return i18n.t("heatmap.full"); } },
+  low: { bg: "bg-[var(--status-success-bg)] ", border: "border-[var(--status-success-border)] ", text: "text-[var(--status-success-text)] ", get label() { return i18n.t("heatmap.low"); } },
+  moderate: { bg: "bg-[var(--status-info-bg)] ", border: "border-[var(--status-info-border)] ", text: "text-[var(--status-info-text)] ", get label() { return i18n.t("heatmap.moderate"); } },
+  high: { bg: "bg-[var(--status-warning-bg)] ", border: "border-[var(--status-warning-border)] ", text: "text-[var(--status-warning-text)] ", get label() { return i18n.t("heatmap.high"); } },
+  critical: { bg: "bg-[var(--status-danger-bg)] ", border: "border-[var(--status-danger-border)] ", text: "text-[var(--status-danger-text)] ", get label() { return i18n.t("heatmap.critical"); } },
+  full: { bg: "bg-[var(--status-danger-bg)] ", border: "border-[var(--status-danger-border)] ", text: "text-[var(--status-danger-text)] ", get label() { return i18n.t("heatmap.full"); } },
 };
 
 function getUtilizationLevel(pct: number) {
@@ -107,7 +107,7 @@ export default function WarehouseHeatmap({ onWarehouseClick, compact = false }: 
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>{t("heatmap.totalUsed")}</p>
           </div>
           <div className="rounded-lg p-3 text-center" style={{ background: "var(--surface-hover)" }}>
-            <p className="text-lg font-bold text-red-600 dark:text-red-400">{stats.criticalCount}</p>
+            <p className="text-lg font-bold text-[var(--status-danger-text)] ">{stats.criticalCount}</p>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>{t("heatmap.critical")}</p>
           </div>
           <div className="rounded-lg p-3 text-center" style={{ background: "var(--surface-hover)" }}>

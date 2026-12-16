@@ -1,322 +1,232 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Sprout, CheckCircle2, AlertTriangle, Shield } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { BRAND } from "../config/brand";
 
-const WORKFLOW_CHECKS = [
-  {
-    code: "CHK-01",
-    title: "Bay Capacity Gate",
-    detail: "Validates remaining warehouse tonnage before any crop allocation is committed.",
-    status: "1,800 t free in Central Hub",
-    tone: "ok",
-  },
-  {
-    code: "CHK-02",
-    title: "Input Stock Deduction",
-    detail: "Links fertilizers and pesticides per crop unit and blocks transfers when stock runs short.",
-    status: "Neem Oil: 45 L (9d cover)",
-    tone: "warn",
-  },
-  {
-    code: "CHK-03",
-    title: "Immutable Audit Ledger",
-    detail: "Records every facility edit, status change, and deallocation with user role and timestamp.",
-    status: "Exportable to CSV & PDF",
-    tone: "ok",
-  },
-] as const;
+/* Public landing page in the Ledger Paper language. Mirrors marketing-site/. */
 
-const ROLES = [
-  {
-    role: "ADMIN",
-    scope: "Organization & Team Control",
-    desc: "Manage members, assign roles, inspect audit logs, and configure regional hubs.",
-  },
-  {
-    role: "MANAGER",
-    scope: "Facility & Inventory Governance",
-    desc: "Create and edit warehouses, crop batches, and agricultural input stock.",
-  },
-  {
-    role: "OPERATOR",
-    scope: "Floor Execution",
-    desc: "Execute validated allocations, update crop stages, and adjust input quantities.",
-  },
-];
+const INK = "var(--ink)";
+
+function Sheet({ title, children, tilt, stamp }: { title: string; children: ReactNode; tilt?: boolean; stamp?: string }) {
+  return (
+    <div
+      className="relative p-6"
+      style={{
+        background: "var(--surface)",
+        border: `2px solid ${INK}`,
+        boxShadow: `6px 6px 0 ${INK}`,
+        transform: tilt ? "rotate(-1.2deg)" : undefined,
+      }}
+    >
+      <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] pb-3 mb-2" style={{ borderBottom: `2px solid ${INK}` }}>
+        {title}
+      </h4>
+      {children}
+      {stamp && (
+        <span
+          aria-hidden="true"
+          className="absolute -bottom-6 right-2 font-mono font-bold text-sm uppercase tracking-[0.12em] px-4 py-2"
+          style={{ color: "#C8442B", border: "3px solid #C8442B", background: "var(--bg-primary)", transform: "rotate(-3deg)" }}
+        >
+          {stamp}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Row({ label, value, tone }: { label: string; value: string; tone?: "neg" }) {
+  return (
+    <div className="flex justify-between py-2.5 font-mono text-[13px]" style={{ borderBottom: "1px dashed var(--border)" }}>
+      <span>{label}</span>
+      <b style={{ color: tone === "neg" ? "#C8442B" : undefined }}>{value}</b>
+    </div>
+  );
+}
+
+function Meter({ label, text, pct, full }: { label: string; text: string; pct: number; full?: boolean }) {
+  return (
+    <div className="py-1.5">
+      <div className="flex justify-between font-mono text-xs" style={{ color: "var(--text-secondary)" }}>
+        <span>{label}</span>
+        <span>{text}</span>
+      </div>
+      <div className="h-4 mt-1" style={{ border: `2px solid ${INK}`, background: "var(--surface)" }}>
+        <div
+          className="h-full"
+          style={{
+            width: `${pct}%`,
+            background: `repeating-linear-gradient(135deg, ${full ? "#C8442B" : INK} 0 6px, ${full ? "#A5321D" : "#3A3528"} 6px 12px)`,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function Eyebrow({ children, dark }: { children: ReactNode; dark?: boolean }) {
+  return (
+    <p className="font-mono text-xs font-bold uppercase tracking-[0.16em]" style={{ color: dark ? "#F2B84B" : "#C8442B" }}>
+      {children}
+    </p>
+  );
+}
+
+const btnBase = "inline-flex items-center px-6 py-3.5 font-mono text-sm font-bold transition-colors";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
-      {/* Top Bar */}
-      <header
-        className="sticky top-0 z-30 h-[68px] px-6 md:px-12 flex items-center justify-between"
-        style={{ background: "#0C0F0E", borderBottom: "1px solid #1E2522" }}
-      >
-        <Link to="/" className="flex items-center gap-3">
-          <div
-            className="w-8 h-8 rounded-md flex items-center justify-center text-white"
-            style={{ background: "#15803D" }}
-            aria-hidden="true"
-          >
-            <Sprout size={17} />
-          </div>
-          <span className="font-display font-bold text-base tracking-tight text-white">
-            {BRAND.name}
+    <div className="min-h-screen" style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
+      <header className="max-w-[1180px] mx-auto px-6 h-[72px] flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-2.5">
+          <span className="w-8 h-8 flex items-center justify-center" style={{ background: "#F2B84B", color: "#1D1A14" }} aria-hidden="true">
+            <BookOpen size={17} />
           </span>
+          <span className="font-display font-bold text-xl">{BRAND.name}</span>
         </Link>
-
-        <nav aria-label="Primary" className="hidden md:flex items-center gap-8 text-xs font-medium text-[#9CA8A2]">
-          <a href="#floorplan" className="hover:text-white transition-colors">Bay Floorplan</a>
-          <a href="#controls" className="hover:text-white transition-colors">Allocation Controls</a>
-          <a href="#access" className="hover:text-white transition-colors">Access Control</a>
-        </nav>
-
-        <div className="flex items-center gap-2.5">
-          <Link
-            to="/login"
-            className="px-3.5 py-2 rounded-md text-xs font-semibold text-[#E2E8E5] hover:bg-white/10 transition-colors"
-          >
-            Sign in
+        <nav aria-label="Primary" className="flex items-center gap-6 font-mono text-[13px] font-semibold">
+          <a href="#idea" className="hidden md:inline hover:underline">The idea</a>
+          <a href="#gates" className="hidden md:inline hover:underline">What it refuses</a>
+          <Link to="/login" className="hover:underline">Sign in</Link>
+          <Link to="/sign-up" className="px-4 py-2" style={{ background: INK, color: "var(--surface)" }}>
+            Create workspace
           </Link>
-          <Link
-            to="/sign-up"
-            className="px-4 py-2 rounded-md text-xs font-semibold text-white transition-colors"
-            style={{ background: "#15803D" }}
-          >
+        </nav>
+      </header>
+
+      <section className="max-w-[1180px] mx-auto px-6 pt-10 pb-24 grid lg:grid-cols-[1.35fr_1fr] gap-14 items-start">
+        <div>
+          <Eyebrow>Inventory and warehouse software</Eyebrow>
+          <h1 className="font-display font-bold text-5xl md:text-7xl leading-[1.02] tracking-tight mt-4" style={{ textWrap: "balance" }}>
+            Know what is on every shelf,{" "}
+            <span style={{ background: "linear-gradient(transparent 62%, #F2B84B 62%)" }}>before</span> you promise it.
+          </h1>
+          <p className="font-display text-xl leading-relaxed mt-6 max-w-xl" style={{ color: "var(--text-secondary)" }}>
+            StockLedger is for small operators with one or a few stockrooms. Every unit in, out or moved is written down once,
+            and nothing leaves a bay that cannot hold it.
+          </p>
+          <div className="flex flex-wrap items-center gap-5 mt-9">
+            <Link to="/sign-up" className={btnBase} style={{ background: INK, color: "var(--surface)" }}>
+              Create workspace
+            </Link>
+            <Link to="/login" className="font-mono text-sm font-bold underline decoration-[#C8442B] decoration-2 underline-offset-4">
+              Open your ledger
+            </Link>
+          </div>
+        </div>
+        <div className="space-y-10">
+          <Sheet title="Bay B · Tuesday" tilt>
+            <Row label="Receive · Pallet 114" value="+240" />
+            <Row label="Pick · Order SO-2031" value="−60" tone="neg" />
+            <Row label="Move · B-02 → C-07" value="±0" />
+            <Row label="Count adjust · approved" value="−3" tone="neg" />
+            <Row label="On hand" value="177" />
+          </Sheet>
+          <Sheet title="Capacity now" stamp="Bay B full · blocked">
+            <Meter label="Bay A" text="148 / 240" pct={62} />
+            <Meter label="Bay B" text="240 / 240" pct={100} full />
+            <Meter label="Cold room" text="38 / 100" pct={38} />
+          </Sheet>
+        </div>
+      </section>
+
+      <section id="idea" style={{ background: "#1D1A14", color: "#F3ECD9" }}>
+        <div className="max-w-[1180px] mx-auto px-6 py-20 grid md:grid-cols-2 gap-14 items-center">
+          <div>
+            <Eyebrow dark>The idea</Eyebrow>
+            <h2 className="font-display font-bold text-5xl mt-3">Written down once.</h2>
+            <p className="font-display text-xl leading-relaxed mt-5" style={{ color: "#D2C9AF" }}>
+              A spreadsheet lets anyone overwrite last week. A ledger does not. StockLedger keeps stock as a list of movements,
+              so the number on screen can always be explained.
+            </p>
+          </div>
+          <ol className="space-y-6">
+            {[
+              ["Every movement is a line.", "Received, picked, moved or adjusted, with who did it and when."],
+              ["Mistakes are corrected, not erased.", "A fix is a new line beside the old one, so the history stays honest."],
+              ["On hand is just the sum.", "No hidden total to drift away from reality."],
+            ].map(([h, d], i) => (
+              <li key={h} className="grid grid-cols-[40px_1fr] gap-2">
+                <span className="font-mono font-bold" style={{ color: "#E0644A" }}>{`0${i + 1}`}</span>
+                <div>
+                  <h3 className="font-display font-bold text-xl">{h}</h3>
+                  <p className="mt-1" style={{ color: "#D2C9AF" }}>{d}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section id="gates" className="max-w-[1180px] mx-auto px-6 py-24 space-y-20">
+        <div>
+          <Eyebrow>Three things it will not let you do</Eyebrow>
+          <h2 className="font-display font-bold text-4xl md:text-5xl mt-3">Say no early, while it is still cheap.</h2>
+        </div>
+        <div className="grid md:grid-cols-2 gap-14 items-center">
+          <div>
+            <h3 className="font-display font-bold text-3xl">Overbook a bay.</h3>
+            <p className="font-display text-lg mt-3" style={{ color: "var(--text-secondary)" }}>
+              Capacity is checked when stock is allocated. If the bay cannot take it, the allocation is refused with the reason,
+              before a pallet is on the forklift.
+            </p>
+          </div>
+          <Sheet title="Allocate 60 units to Bay B">
+            <Meter label="240 of 240 used" text="0 free" pct={100} full />
+            <p className="font-mono text-xs mt-3 font-bold" style={{ color: "#C8442B" }}>Refused · Bay B has 0 units free</p>
+          </Sheet>
+        </div>
+        <div className="grid md:grid-cols-2 gap-14 items-center">
+          <Sheet title="Trace · Lot 8841 · Recalled">
+            <Row label="Bay B · bin B-02" value="120" />
+            <Row label="Bay C · bin C-07" value="48" />
+            <Row label="Cold room" value="12" />
+            <Row label="Open orders" value="2" tone="neg" />
+          </Sheet>
+          <div>
+            <h3 className="font-display font-bold text-3xl">Ship a lot that was recalled.</h3>
+            <p className="font-display text-lg mt-3" style={{ color: "var(--text-secondary)" }}>
+              Lots and serial numbers are tracked from receipt to shipment. Search one lot and see every bay it sits in and every
+              open order that includes it.
+            </p>
+          </div>
+        </div>
+        <div className="grid md:grid-cols-2 gap-14 items-center">
+          <div>
+            <h3 className="font-display font-bold text-3xl">Fix a count without a second pair of eyes.</h3>
+            <p className="font-display text-lg mt-3" style={{ color: "var(--text-secondary)" }}>
+              A cycle count produces a proposed adjustment. A manager reviews it before stock changes, and the approval is
+              recorded in the audit log.
+            </p>
+          </div>
+          <Sheet title="Cycle count · Bin C-07">
+            <Row label="Expected" value="51" />
+            <Row label="Counted" value="48" />
+            <Row label="Variance" value="−3" tone="neg" />
+            <Row label="Status" value="Waiting for a manager" />
+          </Sheet>
+        </div>
+      </section>
+
+      <section style={{ background: "#1D1A14", color: "#F3ECD9" }}>
+        <div className="max-w-[1180px] mx-auto px-6 py-20">
+          <Eyebrow dark>Early access</Eyebrow>
+          <h2 className="font-display font-bold text-5xl mt-3 max-w-2xl">Start your own ledger.</h2>
+          <p className="font-display text-xl mt-4 max-w-xl" style={{ color: "#D2C9AF" }}>
+            Admin, Manager and Operator roles. Each organization sees only its own stock.
+          </p>
+          <Link to="/sign-up" className={`${btnBase} mt-8`} style={{ background: "#F2B84B", color: "#1D1A14" }}>
             Create workspace
           </Link>
         </div>
-      </header>
-
-      {/* Architectural Dark Hero */}
-      <section
-        id="floorplan"
-        className="px-6 md:px-12 py-16 md:py-24"
-        style={{ background: "#0C0F0E", color: "#F4F6F5", borderBottom: "1px solid #1E2522" }}
-      >
-        <div className="max-w-[1240px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: "#84CC16" }}>
-              Agricultural Warehouse &amp; Cold-Chain Ledger
-            </p>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-[-0.03em] leading-[1.04] text-white">
-              Every silo, bay, and crop batch accounted for.
-            </h1>
-            <p className="text-base sm:text-[17px] leading-relaxed text-[#9CA8A2] max-w-xl">
-              Track regional storage capacity, produce stages, and fertilizer or pesticide stock in one organization-isolated workspace with real-time allocation checks.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-md text-sm font-semibold text-white transition-colors"
-                style={{ background: "#15803D" }}
-              >
-                Open operations desk
-                <ArrowRight size={15} aria-hidden="true" />
-              </Link>
-              <Link
-                to="/sign-up"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-md text-sm font-semibold text-[#E2E8E5] border border-[#2A3430] hover:bg-white/5 transition-colors"
-              >
-                Create organization
-              </Link>
-            </div>
-          </div>
-
-          {/* Custom Architectural SVG Bay Floorplan */}
-          <div className="lg:col-span-6">
-            <div className="rounded-xl p-5 sm:p-6" style={{ background: "#131816", border: "1px solid #242D29" }}>
-              <div className="flex items-center justify-between mb-4">
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#84CC16" }}>
-                  BAY FLOORPLAN · REGIONAL STORAGE
-                </span>
-                <span className="font-mono text-[11px] text-[#9CA8A2]">
-                  37,800 t TOTAL CAPACITY
-                </span>
-              </div>
-
-              <svg
-                viewBox="0 0 520 300"
-                className="w-full h-auto"
-                role="img"
-                aria-label="Regional warehouse bay utilization schematic"
-              >
-                <rect x="0" y="0" width="520" height="300" rx="8" fill="#0C0F0E" stroke="#242D29" />
-
-                {/* Bay 1: Central Hub */}
-                <rect x="18" y="18" width="234" height="122" rx="6" fill="#151B18" stroke="#2B3731" />
-                <rect x="18" y="18" width="192" height="122" rx="6" fill="#15803D" opacity="0.24" />
-                <text x="32" y="46" fill="#F4F6F5" fontSize="13" fontFamily="Space Grotesk, sans-serif" fontWeight="600">
-                  Central Distribution Hub
-                </text>
-                <text x="32" y="66" fill="#8E9E96" fontSize="11" fontFamily="Plus Jakarta Sans, sans-serif">
-                  Pune, MH · Dry &amp; Ambient
-                </text>
-                <text x="32" y="122" fill="#84CC16" fontSize="12" fontFamily="IBM Plex Mono, monospace" fontWeight="500">
-                  82% · 9,840 / 12,000 t
-                </text>
-
-                {/* Bay 2: Cold Chain Depot */}
-                <rect x="268" y="18" width="234" height="122" rx="6" fill="#151B18" stroke="#2B3731" />
-                <rect x="268" y="18" width="75" height="122" rx="6" fill="#15803D" opacity="0.24" />
-                <text x="282" y="46" fill="#F4F6F5" fontSize="13" fontFamily="Space Grotesk, sans-serif" fontWeight="600">
-                  Cold Chain Depot
-                </text>
-                <text x="282" y="66" fill="#8E9E96" fontSize="11" fontFamily="Plus Jakarta Sans, sans-serif">
-                  Nashik, MH · 4°C Controlled
-                </text>
-                <text x="282" y="122" fill="#A7B5AE" fontSize="12" fontFamily="IBM Plex Mono, monospace" fontWeight="500">
-                  32% · 1,260 / 4,000 t
-                </text>
-
-                {/* Bay 3: Koregaon Backroom (Critical) */}
-                <rect x="18" y="158" width="234" height="124" rx="6" fill="#1C1414" stroke="#7F1D1D" />
-                <rect x="18" y="158" width="222" height="124" rx="6" fill="#DC2626" opacity="0.22" />
-                <text x="32" y="186" fill="#F4F6F5" fontSize="13" fontFamily="Space Grotesk, sans-serif" fontWeight="600">
-                  Retail Backroom - Koregaon
-                </text>
-                <text x="32" y="206" fill="#FCA5A5" fontSize="11" fontFamily="Plus Jakarta Sans, sans-serif">
-                  Pune, MH · Rebalance Advised
-                </text>
-                <text x="32" y="264" fill="#FCA5A5" fontSize="12" fontFamily="IBM Plex Mono, monospace" fontWeight="500">
-                  95% CRITICAL · 90 t free
-                </text>
-
-                {/* Bay 4: Grain Silo North */}
-                <rect x="268" y="158" width="234" height="124" rx="6" fill="#151B18" stroke="#2B3731" />
-                <rect x="268" y="158" width="72" height="124" rx="6" fill="#15803D" opacity="0.24" />
-                <text x="282" y="186" fill="#F4F6F5" fontSize="13" fontFamily="Space Grotesk, sans-serif" fontWeight="600">
-                  Grain Silo North
-                </text>
-                <text x="282" y="206" fill="#8E9E96" fontSize="11" fontFamily="Plus Jakarta Sans, sans-serif">
-                  Ahmednagar, MH · Bulk Grain
-                </text>
-                <text x="282" y="264" fill="#A7B5AE" fontSize="12" fontFamily="IBM Plex Mono, monospace" fontWeight="500">
-                  31% · 6,200 / 20,000 t
-                </text>
-              </svg>
-            </div>
-          </div>
-        </div>
       </section>
 
-      {/* Operational Controls Section */}
-      <section id="controls" className="px-6 md:px-12 py-16 md:py-20">
-        <div className="max-w-[1240px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="lg:col-span-5 space-y-4">
-            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-              Pre-Commit Validation
-            </p>
-            <h2 className="font-display text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-              Catch capacity overflows and input shortages before they happen.
-            </h2>
-            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-              Every crop allocation runs automatic checks against remaining warehouse space and required fertilizer or pesticide stock before writing to your ledger.
-            </p>
-            <div className="pt-2">
-              <Link to="/sign-up" className="btn btn-secondary text-xs">
-                Set up your organization
-                <ArrowRight size={14} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-
-          <div className="lg:col-span-7 card divide-y divide-[var(--border)] overflow-hidden">
-            {WORKFLOW_CHECKS.map((item) => (
-              <div key={item.code} className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-mono text-[11px] font-semibold text-[var(--text-muted)]">
-                      {item.code}
-                    </span>
-                    <h3 className="font-display font-semibold text-base text-[var(--text-primary)]">
-                      {item.title}
-                    </h3>
-                  </div>
-                  <p className="text-sm text-[var(--text-secondary)]">{item.detail}</p>
-                </div>
-
-                <span
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-mono font-medium flex-shrink-0 border"
-                  style={
-                    item.tone === "warn"
-                      ? {
-                          background: "var(--status-warning-bg)",
-                          color: "var(--status-warning-text)",
-                          borderColor: "var(--status-warning-border)",
-                        }
-                      : {
-                          background: "var(--status-success-bg)",
-                          color: "var(--status-success-text)",
-                          borderColor: "var(--status-success-border)",
-                        }
-                  }
-                >
-                  {item.tone === "warn" ? (
-                    <AlertTriangle size={13} aria-hidden="true" />
-                  ) : (
-                    <CheckCircle2 size={13} aria-hidden="true" />
-                  )}
-                  {item.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Role-Based Access Band */}
-      <section
-        id="access"
-        className="px-6 md:px-12 py-16 mt-auto"
-        style={{ background: "#0C0F0E", color: "#F4F6F5", borderTop: "1px solid #1E2522" }}
-      >
-        <div className="max-w-[1240px] mx-auto space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <p className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider" style={{ color: "#84CC16" }}>
-                <Shield size={14} aria-hidden="true" />
-                Multi-Tenant Permissions
-              </p>
-              <h2 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-white mt-2">
-                Three clear operational roles. Zero cross-org leakage.
-              </h2>
-            </div>
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold text-white w-fit"
-              style={{ background: "#15803D" }}
-            >
-              Sign in to workspace
-              <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {ROLES.map((r) => (
-              <div key={r.role} className="rounded-lg p-5 space-y-2" style={{ background: "#131816", border: "1px solid #242D29" }}>
-                <span className="font-mono text-xs font-semibold" style={{ color: "#84CC16" }}>
-                  {r.role}
-                </span>
-                <h3 className="font-display text-base font-semibold text-white">{r.scope}</h3>
-                <p className="text-sm text-[#9CA8A2] leading-relaxed">{r.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer
-        className="px-6 md:px-12 py-5 text-xs flex flex-col sm:flex-row items-center justify-between gap-3"
-        style={{ background: "#0C0F0E", color: "#8E9E96", borderTop: "1px solid #1E2522" }}
-      >
-        <span>{BRAND.name} · {BRAND.tagline}</span>
-        <div className="flex items-center gap-6">
-          <Link to="/login" className="hover:text-white transition-colors">Sign in</Link>
-          <Link to="/sign-up" className="hover:text-white transition-colors">Create workspace</Link>
-        </div>
+      <footer className="max-w-[1180px] mx-auto px-6 py-8 font-mono text-xs flex flex-wrap justify-between gap-3" style={{ color: "var(--text-muted)" }}>
+        <span>{BRAND.name} · inventory and warehouse software for small operators</span>
+        <span className="flex gap-5">
+          <Link to="/login" className="underline">Sign in</Link>
+          <Link to="/sign-up" className="underline">Create workspace</Link>
+        </span>
       </footer>
     </div>
   );

@@ -233,7 +233,7 @@ export default function ReportsPage() {
         return (
             <div role="status" className="flex items-center justify-center h-64">
                 <div className="text-center">
-                    <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-green-600 mx-auto mb-3"></div>
+                    <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--status-success-border)] mx-auto mb-3"></div>
                     <p style={{ color: "var(--text-muted)" }}>{t("reports.loadingReport")}</p>
                 </div>
             </div>
@@ -272,7 +272,7 @@ export default function ReportsPage() {
                         aria-pressed={tab === key}
                         onClick={() => setTab(key)}
                         className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${tab === key
-                            ? "bg-[var(--brand-600)] text-white"
+ ? "bg-[var(--brand-600)] text-white"
                             : "bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)] hover:bg-[var(--surface-hover)]"
                             }`}
                     >
@@ -313,7 +313,7 @@ export default function ReportsPage() {
                                     aria-pressed={groupBy === g}
                                     onClick={() => setGroupBy(g)}
                                     className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors capitalize ${groupBy === g
-                                        ? "bg-[var(--brand-600)] text-white"
+ ? "bg-[var(--brand-600)] text-white"
                                         : "bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)] hover:bg-[var(--surface-hover)]"
                                         }`}
                                 >
@@ -448,7 +448,7 @@ export default function ReportsPage() {
                                         <td className="px-5 py-3" style={{ color: "var(--text-secondary)" }}>{w.usedCapacity.toLocaleString()}</td>
                                         <td className="px-5 py-3">
                                             <div className="flex items-center gap-2">
-                                                <div className="w-16 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                                                <div className="w-16 bg-[var(--surface-subtle)] rounded-full h-2">
                                                     <div
                                                         className="h-2 rounded-full transition-all"
                                                         style={{ width: `${Math.min(w.utilizationPercent, 100)}%`, backgroundColor: UTIL_COLOR(w.utilizationPercent) }}
@@ -458,7 +458,7 @@ export default function ReportsPage() {
                                             </div>
                                         </td>
                                         <td className="px-5 py-3">
-                                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${w.status === "critical" ? "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400" : w.status === "warning" ? "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400" : "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400"
+                                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${w.status === "critical" ? "bg-[var(--status-danger-bg)]  text-[var(--status-danger-text)] " : w.status === "warning" ? "bg-[var(--status-warning-bg)]  text-[var(--status-warning-text)] " : "bg-[var(--status-success-bg)]  text-[var(--status-success-text)] "
                                                 }`}>
                                                 {w.status}
                                             </span>
@@ -569,7 +569,7 @@ export default function ReportsPage() {
                                     <tr key={r.resourceId} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                                         <td className="px-5 py-3 font-medium text-[var(--text-primary)]">{r.name}</td>
                                         <td className="px-5 py-3">
-                                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${r.type === "FERTILIZER" ? "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400" : "bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-400"
+                                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${r.type === "FERTILIZER" ? "bg-[var(--status-success-bg)]  text-[var(--status-success-text)] " : "bg-[var(--status-warning-bg)]  text-[var(--status-warning-text)] "
                                                 }`}>
                                                 {r.type}
                                             </span>
@@ -581,9 +581,9 @@ export default function ReportsPage() {
                                             {r.daysUntilDepletion !== null ? (
                                                 <div className="flex items-center gap-2">
                                                     {r.daysUntilDepletion < 7 && (
-                                                        <AlertCircle className="text-red-600" size={14} />
+                                                        <AlertCircle className="text-[var(--status-danger-text)]" size={14} />
                                                     )}
-                                                    <span className={r.daysUntilDepletion < 7 ? "text-red-600 font-medium" : ""}>
+                                                    <span className={r.daysUntilDepletion < 7 ? "text-[var(--status-danger-text)] font-medium" : ""}>
                                                         {r.daysUntilDepletion} days
                                                     </span>
                                                 </div>
@@ -648,9 +648,9 @@ export default function ReportsPage() {
                                     <tr key={c.itemId} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                                         <td className="px-5 py-3 font-medium text-[var(--text-primary)]">{c.name}</td>
                                         <td className="px-5 py-3">
-                                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${c.status === "PLANTED" ? "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400" :
-                                                c.status === "GROWING" ? "bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400" :
-                                                c.status === "HARVESTED" ? "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400" :
+                                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${c.status === "PLANTED" ? "bg-[var(--status-success-bg)]  text-[var(--status-success-text)] " :
+                                                c.status === "GROWING" ? "bg-[var(--status-info-bg)]  text-[var(--status-info-text)] " :
+                                                c.status === "HARVESTED" ? "bg-[var(--status-warning-bg)]  text-[var(--status-warning-text)] " :
                                                     "bg-[var(--accent-subtle)] text-[var(--accent-text)]"
                                                 }`}>
                                                 {c.status}
@@ -661,9 +661,9 @@ export default function ReportsPage() {
                                         <td className="px-5 py-3">
                                             <div className="flex items-center gap-2">
                                                 {c.allocationRate > 75 ? (
-                                                    <TrendingUp className="text-green-600" size={14} />
+                                                    <TrendingUp className="text-[var(--status-success-text)]" size={14} />
                                                 ) : c.allocationRate < 25 ? (
-                                                    <TrendingDown className="text-red-600" size={14} />
+                                                    <TrendingDown className="text-[var(--status-danger-text)]" size={14} />
                                                 ) : null}
                                                 <span>{c.allocationRate.toFixed(1)}%</span>
                                             </div>

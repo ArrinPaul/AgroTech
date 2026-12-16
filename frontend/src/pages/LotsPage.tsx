@@ -24,10 +24,10 @@ import { getDomainConfig } from "../config/domain";
 type LotStatus = "ACTIVE" | "QA_HOLD" | "RECALLED" | "EXPIRED";
 
 const LOT_STATUS_META: Record<LotStatus, { label: string; badgeClass: string }> = {
-  ACTIVE: { get label() { return i18n.t("lots.active"); }, badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
-  QA_HOLD: { get label() { return i18n.t("lots.qaHold"); }, badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+  ACTIVE: { get label() { return i18n.t("lots.active"); }, badgeClass: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  border-[var(--status-success-border)]" },
+  QA_HOLD: { get label() { return i18n.t("lots.qaHold"); }, badgeClass: "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  border-[var(--status-warning-border)]" },
   RECALLED: { get label() { return i18n.t("lots.recalled"); }, badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
-  EXPIRED: { get label() { return i18n.t("lots.expired"); }, badgeClass: "bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30" },
+  EXPIRED: { get label() { return i18n.t("lots.expired"); }, badgeClass: "bg-[var(--surface-hover)] text-[var(--text-secondary)]  border-[var(--border)]" },
 };
 
 export default function LotsPage() {
@@ -325,7 +325,7 @@ export default function LotsPage() {
               type="button"
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                statusFilter === st
+ statusFilter === st
                   ? "bg-[var(--accent)] text-white"
                   : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               }`}

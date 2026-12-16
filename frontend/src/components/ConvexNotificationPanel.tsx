@@ -30,10 +30,10 @@ const ALERT_ICONS: Record<string, typeof Info> = {
 };
 
 const SEVERITY_STYLES: Record<string, string> = {
-  critical: "bg-red-50 border-red-200 text-red-700 dark:bg-red-900/30 dark:border-red-700 dark:text-red-300",
-  warning: "bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-300",
-  info: "bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-900/30 dark:border-blue-700 dark:text-blue-300",
-  success: "bg-green-50 border-green-200 text-green-700 dark:bg-green-900/30 dark:border-green-700 dark:text-green-300",
+  critical: "bg-[var(--status-danger-bg)] border-[var(--status-danger-border)] text-[var(--status-danger-text)]   ",
+  warning: "bg-[var(--status-warning-bg)] border-[var(--status-warning-border)] text-[var(--status-warning-text)]   ",
+  info: "bg-[var(--status-info-bg)] border-[var(--status-info-border)] text-[var(--status-info-text)]   ",
+  success: "bg-[var(--status-success-bg)] border-[var(--status-success-border)] text-[var(--status-success-text)]   ",
 };
 
 function formatRelativeTime(timestamp: number): string {
@@ -167,17 +167,17 @@ export default function ConvexNotificationPanel() {
                 {displayCount > 0 && (
                   <button
                     onClick={handleMarkAllAsRead}
-                    className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                    className="text-xs text-[var(--status-info-text)] hover:underline"
                   >
                     {t("notifications.markAllRead")}
                   </button>
                 )}
                 {alertList.some(a => a.dismissed) && (
                   <>
-                    <span className="text-gray-300 dark:text-gray-600">|</span>
+                    <span className="text-[var(--text-muted)] ">|</span>
                     <button
                       onClick={handleClearDismissed}
-                      className="text-xs text-red-600 dark:text-red-400 hover:underline"
+                      className="text-xs text-[var(--status-danger-text)] hover:underline"
                     >
                       {t("notifications.clearDismissed")}
                     </button>
@@ -203,10 +203,10 @@ export default function ConvexNotificationPanel() {
                     <div
                       key={alert._id}
                       className={`px-4 py-3 last:border-b-0 transition-colors ${
-                        alert.dismissed
+ alert.dismissed
                           ? "opacity-50"
                           : !alert.read
-                            ? "bg-blue-50/50 dark:bg-blue-900/10"
+                            ? "bg-[var(--status-info-bg)] "
                             : ""
                       }`}
                       style={{ borderBottom: "1px solid var(--border)" }}
@@ -220,14 +220,14 @@ export default function ConvexNotificationPanel() {
                             <h4 className="text-sm font-medium truncate flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
                               {alert.title}
                               {!alert.read && (
-                                <span className="w-1.5 h-1.5 bg-blue-500 rounded-full flex-shrink-0" />
+                                <span className="w-1.5 h-1.5 bg-[var(--accent)] rounded-full flex-shrink-0" />
                               )}
                             </h4>
                             <div className="flex items-center gap-1 flex-shrink-0">
                               {!alert.read && (
                                 <button
                                   onClick={() => handleMarkAsRead(alert._id)}
-                                  className="p-1 text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 rounded"
+                                  className="p-1 text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)]  rounded"
                                   title={t("notifications.markRead")}
                                 >
                                   <Check size={12} />
@@ -236,7 +236,7 @@ export default function ConvexNotificationPanel() {
                               {!alert.dismissed && (
                                 <button
                                   onClick={() => handleDismiss(alert._id)}
-                                  className="p-1 text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded"
+                                  className="p-1 text-[var(--text-muted)] hover:text-[var(--status-warning-text)] hover:bg-[var(--status-warning-bg)]  rounded"
                                   title={t("notifications.dismiss")}
                                 >
                                   <X size={12} />
@@ -244,7 +244,7 @@ export default function ConvexNotificationPanel() {
                               )}
                               <button
                                 onClick={() => handleDelete(alert._id)}
-                                className="p-1 text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded"
+                                className="p-1 text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)]  rounded"
                                 title={t("common.delete")}
                               >
                                 <Trash2 size={12} />
@@ -258,7 +258,7 @@ export default function ConvexNotificationPanel() {
                             <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${severityStyle}`}>
                               {alert.severity.toUpperCase()}
                             </span>
-                            <span className="text-[10px] text-gray-400 dark:text-gray-500">
+                            <span className="text-[10px] text-[var(--text-muted)] ">
                               {formatRelativeTime(alert.createdAt ?? alert._creationTime)}
                             </span>
                           </div>

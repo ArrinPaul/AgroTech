@@ -34,7 +34,7 @@ export function Tabs<T extends string>({
             aria-selected={selected}
             onClick={() => onChange(item.id)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-sm transition-colors ${
-              selected
+ selected
                 ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent"
             }`}

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { ShieldOff, ArrowLeft, Home, Sprout } from "lucide-react";
+import { ShieldOff, ArrowLeft, Home, BookOpen } from "lucide-react";
 import { Button } from "../components/ui";
 import { BRAND } from "../config/brand";
 
@@ -12,7 +12,7 @@ export default function UnauthorizedPage() {
     <div className="min-h-screen flex flex-col" style={{ background: "var(--bg-primary)" }}>
       <header className="h-[60px] px-6 flex items-center gap-3" style={{ background: "var(--rail-bg)", borderBottom: "1px solid var(--rail-border)" }}>
         <div className="w-8 h-8 rounded-md flex items-center justify-center text-white" style={{ background: "var(--rail-active-bg)" }}>
-          <Sprout size={17} aria-hidden="true" />
+          <BookOpen size={17} aria-hidden="true" />
         </div>
         <span className="font-display font-bold text-sm" style={{ color: "var(--rail-text)" }}>{BRAND.name}</span>
       </header>

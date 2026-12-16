@@ -23,9 +23,9 @@ import type { CustomFieldValue } from "../types";
 type WorkOrderStatus = "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 
 const WO_STATUS_META: Record<WorkOrderStatus, { label: string; badgeClass: string }> = {
-  PLANNED: { get label() { return i18n.t("workOrders.planned"); }, badgeClass: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30" },
-  IN_PROGRESS: { get label() { return i18n.t("workOrders.inProgress"); }, badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
-  COMPLETED: { get label() { return i18n.t("workOrders.completed"); }, badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+  PLANNED: { get label() { return i18n.t("workOrders.planned"); }, badgeClass: "bg-[var(--surface-hover)] text-[var(--text-secondary)]  border-[var(--border)]" },
+  IN_PROGRESS: { get label() { return i18n.t("workOrders.inProgress"); }, badgeClass: "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  border-[var(--status-warning-border)]" },
+  COMPLETED: { get label() { return i18n.t("workOrders.completed"); }, badgeClass: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  border-[var(--status-success-border)]" },
   CANCELLED: { get label() { return i18n.t("salesOrders.cancelled"); }, badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
 };
 
@@ -275,7 +275,7 @@ export default function WorkOrdersPage() {
               type="button"
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                statusFilter === st
+ statusFilter === st
                   ? "bg-[var(--accent)] text-white"
                   : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               }`}

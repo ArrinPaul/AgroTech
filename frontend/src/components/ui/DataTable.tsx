@@ -85,7 +85,7 @@ export function DataTable<T>({
                     key={col.key}
                     scope="col"
                     className={`px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] whitespace-nowrap ${
-                      alignRight ? "text-right" : "text-left"
+ alignRight ? "text-right" : "text-left"
                     } ${col.className ?? ""}`}
                   >
                     {col.sortValue ? (
@@ -93,7 +93,7 @@ export function DataTable<T>({
                         type="button"
                         onClick={() => toggleSort(col.key)}
                         className={`inline-flex items-center gap-1 hover:text-[var(--text-primary)] transition-colors ${
-                          alignRight ? "flex-row-reverse" : ""
+ alignRight ? "flex-row-reverse" : ""
                         }`}
                       >
                         <span>{col.header}</span>
@@ -134,7 +134,7 @@ export function DataTable<T>({
                   <td
                     key={col.key}
                     className={`px-4 py-3 text-[var(--text-primary)] ${
-                      col.align === "right" ? "text-right tabular-nums" : "text-left"
+ col.align === "right" ? "text-right tabular-nums" : "text-left"
                     } ${col.className ?? ""}`}
                   >
                     {col.render(row)}

@@ -29,15 +29,15 @@ import type { CustomFieldValue } from "../types";
 import type { Resource, ResourceType, IndustryProfile } from "../types";
 
 const TYPE_COLORS: Record<ResourceType, string> = {
-  FERTILIZER: "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
-  PESTICIDE: "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
-  RAW_MATERIAL: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-  COMPONENT: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
-  PACKAGING: "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
-  CONSUMABLE: "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300",
-  EQUIPMENT: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-  REAGENT: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300",
-  OTHER: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+  FERTILIZER: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  ",
+  PESTICIDE: "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  ",
+  RAW_MATERIAL: "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  ",
+  COMPONENT: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  ",
+  PACKAGING: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  ",
+  CONSUMABLE: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  ",
+  EQUIPMENT: "bg-[var(--surface-subtle)] text-[var(--text-secondary)]  ",
+  REAGENT: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  ",
+  OTHER: "bg-[var(--surface-subtle)] text-[var(--text-secondary)]  ",
 };
 
 type FormData = {
@@ -345,8 +345,8 @@ function PurchaseOrdersModal({
   return (
     <div className="space-y-4">
       {suggestions && suggestions.length > 0 && (
-        <div className="p-3 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 space-y-2">
-          <p className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+        <div className="p-3 rounded-md border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]  space-y-2">
+          <p className="text-xs font-semibold text-[var(--status-warning-text)] ">
             {t("resources.reorderSuggestions")} ({suggestions.length})
           </p>
           <div className="space-y-1.5">
@@ -732,12 +732,12 @@ export default function ResourcesPage() {
       {(outOfStock > 0 || lowStock > 0) && (
         <div className="flex gap-3 flex-wrap">
           {outOfStock > 0 && (
-            <div className="flex items-center gap-2 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 rounded-lg px-3 py-2 text-sm text-red-700 dark:text-red-300">
+            <div className="flex items-center gap-2 bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)]  rounded-lg px-3 py-2 text-sm text-[var(--status-danger-text)] ">
               <AlertTriangle size={14} /> {outOfStock} {outOfStock === 1 ? "resource" : "resources"} out of stock
             </div>
           )}
           {lowStock > 0 && (
-            <div className="flex items-center gap-2 bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-700 rounded-lg px-3 py-2 text-sm text-yellow-700 dark:text-yellow-300">
+            <div className="flex items-center gap-2 bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)]  rounded-lg px-3 py-2 text-sm text-[var(--status-warning-text)] ">
               <AlertTriangle size={14} /> {lowStock} {lowStock === 1 ? "resource" : "resources"} running low
             </div>
           )}
@@ -746,13 +746,13 @@ export default function ResourcesPage() {
 
       {/* Bulk Actions Bar */}
       {bulkSelectMode && selectedResources.size > 0 && (
-        <div className="bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-lg p-4">
+        <div className="bg-[var(--status-info-bg)] border border-[var(--status-info-border)]  rounded-lg p-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-blue-700 dark:text-blue-300">
+            <span className="text-sm text-[var(--status-info-text)] ">
               {selectedResources.size} resources selected
             </span>
             <button onClick={handleBulkDelete}
-              className="px-3 py-1 text-xs bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-300 rounded-md hover:bg-red-200 dark:hover:bg-red-700">
+              className="px-3 py-1 text-xs bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  rounded-md hover:bg-[var(--status-danger-bg)] ">
               {t("items.deleteAll")}
             </button>
           </div>
@@ -770,7 +770,7 @@ export default function ResourcesPage() {
         <div className="flex gap-1 flex-wrap">
           <button type="button" aria-pressed={typeFilter === "ALL"} onClick={() => setTypeFilter("ALL")}
             className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors ${
-              typeFilter === "ALL"
+ typeFilter === "ALL"
                 ? "bg-[var(--accent)] text-white"
                 : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
             }`}>
@@ -779,7 +779,7 @@ export default function ResourcesPage() {
           {domain.resourceTypes.map((t) => (
             <button key={t.value} type="button" aria-pressed={typeFilter === t.value} onClick={() => setTypeFilter(t.value)}
               className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors ${
-                typeFilter === t.value
+ typeFilter === t.value
                   ? "bg-[var(--accent)] text-white"
                   : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
               }`}>
@@ -809,7 +809,7 @@ export default function ResourcesPage() {
                   <input type="checkbox" aria-label={t("resources.selectAllResourcesOnThis")}
                     checked={selectedResources.size === paginatedData.items.length && paginatedData.items.length > 0}
                     onChange={toggleSelectAll}
-                    className="rounded border-gray-300 text-green-600 focus:ring-green-500" />
+                    className="rounded border-[var(--border)] text-[var(--status-success-text)] focus:ring-[var(--border-focus)]" />
                 </th>
               )}
               <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
@@ -830,18 +830,18 @@ export default function ResourcesPage() {
               const threshold = r.minStockThreshold ?? 50;
               const status = displayStock === 0 ? "OUT" : displayStock < threshold ? "LOW" : "OK";
               return (
-                <tr key={r._id} className={`table-row ${optimistic ? "ring-1 ring-inset ring-green-200 dark:ring-green-700" : ""}`} style={{ borderBottom: "1px solid var(--border-light)" }}>
+                <tr key={r._id} className={`table-row ${optimistic ? "ring-1 ring-inset ring-[var(--status-success-border)] " : ""}`} style={{ borderBottom: "1px solid var(--border-light)" }}>
                   {bulkSelectMode && (
                     <td className="px-5 py-4">
                       <input type="checkbox" aria-label={`Select ${r.name}`} checked={selectedResources.has(r._id)} onChange={() => toggleResourceSelection(r._id)}
-                        className="rounded border-gray-300 text-green-600 focus:ring-green-500" />
+                        className="rounded border-[var(--border)] text-[var(--status-success-text)] focus:ring-[var(--border-focus)]" />
                     </td>
                   )}
                   <td className="px-5 py-4 font-medium" style={{ color: "var(--text-primary)" }}>
                     <div className="flex items-center gap-2">
-                      <FlaskConical size={15} className="text-green-600 flex-shrink-0" />
+                      <FlaskConical size={15} className="text-[var(--status-success-text)] flex-shrink-0" />
                       <span>{displayName}</span>
-                      {optimistic && <Check size={12} className="text-green-600" />}
+                      {optimistic && <Check size={12} className="text-[var(--status-success-text)]" />}
                     </div>
                     {r.supplierId && suppliers?.find((s) => s._id === r.supplierId) && (
                       <p className="text-[11px] font-normal text-[var(--text-muted)] pl-5 mt-0.5">
@@ -858,7 +858,7 @@ export default function ResourcesPage() {
                     {(displayStock ?? 0).toLocaleString()} <span className="text-xs font-normal text-[var(--text-muted)]">{r.unit ?? "units"}</span>
                   </td>
                   <td className="px-5 py-4">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${status === "OUT" ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300" : status === "LOW" ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300" : "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${status === "OUT" ? "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  " : status === "LOW" ? "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  " : "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  "}`}>
                       {status === "OUT" ? "Out of Stock" : status === "LOW" ? "Low Stock" : "In Stock"}
                     </span>
                   </td>
@@ -895,7 +895,7 @@ export default function ResourcesPage() {
                         <SlidersHorizontal size={13} aria-hidden="true" />
                         {t("resources.adjust")}
                       </button>
-                      {canManage && <button onClick={() => setEditTarget(r)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-all" aria-label={`Edit ${r.name}`}><Pencil size={15} aria-hidden="true" /></button>}
+                      {canManage && <button onClick={() => setEditTarget(r)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-all" aria-label={`Edit ${r.name}`}><Pencil size={15} aria-hidden="true" /></button>}
                       {canManage && <button onClick={() => setDeleteTarget(r)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${r.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
                     </div>
                   </td>

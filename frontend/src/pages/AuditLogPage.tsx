@@ -11,23 +11,23 @@ import { PageHeader, Button } from "../components/ui";
 import { usePagination } from "../hooks/usePagination";
 
 const ACTION_COLORS: Record<string, string> = {
-  CREATE_WAREHOUSE: "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300",
-  UPDATE_WAREHOUSE: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
-  DELETE_WAREHOUSE: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300",
-  CREATE_CROP: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300",
-  UPDATE_CROP: "bg-sky-100 text-sky-700 dark:bg-sky-900 dark:text-sky-300",
+  CREATE_WAREHOUSE: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  ",
+  UPDATE_WAREHOUSE: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  ",
+  DELETE_WAREHOUSE: "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  ",
+  CREATE_CROP: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  ",
+  UPDATE_CROP: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  ",
   DELETE_CROP: "bg-rose-100 text-rose-700 dark:bg-rose-900 dark:text-rose-300",
-  CREATE_RESOURCE: "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300",
-  UPDATE_RESOURCE: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-300",
-  DELETE_RESOURCE: "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300",
+  CREATE_RESOURCE: "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  ",
+  UPDATE_RESOURCE: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  ",
+  DELETE_RESOURCE: "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  ",
   ALLOCATION_CREATED: "bg-[var(--accent-subtle)] text-[var(--accent-text)]",
-  ALLOCATION_DELETED: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300",
-  UPDATE_CROP_STATUS: "bg-sky-100 text-sky-700 dark:bg-sky-900 dark:text-sky-300",
-  RESTOCK_RESOURCE: "bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300",
-  DEDUCT_RESOURCE: "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300",
+  ALLOCATION_DELETED: "bg-[var(--surface-subtle)] text-[var(--text-secondary)]  ",
+  UPDATE_CROP_STATUS: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  ",
+  RESTOCK_RESOURCE: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  ",
+  DEDUCT_RESOURCE: "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  ",
   LINK_RESOURCE: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]",
   UNLINK_RESOURCE: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]",
-  SEED_DATA: "bg-lime-100 text-lime-700 dark:bg-lime-900 dark:text-lime-300",
+  SEED_DATA: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  ",
 };
 
 // "crop" is the pre-rename name of "item"; older audit entries still carry it.
@@ -107,7 +107,7 @@ export default function AuditLogPage() {
           {ENTITY_FILTERS.map((f) => (
             <button key={f} type="button" aria-pressed={entityFilter === f} onClick={() => { setEntityFilter(f); setPage(1); }}
               className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors capitalize ${entityFilter === f
-                ? "bg-[var(--accent)] text-white"
+ ? "bg-[var(--accent)] text-white"
                 : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"}`}>
               {f}
             </button>
@@ -140,7 +140,7 @@ export default function AuditLogPage() {
                   {new Date(l.timestamp).toLocaleDateString()} {new Date(l.timestamp).toLocaleTimeString()}
                 </td>
                 <td className="px-5 py-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${ACTION_COLORS[l.action] ?? "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"}`}>
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${ACTION_COLORS[l.action] ?? "bg-[var(--surface-subtle)] text-[var(--text-secondary)]  "}`}>
                     {(l.action ?? "").replace(/_/g, " ")}
                   </span>
                 </td>

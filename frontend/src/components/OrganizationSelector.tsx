@@ -37,9 +37,9 @@ export function OrganizationSelector() {
 
   if (!organizations || organizations.length === 0) {
     return (
-      <div className="flex items-center gap-2 px-3 py-2 bg-amber-100 dark:bg-amber-900/20 rounded-lg">
-        <Building2 className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-        <span className="text-sm text-amber-700 dark:text-amber-300">{t("org.none")}</span>
+      <div className="flex items-center gap-2 px-3 py-2 bg-[var(--status-warning-bg)] rounded-lg">
+        <Building2 className="w-4 h-4 text-[var(--status-warning-text)] " />
+        <span className="text-sm text-[var(--status-warning-text)] ">{t("org.none")}</span>
       </div>
     );
   }
@@ -81,15 +81,15 @@ export function OrganizationSelector() {
                   setIsOpen(false);
                 }}
                 className={`w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-[var(--surface-hover)] transition-colors ${
-                  currentOrgId === org._id
-                    ? "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300"
+ currentOrgId === org._id
+                    ? "bg-[var(--status-info-bg)]  text-[var(--status-info-text)] "
                     : ""
                 }`}
                 style={currentOrgId !== org._id ? { color: "var(--text-secondary)" } : undefined}
               >
                 <span className="font-medium">{org.name}</span>
                 {currentOrgId === org._id && (
-                  <Check className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <Check className="w-4 h-4 text-[var(--status-info-text)] " />
                 )}
               </button>
             ))}

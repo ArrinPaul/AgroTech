@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Pencil, Trash2, ChevronDown, Eye, Download, Upload, Check, CheckSquare, Sprout, Package, Warehouse, QrCode, Printer } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronDown, Eye, Download, Upload, Check, CheckSquare, BookOpen, Package, Warehouse, QrCode, Printer } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -678,9 +678,9 @@ export default function ItemsPage() {
 
       {/* Bulk Actions Bar */}
       {bulkSelectMode && selectedItems.size > 0 && (
-        <div className="bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-lg p-4">
+        <div className="bg-[var(--status-info-bg)] border border-[var(--status-info-border)]  rounded-lg p-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-blue-700 dark:text-blue-300">
+            <span className="text-sm text-[var(--status-info-text)] ">
               {selectedItems.size} items selected
             </span>
             <div className="flex gap-2 flex-wrap">
@@ -688,7 +688,7 @@ export default function ItemsPage() {
                 <button
                   key={s.value}
                   onClick={() => handleBulkStatusUpdate(s.value)}
-                  className="px-3 py-1 text-xs bg-blue-100 dark:bg-blue-800 text-blue-700 dark:text-blue-300 rounded-md hover:bg-blue-200 dark:hover:bg-blue-700"
+                  className="px-3 py-1 text-xs bg-[var(--status-info-bg)] text-[var(--status-info-text)]  rounded-md hover:bg-[var(--status-info-bg)] "
                 >
                   {t("items.set")} {s.label}
                 </button>
@@ -696,7 +696,7 @@ export default function ItemsPage() {
               {canManage && (
                 <button
                   onClick={handleBulkDelete}
-                  className="px-3 py-1 text-xs bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-300 rounded-md hover:bg-red-200 dark:hover:bg-red-700"
+                  className="px-3 py-1 text-xs bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  rounded-md hover:bg-[var(--status-danger-bg)] "
                 >
                   {t("items.deleteAll")}
                 </button>
@@ -713,7 +713,7 @@ export default function ItemsPage() {
         const readyQty = items.filter((c) => c.status === "HARVESTED" || c.status === "STORED").reduce((s, c) => s + (c.quantity ?? 0), 0);
         return (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <KPI label={t("items.trackedVarieties")} value={items.length} meta={`${itemResources.length} resource links`} icon={<Sprout size={17} />} />
+            <KPI label={t("items.trackedVarieties")} value={items.length} meta={`${itemResources.length} resource links`} icon={<BookOpen size={17} />} />
             <KPI label={t("items.totalVolume")} value={`${totalQty.toLocaleString()} units`} meta="Across all stages" icon={<Package size={17} />} />
             <KPI label={t("items.harvestedStored")} value={`${readyQty.toLocaleString()} units`} meta={`${readyCount} ready batches`} icon={<Warehouse size={17} />} />
           </div>
@@ -826,7 +826,7 @@ export default function ItemsPage() {
                           borderColor: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).border,
                         }}
                         className={`appearance-none pr-6 pl-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${
-                          optimisticUpdate ? 'ring-2 ring-[var(--accent)]' : ''
+ optimisticUpdate ? 'ring-2 ring-[var(--accent)]' : ''
                         }`}>
                         {domain.statuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                         {!domain.statuses.some((s) => s.value === displayStatus) && (
@@ -841,7 +841,7 @@ export default function ItemsPage() {
                     <button
                       onClick={() => setResourcesTarget(c)}
                       className={`text-xs hover:underline ${
-                        linkedCount > 0
+ linkedCount > 0
                           ? "text-[var(--accent-text)] font-medium"
                           : "text-[var(--text-muted)]"
                       }`}
@@ -857,8 +857,8 @@ export default function ItemsPage() {
                   <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{new Date(c.createdAt).toLocaleDateString()}</td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1 justify-end">
-                      <button onClick={() => navigate(`/items/${c._id}`)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-all" title={t("items.viewDetails")} aria-label={`View ${c.name}`}><Eye size={15} aria-hidden="true" /></button>
-                      {canManage && <button onClick={() => setEditTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-all" aria-label={`Edit ${c.name}`}><Pencil size={15} aria-hidden="true" /></button>}
+                      <button onClick={() => navigate(`/items/${c._id}`)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] transition-all" title={t("items.viewDetails")} aria-label={`View ${c.name}`}><Eye size={15} aria-hidden="true" /></button>
+                      {canManage && <button onClick={() => setEditTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-all" aria-label={`Edit ${c.name}`}><Pencil size={15} aria-hidden="true" /></button>}
                       {canManage && <button onClick={() => setDeleteTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${c.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
                     </div>
                   </td>

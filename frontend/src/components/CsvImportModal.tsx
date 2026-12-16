@@ -179,11 +179,11 @@ export default function CsvImportModal<T>({
         {csvText.trim() && (
           <div className="rounded-md border border-[var(--border)] p-3 bg-[var(--surface-subtle)] space-y-1.5 text-xs">
             <div className="flex items-center gap-2 text-[var(--text-primary)] font-medium">
-              <CheckCircle size={14} className="text-green-600" />
+              <CheckCircle size={14} className="text-[var(--status-success-text)]" />
               {parsed.valid.length} valid row{parsed.valid.length === 1 ? "" : "s"} ready to import
             </div>
             {parsed.errors.length > 0 && (
-              <div className="text-amber-700 dark:text-amber-300 space-y-0.5">
+              <div className="text-[var(--status-warning-text)] space-y-0.5">
                 <div className="flex items-center gap-1.5 font-medium">
                   <AlertTriangle size={13} />
                   {parsed.errors.length} row{parsed.errors.length === 1 ? "" : "s"} skipped:

@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, Warehouse, Sprout, FlaskConical,
+  LayoutDashboard, Warehouse, BookOpen, FlaskConical,
   GitMerge, Layers, ShoppingCart, ClipboardCheck, Factory, BrainCircuit, ClipboardList, FileBarChart2,
-  Menu, X, LogOut, ChevronRight, Sprout as BrandIcon, Sun, Moon, Keyboard,
+  Menu, X, LogOut, ChevronRight, BookOpen as BrandIcon, Sun, Moon, Keyboard,
   PanelLeftClose, PanelLeft, Users, SlidersHorizontal, Globe,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -30,7 +30,7 @@ import {
 const NAV = [
   { to: "/", get label() { return i18n.t("nav.dashboard"); }, icon: LayoutDashboard, section: "Overview" },
   { to: "/warehouses", get label() { return i18n.t("nav.warehouses"); }, icon: Warehouse, section: "Operations" },
-  { to: "/items", get label() { return i18n.t("nav.items"); }, icon: Sprout, section: "Operations" },
+  { to: "/items", get label() { return i18n.t("nav.items"); }, icon: BookOpen, section: "Operations" },
   { to: "/resources", get label() { return i18n.t("nav.resources"); }, icon: FlaskConical, section: "Operations" },
   { to: "/allocations", get label() { return i18n.t("nav.allocations"); }, icon: GitMerge, section: "Operations" },
   { to: "/lots", get label() { return i18n.t("nav.lots"); }, icon: Layers, section: "Operations" },
@@ -237,7 +237,7 @@ export default function MainLayout() {
             onClick={() => setAppLocale(i18n.language === "hi" ? "en" : "hi")}
             aria-label={t("common.language")}
             className={`flex items-center gap-2.5 w-full px-2.5 py-2 text-xs font-medium rounded-md transition-colors hover:bg-white/5 ${
-              !expanded ? "justify-center" : ""
+ !expanded ? "justify-center" : ""
             }`}
             style={{ color: "var(--rail-text-muted)" }}
           >
@@ -252,7 +252,7 @@ export default function MainLayout() {
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             className={`flex items-center gap-2.5 w-full px-2.5 py-2 text-xs font-medium rounded-md transition-colors hover:bg-white/5 ${
-              !expanded ? "justify-center" : ""
+ !expanded ? "justify-center" : ""
             }`}
             style={{ color: "var(--rail-text-muted)" }}
           >
@@ -310,7 +310,7 @@ export default function MainLayout() {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-2.5 w-full px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors hover:bg-red-500/15 hover:text-red-300"
+              className="flex items-center gap-2.5 w-full px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger-text)]"
               style={{ color: "var(--rail-text-muted)" }}
             >
               <LogOut size={15} aria-hidden="true" />

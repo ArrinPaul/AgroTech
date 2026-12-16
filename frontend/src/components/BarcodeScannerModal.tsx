@@ -154,7 +154,7 @@ export default function BarcodeScannerModal({
         )}
 
         {cameraError && (
-          <p className="text-xs text-amber-600 dark:text-amber-400">{cameraError}</p>
+          <p className="text-xs text-[var(--status-warning-text)] ">{cameraError}</p>
         )}
 
         <form onSubmit={handleSearch} className="flex gap-2">

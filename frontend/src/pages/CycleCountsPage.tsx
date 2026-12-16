@@ -20,9 +20,9 @@ import { getDomainConfig } from "../config/domain";
 type CycleCountStatus = "OPEN" | "SUBMITTED" | "APPROVED" | "REJECTED";
 
 const CC_STATUS_META: Record<CycleCountStatus, { label: string; badgeClass: string }> = {
-  OPEN: { get label() { return i18n.t("common.open"); }, badgeClass: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30" },
-  SUBMITTED: { get label() { return i18n.t("cycleCounts.pendingApproval"); }, badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
-  APPROVED: { get label() { return i18n.t("cycleCounts.approved"); }, badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+  OPEN: { get label() { return i18n.t("common.open"); }, badgeClass: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  border-[var(--status-info-border)]" },
+  SUBMITTED: { get label() { return i18n.t("cycleCounts.pendingApproval"); }, badgeClass: "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  border-[var(--status-warning-border)]" },
+  APPROVED: { get label() { return i18n.t("cycleCounts.approved"); }, badgeClass: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  border-[var(--status-success-border)]" },
   REJECTED: { get label() { return i18n.t("cycleCounts.rejected"); }, badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
 };
 
@@ -220,7 +220,7 @@ export default function CycleCountsPage() {
               type="button"
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                statusFilter === st
+ statusFilter === st
                   ? "bg-[var(--accent)] text-white"
                   : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               }`}
@@ -318,10 +318,10 @@ export default function CycleCountsPage() {
                             {line.countedQuantity !== undefined ? line.countedQuantity.toLocaleString() : "—"}
                           </td>
                           <td className={`py-2.5 px-4 text-right tabular-nums font-medium ${
-                            line.variance === undefined || line.variance === 0
+ line.variance === undefined || line.variance === 0
                               ? "text-[var(--text-muted)]"
                               : line.variance > 0
-                                ? "text-emerald-600 dark:text-emerald-400"
+                                ? "text-[var(--status-success-text)] "
                                 : "text-rose-600 dark:text-rose-400"
                           }`}>
                             {line.variance !== undefined
@@ -443,7 +443,7 @@ export default function CycleCountsPage() {
                       </span>
                       <span className="text-[var(--text-muted)]">
                         {t("cycleCounts.expected2")} <strong className="tabular-nums">{line.expectedQuantity}</strong> · Variance:{" "}
-                        <strong className={variance === 0 ? "" : variance > 0 ? "text-emerald-600" : "text-rose-600"}>
+                        <strong className={variance === 0 ? "" : variance > 0 ? "text-[var(--status-success-text)]" : "text-rose-600"}>
                           {variance > 0 ? `+${variance}` : variance}
                         </strong>
                       </span>

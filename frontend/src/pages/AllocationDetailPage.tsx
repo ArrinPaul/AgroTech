@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useParams, useNavigate } from "react-router-dom";
-import { GitMerge, Calendar, Warehouse, Sprout, User } from "lucide-react";
+import { GitMerge, Calendar, Warehouse, BookOpen, User } from "lucide-react";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { getDomainConfig } from "../config/domain";
@@ -60,7 +60,7 @@ export default function AllocationDetailPage() {
                 {/* Item info */}
                 <div className="card p-5">
                     <h2 className="font-semibold font-display flex items-center gap-2 mb-4" style={{ color: "var(--text-primary)" }}>
-                        <Sprout size={16} style={{ color: "var(--brand-600)" }} /> {domain.terms.item}
+                        <BookOpen size={16} style={{ color: "var(--brand-600)" }} /> {domain.terms.item}
                     </h2>
                     <dl className="grid grid-cols-[140px_1fr] gap-y-3 text-sm">
                         <dt style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</dt>

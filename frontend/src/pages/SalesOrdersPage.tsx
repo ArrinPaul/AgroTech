@@ -23,10 +23,10 @@ import type { CustomFieldValue } from "../types";
 type SalesOrderStatus = "DRAFT" | "RESERVED" | "PICKED" | "SHIPPED" | "CANCELLED";
 
 const SO_STATUS_META: Record<SalesOrderStatus, { label: string; badgeClass: string }> = {
-  DRAFT: { get label() { return i18n.t("salesOrders.draft"); }, badgeClass: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30" },
-  RESERVED: { get label() { return i18n.t("salesOrders.reserved"); }, badgeClass: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30" },
-  PICKED: { get label() { return i18n.t("salesOrders.picked"); }, badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
-  SHIPPED: { get label() { return i18n.t("salesOrders.shipped"); }, badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+  DRAFT: { get label() { return i18n.t("salesOrders.draft"); }, badgeClass: "bg-[var(--surface-hover)] text-[var(--text-secondary)]  border-[var(--border)]" },
+  RESERVED: { get label() { return i18n.t("salesOrders.reserved"); }, badgeClass: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  border-[var(--status-info-border)]" },
+  PICKED: { get label() { return i18n.t("salesOrders.picked"); }, badgeClass: "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  border-[var(--status-warning-border)]" },
+  SHIPPED: { get label() { return i18n.t("salesOrders.shipped"); }, badgeClass: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  border-[var(--status-success-border)]" },
   CANCELLED: { get label() { return i18n.t("salesOrders.cancelled"); }, badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
 };
 
@@ -219,7 +219,7 @@ export default function SalesOrdersPage() {
               type="button"
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                statusFilter === st
+ statusFilter === st
                   ? "bg-[var(--accent)] text-white"
                   : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               }`}

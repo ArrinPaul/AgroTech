@@ -667,8 +667,8 @@ export default function TeamPage() {
               <Button type="submit" variant="secondary" loading={creatingKey}>{t("team.createKey")}</Button>
             </form>
             {revealedKey && (
-              <div className="px-4 py-2.5 bg-emerald-500/10 border-b border-[var(--border)] text-xs space-y-1">
-                <p className="font-medium text-emerald-700 dark:text-emerald-300">{t("team.copyYourNewApiKey")}</p>
+              <div className="px-4 py-2.5 bg-[var(--status-success-bg)] border-b border-[var(--border)] text-xs space-y-1">
+                <p className="font-medium text-[var(--status-success-text)] ">{t("team.copyYourNewApiKey")}</p>
                 <div className="flex items-center justify-between gap-2">
                   <code className="font-mono text-[11px] break-all text-[var(--text-primary)]">{revealedKey}</code>
                   <button type="button" onClick={() => setRevealedKey(null)} className="text-[11px] underline text-[var(--text-muted)]">{t("notifications.dismiss")}</button>
@@ -741,8 +741,8 @@ export default function TeamPage() {
               <Button type="submit" variant="secondary" loading={creatingWh}>{t("team.addWebhook")}</Button>
             </form>
             {revealedSecret && (
-              <div className="px-4 py-2.5 bg-emerald-500/10 border-b border-[var(--border)] text-xs space-y-1">
-                <p className="font-medium text-emerald-700 dark:text-emerald-300">{t("team.signingSecretShownOnce")}</p>
+              <div className="px-4 py-2.5 bg-[var(--status-success-bg)] border-b border-[var(--border)] text-xs space-y-1">
+                <p className="font-medium text-[var(--status-success-text)] ">{t("team.signingSecretShownOnce")}</p>
                 <div className="flex items-center justify-between gap-2">
                   <code className="font-mono text-[11px] break-all text-[var(--text-primary)]">{revealedSecret}</code>
                   <button type="button" onClick={() => setRevealedSecret(null)} className="text-[11px] underline text-[var(--text-muted)]">{t("notifications.dismiss")}</button>
