@@ -1,7 +1,7 @@
 import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import { Users, UserPlus, Shield, Building2, SlidersHorizontal, Trash2, Bell, Key, Webhook, Lock } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -15,7 +15,6 @@ import { SkeletonTable } from "../components/Skeleton";
 import { getFriendlyErrorMessage } from "../utils/errors";
 import { PageHeader, Button } from "../components/ui";
 import { INDUSTRY_PRESETS } from "../config/domain";
-import { BRAND } from "../config/brand";
 import type { IndustryProfile, Role } from "../types";
 
 const ROLES: Role[] = ["ADMIN", "MANAGER", "OPERATOR"];
@@ -34,7 +33,9 @@ export default function TeamPage() {
   const members = useQuery(api.users.listUsers, currentOrgId ? { organizationId: currentOrgId } : "skip");
   const updateRole = useMutation(api.users.updateUserRole);
   const removeUser = useMutation(api.users.deleteUser);
-  const addMember = useMutation(api.users.addMemberByEmail);
+  const sendInvite = useAction(api.invites.sendInvite);
+  const invites = useQuery(api.invites.listInvites, currentOrgId && isAdmin ? { organizationId: currentOrgId } : "skip");
+  const revokeInvite = useMutation(api.invites.revokeInvite);
   const updateOrganization = useMutation(api.organizations.updateOrganization);
   const customFields = useQuery(api.customFields.listCustomFields, currentOrgId ? { organizationId: currentOrgId } : "skip");
   const createCustomField = useMutation(api.customFields.createCustomField);
@@ -132,8 +133,9 @@ export default function TeamPage() {
     if (!email.trim()) return;
     setAdding(true);
     try {
-      await addMember({ email, role: newRole });
-      addToast(t("team.memberAdded", { email, org: selectedOrganization?.name ?? t("team.yourOrganization") }), "success");
+      if (!currentOrgId) return;
+      await sendInvite({ organizationId: currentOrgId, email, role: newRole });
+      addToast(t("team.invite.sent", { email: email.trim() }), "success");
       setEmail("");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
@@ -1009,7 +1011,7 @@ export default function TeamPage() {
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-full sm:w-80">
               <label htmlFor="team-add-email" className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
-                Add a teammate by email *
+                {t("team.invite.label")} *
               </label>
               <input
                 id="team-add-email"
@@ -1030,12 +1032,43 @@ export default function TeamPage() {
               </select>
             </div>
             <Button type="submit" variant="primary" loading={adding}>
-              <UserPlus size={15} aria-hidden="true" /> {t("team.addMember")}
+              <UserPlus size={15} aria-hidden="true" /> {t("team.invite.submit")}
             </Button>
           </div>
           <p className="text-xs text-[var(--text-muted)]">
-            Invited teammates must have an existing {BRAND.name} account to join this organization.
+            {t("team.invite.note")}
           </p>
+          {invites && invites.length > 0 && (
+            <div className="pt-3 border-t border-[var(--border)]">
+              <p className="text-xs font-semibold text-[var(--text-secondary)] mb-2">{t("team.invite.pending")}</p>
+              <ul className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md">
+                {invites.map((inv) => (
+                  <li key={inv._id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span>
+                      <span className="font-medium text-[var(--text-primary)]">{inv.email}</span>
+                      <span className="ml-2 font-mono text-[var(--text-muted)]">{inv.role}</span>
+                      <span className="ml-2 text-[var(--text-muted)]">{t("team.invite.expires", { date: new Date(inv.expiresAt).toLocaleDateString() })}</span>
+                    </span>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={async () => {
+                        if (!currentOrgId) return;
+                        try {
+                          await revokeInvite({ organizationId: currentOrgId, inviteId: inv._id });
+                          addToast(t("team.invite.revoked"), "success");
+                        } catch (err) {
+                          addToast(getFriendlyErrorMessage(err), "error");
+                        }
+                      }}
+                    >
+                      {t("team.invite.revoke")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </form>
       )}
 

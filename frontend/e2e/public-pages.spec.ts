@@ -53,6 +53,12 @@ test.describe("Public Pages", () => {
     await page.waitForURL("**/login**", { timeout: 15000 });
   });
 
+  test("invitation page without a token shows an error", async ({ page }) => {
+    await page.goto("/accept-invite");
+    await expect(page.getByRole("heading", { name: "Team invitation" })).toBeVisible();
+    await expect(page.getByText(/invitation link is incomplete/i)).toBeVisible();
+  });
+
   test("404 page renders for unknown routes", async ({ page }) => {
     await page.goto("/this-page-does-not-exist");
 

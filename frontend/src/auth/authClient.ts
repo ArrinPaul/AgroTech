@@ -224,3 +224,31 @@ export async function confirmEmailChange(token: string) {
   await http.action(api.authApi.confirmEmailChange, { token });
   clearSession(); // the server revoked every session
 }
+
+// --- Team invitations -------------------------------------------------------
+
+const PENDING_INVITE_KEY = "sl_pending_invite";
+
+/** The invite token to resume after the user signs in or signs up, if any. */
+export function getPendingInvite(): string | null {
+  return read(PENDING_INVITE_KEY);
+}
+
+export function setPendingInvite(token: string | null) {
+  write(PENDING_INVITE_KEY, token);
+}
+
+export interface InvitePreview {
+  email: string;
+  role: "ADMIN" | "MANAGER" | "OPERATOR";
+  organizationName: string;
+}
+
+export async function previewInvite(token: string): Promise<InvitePreview> {
+  return (await http.action(api.invites.previewInvite, { token })) as InvitePreview;
+}
+
+export async function acceptInvite(token: string) {
+  await authedAction(api.invites.acceptInvite, { token });
+  setPendingInvite(null);
+}

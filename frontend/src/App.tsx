@@ -29,6 +29,8 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";
 import ConfirmEmailChangePage from "./pages/ConfirmEmailChangePage";
 import AccountPage from "./pages/AccountPage";
+import AcceptInvitePage from "./pages/AcceptInvitePage";
+import { getPendingInvite } from "./auth/authClient";
 import SignUpPage from "./pages/SignUpPage";
 import LandingPage from "./pages/LandingPage";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -114,6 +116,12 @@ function ProtectedRoute() {
     return <LoadingFallback />;
   }
 
+  // Signed in after opening an invitation link: finish accepting it first.
+  const pendingInvite = getPendingInvite();
+  if (pendingInvite) {
+    return <Navigate to={`/accept-invite?token=${encodeURIComponent(pendingInvite)}`} replace />;
+  }
+
   return (
     <OrganizationProvider>
       <DataProvider>
@@ -154,6 +162,7 @@ function App() {
             {/* Emailed links work whether or not a session exists */}
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/accept-invite" element={<AcceptInvitePage />} />
             <Route path="/confirm-email-change" element={<ConfirmEmailChangePage />} />
             <Route path="/home" element={<LandingPage />} />
 

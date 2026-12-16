@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { AuthShell, FormMessage } from "../components/auth/AuthShell";
 import { Button, Input } from "../components/ui";
 import { errorMessage, signUp } from "../auth/authClient";
@@ -12,7 +12,8 @@ export default function SignUpPage() {
   const { t } = useTranslation();
   const { signIn } = useAuth();
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [searchParams] = useSearchParams();
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

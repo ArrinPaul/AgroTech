@@ -839,6 +839,16 @@ export const en = {
     yourOrganization: "your organization",
     industryUpdated: "Industry profile updated to {{label}}",
     ruleSaved: "{{label}} rule saved",
+    invite: {
+      label: "Invite a teammate by email",
+      submit: "Send invitation",
+      note: "They get an email link, sign in or create an account with that address, and choose to accept. Invitations expire after 7 days.",
+      sent: "Invitation sent to {{email}}",
+      pending: "Pending invitations",
+      expires: "Expires {{date}}",
+      revoke: "Revoke",
+      revoked: "Invitation revoked",
+    },
   },
   account: {
     title: "Account",
@@ -877,6 +887,20 @@ export const en = {
       title: "Confirm email change",
       ok: "Your email address was changed. Sign in again with the new address.",
     },
+  },
+  invite: {
+    eyebrow: "Invitation",
+    headline: "Join your team",
+    description: "Accept to start working in this organization with the role you were given.",
+    title: "Team invitation",
+    incomplete: "This invitation link is incomplete.",
+    summary: "You were invited to join {{org}} as {{role}}.",
+    forEmail: "This invitation is for {{email}}. Use that address to sign in.",
+    accept: "Accept invitation",
+    signIn: "Sign in to accept",
+    createAccount: "Create an account",
+    accepted: "You joined the organization.",
+    open: "Open StockLedger",
   },
 } as const;
 
