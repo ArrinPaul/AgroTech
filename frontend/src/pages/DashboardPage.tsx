@@ -337,7 +337,7 @@ export default function DashboardPage() {
       case "quick_actions":
         return (
           <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="text-xs font-semibold text-[var(--text-muted)]">
               {t("dashboard.quickActions")}
             </span>
             <div className="flex flex-wrap gap-2">

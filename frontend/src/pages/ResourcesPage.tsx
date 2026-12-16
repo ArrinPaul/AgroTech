@@ -466,7 +466,7 @@ function PurchaseOrdersModal({
       </div>
       {priceHistory && priceHistory.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <p className="text-xs font-semibold text-[var(--text-muted)]">
             {t("resources.recentSupplierPriceHistory")}
           </p>
           <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md max-h-36 overflow-y-auto">
@@ -812,10 +812,10 @@ export default function ResourcesPage() {
                     className="rounded border-[var(--border)] text-[var(--status-success-text)] focus:ring-[var(--border-focus)]" />
                 </th>
               )}
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.type")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("resources.stock")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.type")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("resources.stock")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</th>
               <th scope="col" className="px-5 py-3.5"><span className="sr-only">{t("common.actions")}</span></th>
             </tr>
           </thead>

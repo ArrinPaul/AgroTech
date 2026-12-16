@@ -34,7 +34,7 @@ export function CustomFieldsInput({ defs, values, onChange, category }: Props) {
 
   return (
     <div className="pt-2 border-t border-[var(--border)] space-y-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+      <p className="text-[11px] font-semibold text-[var(--text-muted)]">
         {t("customFields.title")}
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

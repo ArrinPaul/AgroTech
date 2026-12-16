@@ -250,7 +250,7 @@ export default function SalesOrdersPage() {
         <div className="card overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              <tr className="border-b border-[var(--border)] text-[11px] text-[var(--text-muted)]">
                 <th className="py-3 px-4">{t("salesOrders.order")}</th>
                 <th className="py-3 px-4">{t("salesOrders.customer")}</th>
                 <th className="py-3 px-4">{t("salesOrders.lines")}</th>
@@ -375,7 +375,7 @@ export default function SalesOrdersPage() {
             <div className="overflow-x-auto border border-[var(--border)] rounded-lg">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)] text-[11px] uppercase text-[var(--text-muted)]">
+                  <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)] text-[11px] text-[var(--text-muted)]">
                     <th className="py-2 px-3">{domain.terms.warehouse} / Bin</th>
                     <th className="py-2 px-3">{domain.terms.item}</th>
                     <th className="py-2 px-3">{t("customFieldsPage.lot")}</th>
@@ -495,7 +495,7 @@ export default function SalesOrdersPage() {
 
           <div className="space-y-2.5 pt-2 border-t border-[var(--border)]">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="text-xs font-semibold text-[var(--text-muted)]">
                 {t("salesOrders.orderLines")} ({lines.length})
               </span>
               <button

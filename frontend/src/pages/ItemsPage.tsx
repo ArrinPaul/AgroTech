@@ -778,16 +778,16 @@ export default function ItemsPage() {
                   />
                 </th>
               )}
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("itemDetail.quantity")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("nav.resources")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("itemDetail.quantity")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("nav.resources")}</th>
               {listCustomFields.map((f) => (
-                <th key={f._id} scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                <th key={f._id} scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>
                   {f.name}
                 </th>
               ))}
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("salesOrders.created")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("salesOrders.created")}</th>
               <th scope="col" className="px-5 py-3.5"><span className="sr-only">{t("common.actions")}</span></th>
             </tr>
           </thead>
@@ -814,7 +814,7 @@ export default function ItemsPage() {
                     </td>
                   )}
                   <td className="px-5 py-4 font-medium" style={{ color: "var(--text-primary)" }}>
-                    <button onClick={() => navigate(`/items/${c._id}`)} className="text-[var(--brand-700)] hover:underline">{c.name}</button>
+                    <button onClick={() => navigate(`/items/${c._id}`)} className="text-[var(--text-primary)] font-medium hover:underline">{c.name}</button>
                   </td>
                   <td className="px-5 py-4" style={{ color: "var(--text-secondary)" }}>{(c.quantity ?? 0).toLocaleString()} units</td>
                   <td className="px-5 py-4">

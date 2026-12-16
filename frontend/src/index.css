@@ -204,7 +204,7 @@ html, body, #root {
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; font-weight: 600; }
 
 /* Visible keyboard focus */
 :focus-visible {
@@ -251,30 +251,24 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 /* ── Cards ─────────────────────────────────────────────────────── */
 .card {
   background: var(--surface);
-  border: 2px solid var(--edge);
-  border-radius: var(--radius-md);
-  box-shadow: 3px 3px 0 var(--edge-shadow);
-  transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
 }
-.card-hover:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 var(--edge-shadow);
-}
+.card-hover:hover { border-color: var(--text-muted); }
 /* a card inside a card is a plain sheet: no second shadow */
 .card .card { box-shadow: none; border-width: 1px; border-color: var(--border-strong); }
 .card table { border-color: var(--border); }
 
 /* ── Form labels follow the marketing form: small mono caps ───── */
-label { font-family: var(--font-mono); letter-spacing: 0.05em; }
+label { font-weight: 500; }
 .eyebrow { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-text); }
 
 /* ── Interaction polish ────────────────────────────────────────── */
 :focus-visible { outline: 3px solid #C8442B; outline-offset: 2px; border-radius: 2px; }
 .dark :focus-visible { outline-color: #F2B84B; }
-.btn { transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
-.btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--edge-shadow); }
-.btn:active:not(:disabled) { transform: none; box-shadow: none; }
-.btn-ghost:hover:not(:disabled) { box-shadow: none; transform: none; }
+.btn { transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.btn:active:not(:disabled) { transform: scale(0.98); }
 /* page content eases in, one block after the next */
 .page-enter > * { animation: riseIn 320ms var(--ease-out) both; }
 .page-enter > *:nth-child(2) { animation-delay: 40ms; }
@@ -286,8 +280,7 @@ label { font-family: var(--font-mono); letter-spacing: 0.05em; }
 tbody tr:hover td { background: var(--surface-hover); }
 
 /* Header actions: one clear primary, the rest quiet */
-.page-actions .btn-secondary { font-size: 0.75rem; padding: 0.4rem 0.7rem; border-width: 1px; box-shadow: none; }
-.page-actions .btn-secondary:hover:not(:disabled) { box-shadow: none; transform: none; }
+.page-actions .btn-secondary { padding: 0.4rem 0.75rem; }
 .page-actions .btn-primary { padding: 0.55rem 1.1rem; }
 
 /* ── Buttons ───────────────────────────────────────────────────── */
@@ -296,8 +289,7 @@ tbody tr:hover td { background: var(--surface-hover); }
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 0.8125rem;
   line-height: 1.25;
   padding: 0.5rem 0.875rem;
@@ -316,20 +308,14 @@ tbody tr:hover td { background: var(--surface-hover); }
   background: var(--ink);
   color: var(--surface);
 }
-.btn-primary:hover:not(:disabled) {
-  background: var(--highlight);
-  color: #1D1A14;
-}
+.btn-primary:hover:not(:disabled) { opacity: 0.88; }
 
 .btn-secondary {
   background: var(--surface);
   color: var(--text-primary);
   border-color: var(--edge);
 }
-.btn-secondary:hover:not(:disabled) {
-  background: var(--highlight);
-  color: #1D1A14;
-}
+.btn-secondary:hover:not(:disabled) { background: var(--surface-hover); }
 
 .btn-ghost {
   background: transparent;
@@ -355,15 +341,15 @@ tbody tr:hover td { background: var(--surface-hover); }
   font-size: 0.875rem;
   background: var(--surface);
   color: var(--text-primary);
-  border: 2px solid var(--edge);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
   transition: border-color var(--duration-fast) var(--ease-out);
   outline: none;
 }
 .input::placeholder { color: var(--text-muted); }
 .input:focus {
   border-color: var(--border-focus);
-  box-shadow: 3px 3px 0 var(--border-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--border-focus) 25%, transparent);
 }
 .input-error {
   border-color: var(--status-danger-text);
@@ -379,10 +365,8 @@ tbody tr:hover td { background: var(--surface-hover); }
   align-items: center;
   gap: 0.375rem;
   padding: 0.125rem 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 0.75rem;
+  font-weight: 500;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   line-height: 1.4;
@@ -407,7 +391,6 @@ tbody tr:hover td { background: var(--surface-hover); }
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--rail-text-muted);
-  font-family: var(--font-mono);
   transition: background-color var(--duration-fast) var(--ease-out),
               color var(--duration-fast) var(--ease-out);
   position: relative;
@@ -419,7 +402,7 @@ tbody tr:hover td { background: var(--surface-hover); }
 .sidebar-nav-item.active {
   background: var(--rail-active-bg);
   color: var(--rail-active-text);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ── Tables ────────────────────────────────────────────────────── */

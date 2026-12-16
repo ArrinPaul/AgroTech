@@ -32,7 +32,7 @@ export default function NotFoundPage() {
               <Compass size={20} aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              <p className="text-xs font-mono font-semibold text-[var(--text-muted)]">
                 Error 404 · Route Not Found
               </p>
               <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-1">

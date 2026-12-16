@@ -68,7 +68,7 @@ export function OrganizationSelector() {
       {isOpen && (
         <div className="absolute top-full mt-2 right-0 w-64 rounded-lg shadow-lg overflow-hidden z-50" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
           <div className="px-3 py-2" style={{ borderBottom: "1px solid var(--border)" }}>
-            <p className="text-xs font-medium uppercase" style={{ color: "var(--text-muted)" }}>
+            <p className="text-xs font-medium " style={{ color: "var(--text-muted)" }}>
               {t("org.select")}
             </p>
           </div>

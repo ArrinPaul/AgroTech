@@ -286,7 +286,7 @@ export default function LotsPage() {
                     <p className="text-xs text-[var(--text-muted)]">{t("lots.noActiveAllocationsLinkedTo")}</p>
                   ) : (
                     <div className="space-y-1">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      <p className="text-[11px] font-semibold text-[var(--text-muted)]">
                         {t("lots.tracedLocations")} ({locations.length})
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -356,7 +356,7 @@ export default function LotsPage() {
         <div className="card overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              <tr className="border-b border-[var(--border)] text-[11px] text-[var(--text-muted)]">
                 <th className="py-3 px-4">{t("lots.lot")}</th>
                 <th className="py-3 px-4">{domain.terms.item}</th>
                 <th className="py-3 px-4">{t("salesOrders.qty")}</th>

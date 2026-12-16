@@ -255,7 +255,7 @@ export default function TeamPage() {
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Building2 size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <h2 className="text-xs font-semibold text-[var(--text-muted)]">
               {t("team.industryProfile")}
             </h2>
           </div>
@@ -329,7 +329,7 @@ export default function TeamPage() {
           className="card p-5 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <h2 className="text-xs font-semibold text-[var(--text-muted)]">
               {t("team.languageCurrencyTimezone")}
             </h2>
             <Button type="submit" variant="secondary" disabled={savingRegional}>
@@ -370,7 +370,7 @@ export default function TeamPage() {
       {isAdmin && (
         <form onSubmit={handleSaveTerms} className="card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <h2 className="text-xs font-semibold text-[var(--text-muted)]">
               {t("team.customTerminologyOverrides")}
             </h2>
             <Button type="submit" variant="secondary" disabled={savingTerms}>
@@ -390,7 +390,7 @@ export default function TeamPage() {
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <h2 className="text-xs font-semibold text-[var(--text-muted)]">
               {t("team.itemCategories")}
             </h2>
           </div>
@@ -457,7 +457,7 @@ export default function TeamPage() {
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <h2 className="text-xs font-semibold text-[var(--text-muted)]">
               {t("team.unitsOfMeasure")}
             </h2>
           </div>
@@ -529,7 +529,7 @@ export default function TeamPage() {
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Bell size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <h2 className="text-xs font-semibold text-[var(--text-muted)]">
               {t("team.alertRules")}
             </h2>
           </div>
@@ -633,7 +633,7 @@ export default function TeamPage() {
             <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Key size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <h2 className="text-xs font-semibold text-[var(--text-muted)]">
                   {t("team.apiKeys")}
                 </h2>
               </div>
@@ -707,7 +707,7 @@ export default function TeamPage() {
             <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Webhook size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <h2 className="text-xs font-semibold text-[var(--text-muted)]">
                   {t("team.outgoingWebhooks")}
                 </h2>
               </div>
@@ -785,7 +785,7 @@ export default function TeamPage() {
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <h2 className="text-xs font-semibold text-[var(--text-muted)]">
               {t("team.customItemFields")}
             </h2>
           </div>
@@ -848,7 +848,7 @@ export default function TeamPage() {
             <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Shield size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <h2 className="text-xs font-semibold text-[var(--text-muted)]">
                   {t("team.customRoles")}
                 </h2>
               </div>
@@ -906,7 +906,7 @@ export default function TeamPage() {
             <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Lock size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <h2 className="text-xs font-semibold text-[var(--text-muted)]">
                   {t("team.warehousePermissions")}
                 </h2>
               </div>
@@ -992,7 +992,7 @@ export default function TeamPage() {
       <div className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-2">
           <Shield size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <h2 className="text-xs font-semibold text-[var(--text-muted)]">
             {t("team.rolePermissions")}
           </h2>
         </div>
@@ -1082,10 +1082,10 @@ export default function TeamPage() {
         <table className="w-full text-sm">
           <thead>
             <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("team.email")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("team.role")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("team.customRole")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("team.email")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("team.role")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("team.customRole")}</th>
               <th scope="col" className="px-5 py-3.5"><span className="sr-only">{t("common.actions")}</span></th>
             </tr>
           </thead>

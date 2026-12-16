@@ -293,7 +293,7 @@ export default function CycleCountsPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[var(--border)] text-[11px] uppercase text-[var(--text-muted)]">
+                      <tr className="border-b border-[var(--border)] text-[11px] text-[var(--text-muted)]">
                         <th className="py-2 px-5">{t("auditLog.entity")}</th>
                         <th className="py-2 px-4">{t("customFieldsPage.type")}</th>
                         <th className="py-2 px-4 text-right">{t("cycleCounts.expected")}</th>
@@ -374,7 +374,7 @@ export default function CycleCountsPage() {
           </div>
 
           <div className="space-y-2 max-h-64 overflow-y-auto border border-[var(--border)] rounded-lg p-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <p className="text-xs font-semibold text-[var(--text-muted)]">
               {t("team.select")} {domain.terms.items} & {domain.terms.resources} to Count
             </p>
             {items.map((c) => {

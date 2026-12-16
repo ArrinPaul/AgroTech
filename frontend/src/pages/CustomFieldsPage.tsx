@@ -180,7 +180,7 @@ export default function CustomFieldsPage() {
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={15} style={{ color: "var(--accent)" }} aria-hidden="true" />
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <h2 className="text-xs font-semibold text-[var(--text-muted)]">
               {t("customFieldsPage.addFieldTo")} {ENTITY_TYPES.find((e) => e.value === selectedEntity)?.label}
             </h2>
           </div>
@@ -348,7 +348,7 @@ export default function CustomFieldsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text-muted)] uppercase tracking-wider">
+                <tr className="border-b border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text-muted)] ">
                   <th className="text-left px-4 py-3 font-semibold">{t("allocationDetail.name")}</th>
                   <th className="text-left px-4 py-3 font-semibold">{t("customFieldsPage.key")}</th>
                   <th className="text-left px-4 py-3 font-semibold">{t("customFieldsPage.type")}</th>

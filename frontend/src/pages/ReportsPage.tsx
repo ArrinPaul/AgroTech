@@ -428,13 +428,13 @@ export default function ReportsPage() {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr style={{ background: "var(--surface-hover)", borderBottom: "1px solid var(--border)" }}>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.location")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.totalCapacity")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.usedCapacity")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.utilization")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("nav.allocations")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.location")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.totalCapacity")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.usedCapacity")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.utilization")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("nav.allocations")}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -500,10 +500,10 @@ export default function ReportsPage() {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr style={{ background: "var(--surface-hover)", borderBottom: "1px solid var(--border)" }}>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.group")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.count")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.totalQuantity")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.avgQuantity")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.group")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.count")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.totalQuantity")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.avgQuantity")}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -554,12 +554,12 @@ export default function ReportsPage() {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr style={{ background: "var(--surface-hover)", borderBottom: "1px solid var(--border)" }}>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.type")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.currentStock")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("heatmap.totalUsed")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.avgDailyUsage")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.daysUntilDepletion")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.type")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.currentStock")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("heatmap.totalUsed")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.avgDailyUsage")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.daysUntilDepletion")}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -633,12 +633,12 @@ export default function ReportsPage() {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr style={{ background: "var(--surface-hover)", borderBottom: "1px solid var(--border)" }}>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.totalQuantity")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("nav.allocations")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.allocationRate")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.resourcesUsed")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.totalQuantity")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("nav.allocations")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.allocationRate")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.resourcesUsed")}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -705,11 +705,11 @@ export default function ReportsPage() {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
-                                    <th scope="col" className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
-                                    <th scope="col" className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.type")}</th>
-                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("salesOrders.qty")}</th>
-                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.unitCost")}</th>
-                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.totalValue")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-xs font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
+                                    <th scope="col" className="text-left px-5 py-3 text-xs font-semibold " style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.type")}</th>
+                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold " style={{ color: "var(--text-muted)" }}>{t("salesOrders.qty")}</th>
+                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.unitCost")}</th>
+                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold " style={{ color: "var(--text-muted)" }}>{t("reports.totalValue")}</th>
                                 </tr>
                             </thead>
                             <tbody>

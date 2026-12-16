@@ -188,7 +188,7 @@ export default function BarcodeScannerModal({
                     ? result.resource.name
                     : `${result.item?.name ?? "Item"} (${result.lot.lotNumber})`}
               </p>
-              <p className="text-[var(--text-muted)] uppercase tracking-wider">
+              <p className="text-[var(--text-muted)] ">
                 {result.kind}
                 {result.kind === "item" && ` • ${result.item.quantity} ${result.item.unit ?? "units"}`}
                 {result.kind === "resource" && ` • ${result.resource.stockQuantity} ${result.resource.unit ?? "units"}`}

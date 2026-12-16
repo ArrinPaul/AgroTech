@@ -67,17 +67,17 @@ export default function ItemDetailPage() {
             {/* Overview cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="card p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Package size={12} /> {t("allocationDetail.totalQuantity")}</p>
+                    <p className="text-[11px] font-semibold mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Package size={12} /> {t("allocationDetail.totalQuantity")}</p>
                     <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{(item.quantity ?? 0).toLocaleString()} units</p>
                     <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{linkedResources.length} linked input{linkedResources.length === 1 ? "" : "s"}</p>
                 </div>
                 <div className="card p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><GitMerge size={12} /> {t("itemDetail.totalAllocated")}</p>
+                    <p className="text-[11px] font-semibold mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><GitMerge size={12} /> {t("itemDetail.totalAllocated")}</p>
                     <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{totalAllocated.toLocaleString()} units</p>
                     <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{unallocated.toLocaleString()} units unallocated</p>
                 </div>
                 <div className="card p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Calendar size={12} /> {t("itemDetail.batchCreated")}</p>
+                    <p className="text-[11px] font-semibold mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Calendar size={12} /> {t("itemDetail.batchCreated")}</p>
                     <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{new Date(item.createdAt).toLocaleDateString()}</p>
                     <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{itemAllocations.length} allocation record{itemAllocations.length === 1 ? "" : "s"}</p>
                 </div>

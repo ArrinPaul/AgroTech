@@ -231,7 +231,7 @@ export default function WorkOrdersPage() {
               <div className="overflow-x-auto border border-[var(--border)] rounded-lg">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)] text-[11px] uppercase text-[var(--text-muted)]">
+                    <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)] text-[11px] text-[var(--text-muted)]">
                       <th className="py-2 px-3">{domain.terms.resource}</th>
                       <th className="py-2 px-3 text-right">{t("itemDetail.requiredUnit")}</th>
                       <th className="py-2 px-3 text-right">{t("itemDetail.availableStock")}</th>
@@ -306,7 +306,7 @@ export default function WorkOrdersPage() {
         <div className="card overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              <tr className="border-b border-[var(--border)] text-[11px] text-[var(--text-muted)]">
                 <th className="py-3 px-4">{t("salesOrders.order")}</th>
                 <th className="py-3 px-4">{t("workOrders.output2")} {domain.terms.item}</th>
                 <th className="py-3 px-4 text-right">{t("workOrders.target")}</th>

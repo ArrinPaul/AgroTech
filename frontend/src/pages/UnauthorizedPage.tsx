@@ -31,7 +31,7 @@ export default function UnauthorizedPage() {
               <ShieldOff size={20} aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs font-mono font-semibold uppercase tracking-wider" style={{ color: "var(--status-danger-text)" }}>
+              <p className="text-xs font-mono font-semibold " style={{ color: "var(--status-danger-text)" }}>
                 Error 403 · Restricted Access
               </p>
               <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-1">

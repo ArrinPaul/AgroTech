@@ -29,7 +29,7 @@ export function CardHeader({
       className={`flex items-start justify-between gap-4 px-5 py-4 border-b border-[var(--border-light)] ${className}`}
     >
       <div className="min-w-0">
-        <h2 className="font-display text-lg font-bold text-[var(--text-primary)] leading-snug">
+        <h2 className="font-display text-lg font-semibold text-[var(--text-primary)] leading-snug">
           {title}
         </h2>
         {description && (

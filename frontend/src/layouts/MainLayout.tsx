@@ -203,7 +203,7 @@ export default function MainLayout() {
             return (
               <div key={section}>
                 {expanded && (
-                  <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--rail-text-muted)" }}>
+                  <p className="px-2.5 pb-1 text-[10px] font-semibold " style={{ color: "var(--rail-text-muted)" }}>
                     {t(SECTION_KEYS[section])}
                   </p>
                 )}

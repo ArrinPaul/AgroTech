@@ -584,11 +584,11 @@ export default function AllocationsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ background: "var(--surface-subtle)", borderBottom: "1px solid var(--border)" }}>
-                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t("customFieldsPage.item")}</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t("allocations.route")}</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t("itemDetail.quantity")}</th>
-                <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t("allocationDetail.status")}</th>
-                <th className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{t("common.actions")}</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold text-[var(--text-muted)]">{t("customFieldsPage.item")}</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold text-[var(--text-muted)]">{t("allocations.route")}</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold text-[var(--text-muted)]">{t("itemDetail.quantity")}</th>
+                <th className="text-left px-5 py-3 text-xs font-semibold text-[var(--text-muted)]">{t("allocationDetail.status")}</th>
+                <th className="text-right px-5 py-3 text-xs font-semibold text-[var(--text-muted)]">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -691,11 +691,11 @@ export default function AllocationsPage() {
                     className="rounded border-[var(--border)] text-[var(--status-success-text)] focus:ring-[var(--border-focus)]" />
                 </th>
               )}
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.item")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.warehouse")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("itemDetail.quantity")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.allocatedBy")}</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("itemDetail.date")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.item")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.warehouse")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("itemDetail.quantity")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("allocationDetail.allocatedBy")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold " style={{ color: "var(--text-muted)" }}>{t("itemDetail.date")}</th>
               <th scope="col" className="px-5 py-3.5"><span className="sr-only">{t("common.actions")}</span></th>
             </tr>
           </thead>
