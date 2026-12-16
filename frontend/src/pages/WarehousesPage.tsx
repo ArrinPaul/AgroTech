@@ -13,6 +13,7 @@ import { useToast } from "../components/Toast";
 import { validateStringLength, validateNumberRange } from "../utils/security";
 import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
+import { usePageShortcut } from "../hooks/useAccessibility";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { SavedViewsBar } from "../components/SavedViewsBar";
@@ -215,6 +216,7 @@ export default function WarehousesPage() {
   const { addToast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  usePageShortcut("n", () => setCreateOpen(true), canManage);
   const [importOpen, setImportOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Warehouse | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Warehouse | null>(null);

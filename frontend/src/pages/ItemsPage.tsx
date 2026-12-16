@@ -16,6 +16,7 @@ import CsvImportModal from "../components/CsvImportModal";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import { exportBarcodeLabels } from "../utils/labelExport";
 import { exportToExcel } from "../utils/exportUtils";
+import { usePageShortcut } from "../hooks/useAccessibility";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchBar from "../components/SearchBar";
@@ -394,6 +395,7 @@ export default function ItemsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<ItemStatus | "ALL">("ALL");
   const [createOpen, setCreateOpen] = useState(false);
+  usePageShortcut("n", () => setCreateOpen(true), canManage);
   const [importOpen, setImportOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Item | null>(null);

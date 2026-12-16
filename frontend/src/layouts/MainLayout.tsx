@@ -88,6 +88,10 @@ export default function MainLayout() {
     navigate_audit_log: () => navigate("/audit-log"),
     navigate_reports: () => navigate("/reports"),
     show_shortcuts: () => setShortcutsOpen(true),
+    focus_search: () => {
+      const box = document.querySelector<HTMLInputElement>("main [data-search-input]");
+      box?.focus();
+    },
   });
 
   const pathname = location.pathname;

@@ -74,9 +74,16 @@ export function KeyboardShortcutsHelp({ onClose }: { onClose: () => void }) {
             {shortcuts.map(({ key, description }) => (
               <div key={key} className="flex items-center justify-between text-sm py-1">
                 <span className="text-[var(--text-secondary)] ">{description}</span>
-                <kbd className="px-2 py-1 bg-[var(--surface-subtle)] border border-[var(--border)]  rounded text-xs font-mono text-[var(--text-secondary)] ">
-                  {key.replace("ctrl", "Ctrl").replace("alt", "Alt").replace("shift", "Shift").replace("+", " + ")}
-                </kbd>
+                <span className="flex items-center gap-1">
+                  {key.split("+").map((part) => (
+                    <kbd
+                      key={part}
+                      className="min-w-6 rounded-md border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-center font-mono text-xs text-[var(--text-secondary)]"
+                    >
+                      {part.length === 1 ? part.toUpperCase() : part.charAt(0).toUpperCase() + part.slice(1)}
+                    </kbd>
+                  ))}
+                </span>
               </div>
             ))}
           </div>

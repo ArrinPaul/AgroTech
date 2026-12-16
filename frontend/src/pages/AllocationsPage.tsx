@@ -14,6 +14,7 @@ import { getFriendlyErrorMessage } from "../utils/errors";
 import { exportToExcel } from "../utils/exportUtils";
 import { getDomainConfig } from "../config/domain";
 import Modal from "../components/Modal";
+import { usePageShortcut } from "../hooks/useAccessibility";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { SavedViewsBar } from "../components/SavedViewsBar";
@@ -393,6 +394,7 @@ export default function AllocationsPage() {
   const [now] = useState(() => Date.now());
   const [tab, setTab] = useState<"allocations" | "transfers">("allocations");
   const [createOpen, setCreateOpen] = useState(false);
+  usePageShortcut("n", () => setCreateOpen(true));
   const [transferOpen, setTransferOpen] = useState(() => Boolean(searchParams.get("transferFrom")));
   const [deallocateTarget, setDeallocateTarget] = useState<Allocation | null>(null);
   const [bulkSelectMode, setBulkSelectMode] = useState(false);

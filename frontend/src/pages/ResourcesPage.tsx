@@ -16,6 +16,7 @@ import CsvImportModal from "../components/CsvImportModal";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import { exportBarcodeLabels } from "../utils/labelExport";
 import { exportToExcel } from "../utils/exportUtils";
+import { usePageShortcut } from "../hooks/useAccessibility";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { SavedViewsBar } from "../components/SavedViewsBar";
@@ -504,6 +505,7 @@ export default function ResourcesPage() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<ResourceType | "ALL">("ALL");
   const [createOpen, setCreateOpen] = useState(false);
+  usePageShortcut("n", () => setCreateOpen(true), canManage);
   const [importOpen, setImportOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [suppliersOpen, setSuppliersOpen] = useState(false);

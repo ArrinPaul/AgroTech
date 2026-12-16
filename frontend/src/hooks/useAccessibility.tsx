@@ -14,15 +14,11 @@ export const KEYBOARD_SHORTCUTS = {
   "alt+l": { action: "navigate_audit_log", description: "Go to Audit Log" },
   "alt+p": { action: "navigate_reports", description: "Go to Reports" },
 
-  // Actions
-  "ctrl+n": { action: "create_new", description: "Create new item" },
-  "ctrl+s": { action: "save", description: "Save current form" },
-  "ctrl+f": { action: "focus_search", description: "Focus search bar" },
-  "ctrl+shift+e": { action: "export_csv", description: "Export to CSV" },
-  "escape": { action: "close_modal", description: "Close modal/dialog" },
-  "ctrl+a": { action: "select_all", description: "Select all items" },
-  "delete": { action: "delete_selected", description: "Delete selected items" },
+  // Actions. Plain keys, so the browser's own Ctrl shortcuts keep working.
+  "n": { action: "create_new", description: "Add a new record on this page" },
+  "/": { action: "focus_search", description: "Search this page" },
   "?": { action: "show_shortcuts", description: "Show keyboard shortcuts" },
+  "escape": { action: "close_modal", description: "Close a dialog or menu" },
 } as const;
 
 type ShortcutAction = (typeof KEYBOARD_SHORTCUTS)[keyof typeof KEYBOARD_SHORTCUTS]["action"];
@@ -42,11 +38,13 @@ export function useGlobalKeyboardShortcuts(
       const target = e.target as HTMLElement;
       const isInput = target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT";
       if (isInput && e.key !== "Escape") return;
+      if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && shortcutBlocked(e) && e.key !== "?") return;
 
       // Build key combo string
       const parts: string[] = [];
       if (e.ctrlKey || e.metaKey) parts.push("ctrl");
-      if (e.shiftKey) parts.push("shift");
+      // Shift is already part of a printable key such as "?", so only name it for combos.
+      if (e.shiftKey && e.key.length > 1) parts.push("shift");
       if (e.altKey) parts.push("alt");
       parts.push(e.key.toLowerCase());
       const combo = parts.join("+");
@@ -65,6 +63,30 @@ export function useGlobalKeyboardShortcuts(
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
+}
+
+/** True when a plain key press should not trigger a shortcut (typing, a dialog is open, a modifier is held). */
+function shortcutBlocked(e: KeyboardEvent): boolean {
+  if (e.ctrlKey || e.metaKey || e.altKey) return true;
+  const el = e.target as HTMLElement | null;
+  if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return true;
+  return Boolean(document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"]'));
+}
+
+/** Run `handler` when `key` is pressed on this page, unless the user is typing or a dialog is open. */
+export function usePageShortcut(key: string, handler: () => void, enabled = true) {
+  const ref = useRef(handler);
+  useEffect(() => { ref.current = handler; });
+  useEffect(() => {
+    if (!enabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== key || shortcutBlocked(e)) return;
+      e.preventDefault();
+      ref.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [key, enabled]);
 }
 
 /**

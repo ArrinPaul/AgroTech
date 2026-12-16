@@ -311,6 +311,7 @@ export default function SearchBar({
           </div>
           <input
             ref={searchRef}
+            data-search-input="true"
             type="text"
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
