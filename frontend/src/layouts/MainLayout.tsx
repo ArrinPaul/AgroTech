@@ -436,7 +436,7 @@ export default function MainLayout() {
 
         <OfflineBanner />
 
-        <main id="main-content" className="flex-1 px-4 pb-10 pt-2 md:px-8">
+        <main id="main-content" className="flex-1 px-4 pb-16 pt-4 md:px-10">
           <div className="max-w-[1400px] mx-auto page-enter">
             <Outlet />
           </div>

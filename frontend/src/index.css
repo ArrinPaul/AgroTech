@@ -254,6 +254,13 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
   transform: translate(-1px, -1px);
   box-shadow: 5px 5px 0 var(--ink);
 }
+/* a card inside a card is a plain sheet: no second shadow */
+.card .card { box-shadow: none; border-width: 1px; border-color: var(--border-strong); }
+.card table { border-color: var(--border); }
+
+/* ── Form labels follow the marketing form: small mono caps ───── */
+label { font-family: var(--font-mono); letter-spacing: 0.05em; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-text); }
 
 /* ── Buttons ───────────────────────────────────────────────────── */
 .btn {
@@ -328,7 +335,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 .input::placeholder { color: var(--text-muted); }
 .input:focus {
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--accent-subtle);
+  box-shadow: 3px 3px 0 var(--border-focus);
 }
 .input-error {
   border-color: var(--status-danger-text);

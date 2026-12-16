@@ -22,7 +22,7 @@ export function Tabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex flex-wrap items-center gap-1 p-1 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)]"
+      className="inline-flex flex-wrap items-center gap-1 p-1 rounded-sm border-2 border-[var(--ink)] bg-[var(--surface)]"
     >
       {items.map((item) => {
         const selected = item.id === value;

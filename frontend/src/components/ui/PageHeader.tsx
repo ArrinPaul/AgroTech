@@ -22,11 +22,11 @@ export function PageHeader({ title, description, backTo, actions }: PageHeaderPr
             {backTo.label}
           </Link>
         )}
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight text-[var(--text-primary)]">
           {title}
         </h1>
         {description && (
-          <p className="text-sm text-[var(--text-secondary)] mt-1">{description}</p>
+          <p className="text-base text-[var(--text-secondary)] mt-2 max-w-2xl">{description}</p>
         )}
       </div>
       {actions && (

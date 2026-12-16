@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Moon, Sun } from "lucide-react";
+import { useTheme } from "../contexts/ThemeContext";
 import { BRAND } from "../config/brand";
 
 /* Public landing page in the Ledger Paper language. Mirrors marketing-site/. */
@@ -75,6 +76,7 @@ function Eyebrow({ children, dark }: { children: ReactNode; dark?: boolean }) {
 const btnBase = "inline-flex items-center px-6 py-3.5 font-mono text-sm font-bold transition-colors";
 
 export default function LandingPage() {
+  const { theme, toggleTheme } = useTheme();
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
       <header className="max-w-[1180px] mx-auto px-6 h-[72px] flex items-center justify-between">
@@ -87,6 +89,15 @@ export default function LandingPage() {
         <nav aria-label="Primary" className="flex items-center gap-6 font-mono text-[13px] font-semibold">
           <a href="#idea" className="hidden md:inline hover:underline">The idea</a>
           <a href="#gates" className="hidden md:inline hover:underline">What it refuses</a>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            className="w-9 h-9 rounded-full flex items-center justify-center"
+            style={{ border: "2px solid var(--ink)" }}
+          >
+            {theme === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+          </button>
           <Link to="/login" className="hover:underline">Sign in</Link>
           <Link to="/sign-up" className="px-4 py-2" style={{ background: INK, color: "var(--surface)" }}>
             Create workspace
