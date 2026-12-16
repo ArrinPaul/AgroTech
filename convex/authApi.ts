@@ -225,6 +225,98 @@ export const resetPassword = action({
   },
 });
 
+async function requireUserId(ctx: ActionCtx): Promise<Id<"users">> {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) throw new ConvexError("Not authenticated. Please sign in again.");
+  return identity.subject as Id<"users">;
+}
+
+/** Active sessions of the signed-in user. `current` marks the one that owns the given refresh token. */
+export interface SessionInfo {
+  id: Id<"authSessions">;
+  userAgent: string | null;
+  lastActiveAt: number;
+  current: boolean;
+}
+
+export const listSessions = action({
+  args: { refreshToken: v.optional(v.string()) },
+  handler: async (ctx, args): Promise<SessionInfo[]> => {
+    const userId = await requireUserId(ctx);
+    const currentHash = args.refreshToken ? await sha256Hex(args.refreshToken) : null;
+    const sessions = await ctx.runQuery(internal.authInternal.listActiveSessions, { userId });
+    return sessions.map((s) => ({
+      id: s.id,
+      userAgent: s.userAgent ?? null,
+      lastActiveAt: s.lastActiveAt,
+      current: s.refreshTokenHash === currentHash,
+    }));
+  },
+});
+
+export const revokeSessionById = action({
+  args: { sessionId: v.id("authSessions") },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const ok = await ctx.runMutation(internal.authInternal.revokeSessionForUser, { userId, sessionId: args.sessionId });
+    if (!ok) throw new ConvexError("Session not found.");
+    return { ok: true as const };
+  },
+});
+
+export const signOutEverywhere = action({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await requireUserId(ctx);
+    await ctx.runMutation(internal.authInternal.revokeAllSessions, { userId });
+    return { ok: true as const };
+  },
+});
+
+/** Sends a confirmation link to the NEW address. Nothing changes until it is opened. */
+export const requestEmailChange = action({
+  args: { newEmail: v.string(), password: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const newEmail = normalizeEmail(args.newEmail);
+    if (!isValidEmail(newEmail)) throw new ConvexError("Enter a valid email address.");
+    await limit(ctx, `email-change:${userId}`, 5, HOUR);
+    const user = await ctx.runQuery(internal.authInternal.getUserById, { userId });
+    if (!user || !user.passwordHash || !(await verifyPassword(args.password, user.passwordHash))) {
+      throw new ConvexError("Current password is incorrect.");
+    }
+    if (newEmail === user.email) throw new ConvexError("That is already your email address.");
+    // Same response whether or not the address is taken, so this cannot be used to probe accounts.
+    const existing = await ctx.runQuery(internal.authInternal.findUserByEmail, { email: newEmail });
+    if (!existing) {
+      const token = randomToken();
+      await ctx.runMutation(internal.authInternal.storeToken, {
+        userId,
+        type: "CHANGE_EMAIL",
+        tokenHash: await sha256Hex(token),
+        ttlMs: VERIFY_TOKEN_TTL_MS,
+        newEmail,
+      });
+      await ctx.runAction(internal.authEmail.sendAuthEmail, {
+        to: newEmail,
+        kind: "changeEmail",
+        link: `${siteUrl()}/confirm-email-change?token=${encodeURIComponent(token)}`,
+      });
+    }
+    return { ok: true as const };
+  },
+});
+
+export const confirmEmailChange = action({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    await limit(ctx, "email-change-confirm", 60, HOUR);
+    const ok = await ctx.runMutation(internal.authInternal.applyEmailChange, { tokenHash: await sha256Hex(args.token) });
+    if (!ok) throw new ConvexError("This confirmation link is invalid or has expired.");
+    return { ok: true as const };
+  },
+});
+
 export const changePassword = action({
   args: { currentPassword: v.string(), newPassword: v.string() },
   handler: async (ctx, args) => {

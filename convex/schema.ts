@@ -38,8 +38,10 @@ export default defineSchema({
   // One-time tokens for email verification and password reset (hash only).
   authTokens: defineTable({
     userId: v.id("users"),
-    type: v.union(v.literal("VERIFY_EMAIL"), v.literal("RESET_PASSWORD")),
+    type: v.union(v.literal("VERIFY_EMAIL"), v.literal("RESET_PASSWORD"), v.literal("CHANGE_EMAIL")),
     tokenHash: v.string(),
+    // CHANGE_EMAIL only: the address the account moves to once the link is opened.
+    newEmail: v.optional(v.string()),
     createdAt: v.number(),
     expiresAt: v.number(),
     usedAt: v.optional(v.number()),

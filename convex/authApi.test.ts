@@ -304,3 +304,90 @@ describe("change password", () => {
     await t.action(api.authApi.signIn, { email: "nina@farm.test", password: "New-Tractor-77" });
   });
 });
+
+describe("account sessions", () => {
+  async function twoSessions(t: TestConvex) {
+    await signUpAndVerify(t);
+    const user = (await t.run(async (ctx) => ctx.db.query("users").collect()))[0];
+    const laptop = await t.action(api.authApi.signIn, { email: "nina@farm.test", password: PASSWORD });
+    const phone = await t.action(api.authApi.signIn, { email: "nina@farm.test", password: PASSWORD });
+    return { me: t.withIdentity({ subject: user._id }), user, laptop, phone };
+  }
+
+  it("lists only the caller's active sessions and marks the current one", async () => {
+    const t = newTest();
+    const { me, laptop } = await twoSessions(t);
+    await expectConvexError(t.action(api.authApi.listSessions, {}), /Not authenticated/);
+    const list = await me.action(api.authApi.listSessions, { refreshToken: laptop.refreshToken });
+    expect(list).toHaveLength(2);
+    expect(list.filter((s) => s.current)).toHaveLength(1);
+    expect(JSON.stringify(list)).not.toContain(laptop.refreshToken);
+  });
+
+  it("revokes one session so its refresh token stops working", async () => {
+    const t = newTest();
+    const { me, laptop, phone } = await twoSessions(t);
+    const list = await me.action(api.authApi.listSessions, { refreshToken: laptop.refreshToken });
+    const other = list.find((s) => !s.current)!;
+    await me.action(api.authApi.revokeSessionById, { sessionId: other.id });
+    await expectConvexError(t.action(api.authApi.refresh, { refreshToken: phone.refreshToken }), /SESSION_EXPIRED/);
+    await t.action(api.authApi.refresh, { refreshToken: laptop.refreshToken });
+  });
+
+  it("cannot revoke another user's session", async () => {
+    const t = newTest();
+    const { laptop } = await twoSessions(t);
+    await signUpAndVerify(t, "omar@farm.test");
+    const omar = (await t.run(async (ctx) => ctx.db.query("users").collect())).find((u) => u.email === "omar@farm.test")!;
+    const nina = t.withIdentity({ subject: omar._id });
+    const target = await t.run(async (ctx) => (await ctx.db.query("authSessions").collect()).find((s) => !s.revokedAt)!);
+    await expectConvexError(nina.action(api.authApi.revokeSessionById, { sessionId: target._id }), /Session not found/);
+    await t.action(api.authApi.refresh, { refreshToken: laptop.refreshToken });
+  });
+
+  it("signs out everywhere", async () => {
+    const t = newTest();
+    const { me, laptop, phone } = await twoSessions(t);
+    await me.action(api.authApi.signOutEverywhere, {});
+    await expectConvexError(t.action(api.authApi.refresh, { refreshToken: laptop.refreshToken }), /SESSION_EXPIRED/);
+    await expectConvexError(t.action(api.authApi.refresh, { refreshToken: phone.refreshToken }), /SESSION_EXPIRED/);
+  });
+});
+
+describe("change email", () => {
+  it("moves the account only after the new address confirms, then requires a new sign-in", async () => {
+    const t = newTest();
+    await signUpAndVerify(t);
+    const user = (await t.run(async (ctx) => ctx.db.query("users").collect()))[0];
+    const me = t.withIdentity({ subject: user._id });
+    const session = await t.action(api.authApi.signIn, { email: "nina@farm.test", password: PASSWORD });
+
+    await expectConvexError(me.action(api.authApi.requestEmailChange, { newEmail: "new@farm.test", password: "Wrong-pass-1" }), /Current password is incorrect/);
+    await expectConvexError(me.action(api.authApi.requestEmailChange, { newEmail: "not-an-email", password: PASSWORD }), /valid email/);
+
+    await me.action(api.authApi.requestEmailChange, { newEmail: "New@Farm.test", password: PASSWORD });
+    const link = links[links.length - 1];
+    expect(link).toContain("/confirm-email-change?token=");
+    // Nothing changed yet.
+    expect((await t.run(async (ctx) => ctx.db.get(user._id)))?.email).toBe("nina@farm.test");
+
+    await t.action(api.authApi.confirmEmailChange, { token: tokenFromLink(link) });
+    expect((await t.run(async (ctx) => ctx.db.get(user._id)))?.email).toBe("new@farm.test");
+    await expectConvexError(t.action(api.authApi.refresh, { refreshToken: session.refreshToken }), /SESSION_EXPIRED/);
+    await expectConvexError(t.action(api.authApi.signIn, { email: "nina@farm.test", password: PASSWORD }), /Invalid email or password/);
+    await t.action(api.authApi.signIn, { email: "new@farm.test", password: PASSWORD });
+    // The link is single-use.
+    await expectConvexError(t.action(api.authApi.confirmEmailChange, { token: tokenFromLink(link) }), /invalid or has expired/);
+  });
+
+  it("does not reveal or take an address that already has an account", async () => {
+    const t = newTest();
+    await signUpAndVerify(t);
+    await signUpAndVerify(t, "omar@farm.test");
+    const users = await t.run(async (ctx) => ctx.db.query("users").collect());
+    const nina = users.find((u) => u.email === "nina@farm.test")!;
+    const before = links.length;
+    await t.withIdentity({ subject: nina._id }).action(api.authApi.requestEmailChange, { newEmail: "omar@farm.test", password: PASSWORD });
+    expect(links.length).toBe(before); // same success response, but no email was issued
+  });
+});

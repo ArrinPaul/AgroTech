@@ -9,16 +9,19 @@ import { internalAction } from "./_generated/server";
 export const sendAuthEmail = internalAction({
   args: {
     to: v.string(),
-    kind: v.union(v.literal("verify"), v.literal("reset")),
+    kind: v.union(v.literal("verify"), v.literal("reset"), v.literal("changeEmail")),
     link: v.string(),
   },
   handler: async (_ctx, args) => {
-    const subject = args.kind === "verify" ? "Verify your email address" : "Reset your password";
+    const subject =
+      args.kind === "verify" ? "Verify your email address" : args.kind === "changeEmail" ? "Confirm your new email address" : "Reset your password";
     const intro =
       args.kind === "verify"
         ? "Welcome to StockLedger. Confirm your email address to finish creating your account."
-        : "We received a request to reset your StockLedger password. If this was not you, ignore this email.";
-    const action = args.kind === "verify" ? "Verify email" : "Reset password";
+        : args.kind === "changeEmail"
+          ? "Confirm that this address should become the sign-in email for your StockLedger account. If this was not you, ignore this email."
+          : "We received a request to reset your StockLedger password. If this was not you, ignore this email.";
+    const action = args.kind === "verify" ? "Verify email" : args.kind === "changeEmail" ? "Confirm email" : "Reset password";
     const apiKey = process.env.RESEND_API_KEY;
 
     if (process.env.AUTH_LOG_LINKS === "true") {

@@ -12,7 +12,7 @@ export const LOCKOUT_MS = 15 * 60 * 1000;
 export const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 export const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 
-const tokenType = v.union(v.literal("VERIFY_EMAIL"), v.literal("RESET_PASSWORD"));
+const tokenType = v.union(v.literal("VERIFY_EMAIL"), v.literal("RESET_PASSWORD"), v.literal("CHANGE_EMAIL"));
 
 // Every new account gets its own organization and is its ADMIN.
 async function createPersonalOrganization(ctx: MutationCtx, displayName: string) {
@@ -107,7 +107,7 @@ export const createAccount = internalMutation({
 
 /** Stores a one-time token, invalidating any earlier unused token of the same type. */
 export const storeToken = internalMutation({
-  args: { userId: v.id("users"), type: tokenType, tokenHash: v.string(), ttlMs: v.number() },
+  args: { userId: v.id("users"), type: tokenType, tokenHash: v.string(), ttlMs: v.number(), newEmail: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const now = Date.now();
     const old = await ctx.db
@@ -121,6 +121,7 @@ export const storeToken = internalMutation({
       userId: args.userId,
       type: args.type,
       tokenHash: args.tokenHash,
+      newEmail: args.newEmail,
       createdAt: now,
       expiresAt: now + args.ttlMs,
     });
@@ -254,6 +255,64 @@ export const revokeAllSessions = internalMutation({
   args: { userId: v.id("users") },
   handler: async (ctx, args) => {
     await revokeUserSessions(ctx, args.userId);
+  },
+});
+
+/** Active (not revoked, not expired) sessions of a user, newest first. */
+export const listActiveSessions = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    const sessions = await ctx.db
+      .query("authSessions")
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .collect();
+    return sessions
+      .filter((s) => !s.revokedAt && s.expiresAt > now)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map((s) => ({ id: s._id, refreshTokenHash: s.refreshTokenHash, userAgent: s.userAgent, lastActiveAt: s.createdAt }));
+  },
+});
+
+/**
+ * Ends one session, but only if it belongs to the given user. The row is deleted rather than
+ * marked revoked: a revoked-but-known token is treated as a replayed (stolen) token and would
+ * sign the user out everywhere when that device next tries to refresh.
+ */
+export const revokeSessionForUser = internalMutation({
+  args: { userId: v.id("users"), sessionId: v.id("authSessions") },
+  handler: async (ctx, args) => {
+    const session = await ctx.db.get(args.sessionId);
+    if (!session || session.userId !== args.userId) return false;
+    await ctx.db.delete(session._id);
+    return true;
+  },
+});
+
+/**
+ * Moves the account to the new address stored on a CHANGE_EMAIL token. Returns false if the
+ * token is bad or the address was taken in the meantime. Revokes every session: the user signs
+ * in again with the new address.
+ */
+export const applyEmailChange = internalMutation({
+  args: { tokenHash: v.string() },
+  handler: async (ctx, args) => {
+    const token = await ctx.db
+      .query("authTokens")
+      .withIndex("by_token_hash", (q) => q.eq("tokenHash", args.tokenHash))
+      .first();
+    const now = Date.now();
+    if (!token || token.type !== "CHANGE_EMAIL" || token.usedAt || token.expiresAt < now || !token.newEmail) return false;
+    await ctx.db.patch(token._id, { usedAt: now });
+    const newEmail = token.newEmail;
+    const taken = await ctx.db
+      .query("users")
+      .withIndex("by_email", (q) => q.eq("email", newEmail))
+      .first();
+    if (taken && taken._id !== token.userId) return false;
+    await ctx.db.patch(token.userId, { email: newEmail, emailVerifiedAt: now, updatedAt: now });
+    await revokeUserSessions(ctx, token.userId);
+    return true;
   },
 });
 
