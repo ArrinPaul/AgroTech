@@ -11,6 +11,7 @@ import { formatDate, formatNumber } from "../i18n";
 import { api } from "../../../convex/_generated/api";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
+import { FirstRunChecklist, type ChecklistStep } from "../components/FirstRunChecklist";
 import { usePermissions } from "../hooks/usePermissions";
 import { useToast } from "../components/Toast";
 import { getFriendlyErrorMessage } from "../utils/errors";
@@ -150,6 +151,22 @@ export default function DashboardPage() {
   );
 
   const isEmpty = !isLoading && warehouses.length === 0 && items.length === 0 && resources.length === 0;
+
+  const checklistKey = `sl_checklist_dismissed_${currentOrgId ?? ""}`;
+  const [checklistDismissed, setChecklistDismissed] = useState(() => {
+    try { return localStorage.getItem(checklistKey) === "1"; } catch { return false; }
+  });
+  function dismissChecklist() {
+    setChecklistDismissed(true);
+    try { localStorage.setItem(checklistKey, "1"); } catch { /* storage unavailable */ }
+  }
+  const checklistSteps: ChecklistStep[] = [
+    { id: "warehouse", label: t("checklist.warehouse"), hint: t("checklist.warehouseHint"), to: "/warehouses", done: warehouses.length > 0 },
+    { id: "item", label: t("checklist.item"), hint: t("checklist.itemHint"), to: "/items", done: items.length > 0 },
+    { id: "resource", label: t("checklist.resource"), hint: t("checklist.resourceHint"), to: "/resources", done: resources.length > 0 },
+    { id: "allocation", label: t("checklist.allocation"), hint: t("checklist.allocationHint"), to: "/allocations", done: allocations.length > 0 },
+  ];
+  const showChecklist = !isLoading && canManage && !checklistDismissed && checklistSteps.some((s) => !s.done);
 
   async function handleLoadSample() {
     setSeeding(true);
@@ -779,30 +796,18 @@ export default function DashboardPage() {
         </Card>
       )}
 
-      {isEmpty && (
-        <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              {t("dashboard.organizationHasNoRecordsYet")}
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-1">
-              {canManage
-                ? "Create your first warehouse or load sample data to explore allocations, reports, and alerts."
-                : "Ask an Admin or Manager to add warehouses, items, and resources."}
-            </p>
-          </div>
-          {canManage && (
-            <div className="flex flex-wrap gap-2 flex-shrink-0">
-              <Button variant="secondary" onClick={() => navigate("/warehouses")}>
-                <Plus size={14} aria-hidden="true" />
-                {t("dashboard.addWarehouse")}
-              </Button>
-              <Button variant="primary" loading={seeding} onClick={handleLoadSample}>
+      {showChecklist && (
+        <FirstRunChecklist
+          steps={checklistSteps}
+          onDismiss={dismissChecklist}
+          extraAction={
+            canManage && isEmpty ? (
+              <Button variant="secondary" loading={seeding} onClick={handleLoadSample}>
                 {t("dashboard.loadSampleData")}
               </Button>
-            </div>
-          )}
-        </Card>
+            ) : undefined
+          }
+        />
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-6 gap-6">
