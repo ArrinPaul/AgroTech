@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem('sl_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>About — StockLedger</title><meta name="description" content="Why StockLedger exists and the principles behind it."><link rel="stylesheet" href="site.css"></head>
 <body>
-<div class="wrap"><header class="nav"><a class="brand" href="index.html">StockLedger</a><nav aria-label="Main"><a href="index.html">Home</a><a href="features.html">Features</a><a href="about.html" aria-current="page">About</a><a href="contact.html">Contact</a></nav></header></div>
+<div class="wrap"><header class="nav"><a class="brand" href="index.html">StockLedger</a><nav aria-label="Main"><a href="index.html">Home</a><a href="features.html">Features</a><a href="about.html" aria-current="page">About</a><a href="contact.html">Contact</a><button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button></nav></header></div>
 <main>
 <div class="wrap"><div class="pagehead"><span class="eyebrow">About</span>
 <h1>Small stockrooms deserve real controls.</h1></div>
@@ -20,8 +20,8 @@
  <li><strong>Honest numbers.</strong>The forecasts are simple statistics and we say so, with the rules written down. They are a prompt to look, not an oracle.</li>
  <li><strong>Your workspace is yours.</strong>Each organization is isolated from every other, and people only join by accepting an invitation.</li>
 </ol></section></div>
-<section class="band cta-band"><div class="wrap"><h2>Run a stockroom? Tell us how you do it today.</h2><a class="btn" style="background:var(--hl);border-color:var(--hl);color:var(--ink)" href="contact.html">Talk to us</a></div></section>
+<section class="band cta-band"><div class="wrap"><h2>Run a stockroom? Tell us how you do it today.</h2><a class="btn" href="contact.html">Talk to us</a></div></section>
 </main>
 <footer><div class="wrap"><span>StockLedger · inventory and warehouse software for small operators</span>
 <span><a href="index.html">Home</a><a href="features.html">Features</a><a href="about.html">About</a><a href="contact.html">Contact</a></span></div></footer>
-</body></html>
+<script>document.querySelector('.theme-toggle').addEventListener('click',function(){var h=document.documentElement,n=h.dataset.theme==='dark'?'light':'dark';h.dataset.theme=n;try{localStorage.setItem('sl_theme',n)}catch(e){}})</script></body></html>

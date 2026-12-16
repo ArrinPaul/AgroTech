@@ -3,14 +3,14 @@ NAV=[("index.html","Home"),("features.html","Features"),("about.html","About"),(
 def page(fname,title,body,desc):
     nav="".join(f'<a href="{h}"{" aria-current=\"page\"" if h==fname else ""}>{t}</a>' for h,t in NAV)
     html=f'''<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><script>try{{var t=localStorage.getItem('sl_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}}catch(e){{}}</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title><meta name="description" content="{desc}"><link rel="stylesheet" href="site.css"></head>
 <body>
-<div class="wrap"><header class="nav"><a class="brand" href="index.html">StockLedger</a><nav aria-label="Main">{nav}</nav></header></div>
+<div class="wrap"><header class="nav"><a class="brand" href="index.html">StockLedger</a><nav aria-label="Main">{nav}<button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button></nav></header></div>
 <main>{body}</main>
 <footer><div class="wrap"><span>StockLedger · inventory and warehouse software for small operators</span>
 <span>{"".join(f'<a href="{h}">{t}</a>' for h,t in NAV)}</span></div></footer>
-</body></html>'''
+<script>document.querySelector('.theme-toggle').addEventListener('click',function(){{var h=document.documentElement,n=h.dataset.theme==='dark'?'light':'dark';h.dataset.theme=n;try{{localStorage.setItem('sl_theme',n)}}catch(e){{}}}})</script></body></html>'''
     io.open(fname,"w",encoding="utf8").write(html)
 
 # ---------- HOME ----------
@@ -78,7 +78,7 @@ home='''
 
 <section class="band cta-band"><div class="wrap"><span class="eyebrow">Early access</span><h2>Tell us about your stockroom.</h2>
 <p class="lead" style="margin-bottom:30px">A few lines about what you store and how you track it now is enough to start.</p>
-<a class="btn" style="background:var(--hl);border-color:var(--hl);color:var(--ink)" href="contact.html">Request early access</a></div></section>
+<a class="btn" href="contact.html">Request early access</a></div></section>
 '''
 page("index.html","StockLedger — inventory software for small warehouses",home,"StockLedger keeps stock as a ledger of movements and refuses allocations a bay cannot hold. For small warehouse operators.")
 
@@ -115,7 +115,7 @@ feat("06","Teams, roles and separate workspaces","Invite people by email and giv
  <div><b>Forecasts, plainly</b><span>Simple statistics with the rules written down. No machine learning claims.</span></div>
  <div><b>Audit log</b><span>Who changed what, and when.</span></div>
 </div></section></div>
-<section class="band cta-band"><div class="wrap"><h2>See it with your own stock.</h2><a class="btn" style="background:var(--hl);border-color:var(--hl);color:var(--ink)" href="contact.html">Request early access</a></div></section>
+<section class="band cta-band"><div class="wrap"><h2>See it with your own stock.</h2><a class="btn" href="contact.html">Request early access</a></div></section>
 '''
 page("features.html","Features — StockLedger",features,"Capacity checks, a movement ledger, lots and recall, orders, counts, work orders and team roles.")
 
@@ -137,7 +137,7 @@ about='''
  <li><strong>Honest numbers.</strong>The forecasts are simple statistics and we say so, with the rules written down. They are a prompt to look, not an oracle.</li>
  <li><strong>Your workspace is yours.</strong>Each organization is isolated from every other, and people only join by accepting an invitation.</li>
 </ol></section></div>
-<section class="band cta-band"><div class="wrap"><h2>Run a stockroom? Tell us how you do it today.</h2><a class="btn" style="background:var(--hl);border-color:var(--hl);color:var(--ink)" href="contact.html">Talk to us</a></div></section>
+<section class="band cta-band"><div class="wrap"><h2>Run a stockroom? Tell us how you do it today.</h2><a class="btn" href="contact.html">Talk to us</a></div></section>
 '''
 page("about.html","About — StockLedger",about,"Why StockLedger exists and the principles behind it.")
 

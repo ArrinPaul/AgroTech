@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem('sl_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>StockLedger — inventory software for small warehouses</title><meta name="description" content="StockLedger keeps stock as a ledger of movements and refuses allocations a bay cannot hold. For small warehouse operators."><link rel="stylesheet" href="site.css"></head>
 <body>
-<div class="wrap"><header class="nav"><a class="brand" href="index.html">StockLedger</a><nav aria-label="Main"><a href="index.html" aria-current="page">Home</a><a href="features.html">Features</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav></header></div>
+<div class="wrap"><header class="nav"><a class="brand" href="index.html">StockLedger</a><nav aria-label="Main"><a href="index.html" aria-current="page">Home</a><a href="features.html">Features</a><a href="about.html">About</a><a href="contact.html">Contact</a><button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button></nav></header></div>
 <main>
 <div class="wrap"><section class="hero">
  <div><span class="eyebrow">Inventory and warehouse software</span>
@@ -67,8 +67,8 @@
 
 <section class="band cta-band"><div class="wrap"><span class="eyebrow">Early access</span><h2>Tell us about your stockroom.</h2>
 <p class="lead" style="margin-bottom:30px">A few lines about what you store and how you track it now is enough to start.</p>
-<a class="btn" style="background:var(--hl);border-color:var(--hl);color:var(--ink)" href="contact.html">Request early access</a></div></section>
+<a class="btn" href="contact.html">Request early access</a></div></section>
 </main>
 <footer><div class="wrap"><span>StockLedger · inventory and warehouse software for small operators</span>
 <span><a href="index.html">Home</a><a href="features.html">Features</a><a href="about.html">About</a><a href="contact.html">Contact</a></span></div></footer>
-</body></html>
+<script>document.querySelector('.theme-toggle').addEventListener('click',function(){var h=document.documentElement,n=h.dataset.theme==='dark'?'light':'dark';h.dataset.theme=n;try{localStorage.setItem('sl_theme',n)}catch(e){}})</script></body></html>
