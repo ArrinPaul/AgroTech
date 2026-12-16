@@ -1,1 +1,0 @@
-{"file": "components/WarehouseHeatmap.tsx", "strings": {"No warehouses to display": ["heatmap.none", "दिखाने के लिए कोई गोदाम नहीं"], "Utilization:": ["heatmap.utilization", "उपयोग:"], "Avg Utilization": ["heatmap.avgUtilization", "औसत उपयोग"], "Total Used": ["heatmap.totalUsed", "कुल उपयोग"], "Critical": ["heatmap.critical", "गंभीर"], "Empty": ["heatmap.empty", "खाली"]}}

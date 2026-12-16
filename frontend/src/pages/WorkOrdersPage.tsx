@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { Factory, Plus, Play, CheckCircle2, XCircle, Clock, Boxes } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
@@ -25,6 +26,7 @@ const WO_STATUS_META: Record<WorkOrderStatus, { label: string; badgeClass: strin
 };
 
 export default function WorkOrdersPage() {
+  const { t } = useTranslation();
   const { items, warehouses, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
@@ -98,7 +100,7 @@ export default function WorkOrdersPage() {
     if (!currentOrgId || !orderNumber.trim() || !outputItemId) return;
     const qty = Number(targetQuantity);
     if (!Number.isFinite(qty) || qty <= 0) {
-      addToast("Target quantity must be greater than 0", "error");
+      addToast(t("workOrders.targetQuantityMustBeGreater"), "error");
       return;
     }
 
@@ -131,7 +133,7 @@ export default function WorkOrdersPage() {
     if (!completeTarget) return;
     const qty = Number(producedQty);
     if (!Number.isFinite(qty) || qty <= 0) {
-      addToast("Produced quantity must be greater than 0", "error");
+      addToast(t("workOrders.producedQuantityMustBeGreater"), "error");
       return;
     }
 
@@ -159,22 +161,22 @@ export default function WorkOrdersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Work Orders & Bill of Materials"
+        title={t("workOrders.workOrdersBillOfMaterials")}
         description={`Inspect BOM component availability and manage production runs for ${domain.terms.items.toLowerCase()}`}
         actions={
           canManage ? (
             <Button onClick={() => setCreateOpen(true)}>
-              <Plus size={15} /> New Work Order
+              <Plus size={15} /> {t("workOrders.newWorkOrder")}
             </Button>
           ) : undefined
         }
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KPI label="Total Work Orders" value={counts.total} icon={<Factory size={18} />} />
-        <KPI label="Planned" value={counts.planned} icon={<Clock size={18} />} />
-        <KPI label="In Progress" value={counts.inProgress} icon={<Play size={18} />} />
-        <KPI label="Completed" value={counts.completed} icon={<CheckCircle2 size={18} />} />
+        <KPI label={t("workOrders.totalWorkOrders")} value={counts.total} icon={<Factory size={18} />} />
+        <KPI label={t("workOrders.planned")} value={counts.planned} icon={<Clock size={18} />} />
+        <KPI label={t("workOrders.inProgress")} value={counts.inProgress} icon={<Play size={18} />} />
+        <KPI label={t("workOrders.completed")} value={counts.completed} icon={<CheckCircle2 size={18} />} />
       </div>
 
       {/* Bill of Materials Inspector */}
@@ -183,11 +185,11 @@ export default function WorkOrdersPage() {
           <div className="flex items-center gap-2">
             <Boxes size={16} style={{ color: "var(--accent)" }} aria-hidden="true" />
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              Bill of Materials (BOM) & Producibility
+              {t("workOrders.billOfMaterialsBomProducibility")}
             </h2>
           </div>
           <select
-            aria-label="Inspect BOM for item"
+            aria-label={t("workOrders.inspectBomForItem")}
             value={bomItemId}
             onChange={(e) => setBomItemId(e.target.value)}
             className="input text-xs w-64"
@@ -222,9 +224,9 @@ export default function WorkOrdersPage() {
                   <thead>
                     <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)] text-[11px] uppercase text-[var(--text-muted)]">
                       <th className="py-2 px-3">{domain.terms.resource}</th>
-                      <th className="py-2 px-3 text-right">Required / Unit</th>
-                      <th className="py-2 px-3 text-right">Available Stock</th>
-                      <th className="py-2 px-3 text-right">Max Units</th>
+                      <th className="py-2 px-3 text-right">{t("itemDetail.requiredUnit")}</th>
+                      <th className="py-2 px-3 text-right">{t("itemDetail.availableStock")}</th>
+                      <th className="py-2 px-3 text-right">{t("workOrders.maxUnits")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border)]">
@@ -281,12 +283,12 @@ export default function WorkOrdersPage() {
       ) : filteredOrders.length === 0 ? (
         <EmptyState
           icon={<Factory size={36} />}
-          title="No work orders found"
+          title={t("workOrders.noWorkOrdersFound")}
           description={searchQuery || statusFilter !== "ALL" ? "Try clearing your search or status filter." : "Create a work order to consume BOM components and produce finished goods."}
           action={
             canManage && !searchQuery && statusFilter === "ALL" ? (
               <Button onClick={() => setCreateOpen(true)}>
-                <Plus size={14} /> New Work Order
+                <Plus size={14} /> {t("workOrders.newWorkOrder")}
               </Button>
             ) : undefined
           }
@@ -298,11 +300,11 @@ export default function WorkOrdersPage() {
               <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                 <th className="py-3 px-4">Order #</th>
                 <th className="py-3 px-4">Output {domain.terms.item}</th>
-                <th className="py-3 px-4 text-right">Target</th>
-                <th className="py-3 px-4 text-right">Produced</th>
+                <th className="py-3 px-4 text-right">{t("workOrders.target")}</th>
+                <th className="py-3 px-4 text-right">{t("workOrders.produced")}</th>
                 <th className="py-3 px-4">{domain.terms.warehouse}</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4">{t("allocationDetail.status")}</th>
+                <th className="py-3 px-4 text-right">{t("common.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)] text-sm">
@@ -338,7 +340,7 @@ export default function WorkOrdersPage() {
                             variant="secondary"
                             onClick={() => runAction(`Work order ${wo.orderNumber} started`, () => startWorkOrder({ id: wo._id }))}
                           >
-                            Start
+                            {t("workOrders.start")}
                           </Button>
                         )}
                         {(wo.status === "PLANNED" || wo.status === "IN_PROGRESS") && (
@@ -349,7 +351,7 @@ export default function WorkOrdersPage() {
                               setProducedQty(String(wo.targetQuantity));
                             }}
                           >
-                            Complete
+                            {t("workOrders.complete")}
                           </Button>
                         )}
                         {canManage && wo.status !== "COMPLETED" && wo.status !== "CANCELLED" && (
@@ -372,7 +374,7 @@ export default function WorkOrdersPage() {
       )}
 
       {/* Create Work Order Modal */}
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New Work Order">
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t("workOrders.newWorkOrder")}>
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -385,7 +387,7 @@ export default function WorkOrdersPage() {
                 value={orderNumber}
                 onChange={(e) => setOrderNumber(e.target.value)}
                 className="input font-mono"
-                placeholder="WO-2026-001"
+                placeholder={t("workOrders.wo2026001")}
               />
             </div>
             <div>
@@ -433,20 +435,20 @@ export default function WorkOrdersPage() {
                 onChange={(e) => setWarehouseId(e.target.value)}
                 className="input"
               >
-                <option value="">Unassigned</option>
+                <option value="">{t("workOrders.unassigned")}</option>
                 {warehouses.map((w) => <option key={w._id} value={w._id}>{w.name}</option>)}
               </select>
             </div>
             <div>
               <label htmlFor={`${uid}-wo-notes`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Notes
+                {t("cycleCounts.notes")}
               </label>
               <input
                 id={`${uid}-wo-notes`}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="input"
-                placeholder="Production batch notes"
+                placeholder={t("workOrders.productionBatchNotes")}
               />
             </div>
           </div>
@@ -456,7 +458,7 @@ export default function WorkOrdersPage() {
               Cancel
             </Button>
             <Button type="submit" loading={creating}>
-              Create Work Order
+              {t("workOrders.createWorkOrder")}
             </Button>
           </div>
         </form>
@@ -471,7 +473,7 @@ export default function WorkOrdersPage() {
         {completeTarget && (
           <form onSubmit={handleComplete} className="space-y-4">
             <p className="text-xs text-[var(--text-secondary)]">
-              Output: <strong className="text-[var(--text-primary)]">{completeTarget.outputItemName}</strong> (Target: {completeTarget.targetQuantity})
+              {t("workOrders.output")} <strong className="text-[var(--text-primary)]">{completeTarget.outputItemName}</strong> (Target: {completeTarget.targetQuantity})
             </p>
             <div>
               <label htmlFor={`${uid}-prod-qty`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
@@ -493,7 +495,7 @@ export default function WorkOrdersPage() {
                 Cancel
               </Button>
               <Button type="submit" loading={completing}>
-                Complete Production
+                {t("workOrders.completeProduction")}
               </Button>
             </div>
           </form>

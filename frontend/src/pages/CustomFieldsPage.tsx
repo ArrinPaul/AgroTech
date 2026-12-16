@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { Archive, Plus, RotateCcw, SlidersHorizontal } from "lucide-react";
@@ -33,6 +34,7 @@ const FIELD_TYPES: { value: CustomFieldType; label: string }[] = [
 ];
 
 export default function CustomFieldsPage() {
+  const { t } = useTranslation();
   const { currentOrgId } = useOrganization();
   const { isAdmin } = usePermissions();
   const { addToast } = useToast();
@@ -68,9 +70,9 @@ export default function CustomFieldsPage() {
   if (!isAdmin) {
     return (
       <div className="space-y-5">
-        <PageHeader title="Custom fields" description="Admin access required to manage schema extensions." />
+        <PageHeader title={t("customFieldsPage.customFields")} description="Admin access required to manage schema extensions." />
         <Card className="p-6 text-sm text-[var(--text-secondary)]">
-          Only organization administrators can create or archive custom field definitions.
+          {t("customFieldsPage.onlyOrganizationAdministratorsCanCreate")}
         </Card>
       </div>
     );
@@ -108,7 +110,7 @@ export default function CustomFieldsPage() {
       setPattern("");
       setRequired(false);
       setUnique(false);
-      addToast("Custom field created", "success");
+      addToast(t("customFieldsPage.customFieldCreated"), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     } finally {
@@ -119,7 +121,7 @@ export default function CustomFieldsPage() {
   async function handleArchive(id: Id<"customFieldDefinitions">) {
     try {
       await archiveField({ id });
-      addToast("Custom field archived", "info");
+      addToast(t("customFieldsPage.customFieldArchived"), "info");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     }
@@ -128,7 +130,7 @@ export default function CustomFieldsPage() {
   async function handleRestore(id: Id<"customFieldDefinitions">) {
     try {
       await updateField({ id, archived: false });
-      addToast("Custom field restored", "success");
+      addToast(t("customFieldsPage.customFieldRestored"), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     }
@@ -137,7 +139,7 @@ export default function CustomFieldsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Custom fields"
+        title={t("customFieldsPage.customFields")}
         description="Extend entities with validated metadata fields without code."
         actions={
           <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
@@ -146,7 +148,7 @@ export default function CustomFieldsPage() {
               checked={showArchived}
               onChange={(e) => setShowArchived(e.target.checked)}
             />
-            Show archived
+            {t("customFieldsPage.showArchived")}
           </label>
         }
       />
@@ -192,14 +194,14 @@ export default function CustomFieldsPage() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Certification ID"
+                placeholder={t("customFieldsPage.eGCertificationId")}
                 className="input text-xs"
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Field type
+                {t("customFieldsPage.fieldType")}
               </label>
               <select
                 value={fieldType}
@@ -224,7 +226,7 @@ export default function CustomFieldsPage() {
                   required
                   value={optionsStr}
                   onChange={(e) => setOptionsStr(e.target.value)}
-                  placeholder="Grade A, Grade B, Grade C"
+                  placeholder={t("customFieldsPage.gradeAGradeBGrade")}
                   className="input text-xs"
                 />
               </div>
@@ -233,7 +235,7 @@ export default function CustomFieldsPage() {
             {fieldType === "reference" && (
               <div>
                 <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                  Target entity
+                  {t("customFieldsPage.targetEntity")}
                 </label>
                 <select
                   value={referenceEntityType}
@@ -242,9 +244,9 @@ export default function CustomFieldsPage() {
                   }
                   className="input text-xs"
                 >
-                  <option value="item">Item</option>
-                  <option value="warehouse">Warehouse</option>
-                  <option value="supplier">Supplier</option>
+                  <option value="item">{t("customFieldsPage.item")}</option>
+                  <option value="warehouse">{t("allocationDetail.warehouse")}</option>
+                  <option value="supplier">{t("customFieldsPage.supplier")}</option>
                   <option value="lot">Lot</option>
                 </select>
               </div>
@@ -253,13 +255,13 @@ export default function CustomFieldsPage() {
             {selectedEntity === "item" && (
               <div>
                 <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                  Item category (optional)
+                  {t("customFieldsPage.itemCategoryOptional")}
                 </label>
                 <input
                   type="text"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  placeholder="All categories"
+                  placeholder={t("customFieldsPage.allCategories")}
                   className="input text-xs"
                 />
               </div>
@@ -267,7 +269,7 @@ export default function CustomFieldsPage() {
 
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Min (value or length)
+                {t("customFieldsPage.minValueOrLength")}
               </label>
               <input
                 type="number"
@@ -280,7 +282,7 @@ export default function CustomFieldsPage() {
 
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Max (value or length)
+                {t("customFieldsPage.maxValueOrLength")}
               </label>
               <input
                 type="number"
@@ -294,7 +296,7 @@ export default function CustomFieldsPage() {
             {(fieldType === "text" || fieldType === "longtext") && (
               <div>
                 <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                  Regex pattern
+                  {t("customFieldsPage.regexPattern")}
                 </label>
                 <input
                   type="text"
@@ -311,23 +313,23 @@ export default function CustomFieldsPage() {
             <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)]">
               <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} />
-                Required
+                {t("customFieldsPage.required")}
               </label>
               <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={unique} onChange={(e) => setUnique(e.target.checked)} />
-                Unique
+                {t("customFieldsPage.unique")}
               </label>
               <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={showInList} onChange={(e) => setShowInList(e.target.checked)} />
-                Show in list
+                {t("customFieldsPage.showInList")}
               </label>
               <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={searchable} onChange={(e) => setSearchable(e.target.checked)} />
-                Searchable
+                {t("customFieldsPage.searchable")}
               </label>
             </div>
             <Button type="submit" variant="primary" loading={creating}>
-              <Plus size={14} aria-hidden="true" /> Add field
+              <Plus size={14} aria-hidden="true" /> {t("customFieldsPage.addField")}
             </Button>
           </div>
         </form>
@@ -337,7 +339,7 @@ export default function CustomFieldsPage() {
       {!defs || defs.length === 0 ? (
         <EmptyState
           icon={<SlidersHorizontal size={28} />}
-          title="No custom fields defined"
+          title={t("customFieldsPage.noCustomFieldsDefined")}
           description="Add a field above to customize forms, list columns, and CSV imports for this entity."
         />
       ) : (
@@ -346,12 +348,12 @@ export default function CustomFieldsPage() {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text-muted)] uppercase tracking-wider">
-                  <th className="text-left px-4 py-3 font-semibold">Name</th>
+                  <th className="text-left px-4 py-3 font-semibold">{t("allocationDetail.name")}</th>
                   <th className="text-left px-4 py-3 font-semibold">Key</th>
-                  <th className="text-left px-4 py-3 font-semibold">Type</th>
-                  <th className="text-left px-4 py-3 font-semibold">Rules</th>
-                  <th className="text-left px-4 py-3 font-semibold">Version</th>
-                  <th className="text-right px-4 py-3 font-semibold">Actions</th>
+                  <th className="text-left px-4 py-3 font-semibold">{t("customFieldsPage.type")}</th>
+                  <th className="text-left px-4 py-3 font-semibold">{t("customFieldsPage.rules")}</th>
+                  <th className="text-left px-4 py-3 font-semibold">{t("customFieldsPage.version")}</th>
+                  <th className="text-right px-4 py-3 font-semibold">{t("common.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -365,10 +367,10 @@ export default function CustomFieldsPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-[var(--text-secondary)] space-x-2">
-                      {f.required && <span className="text-[var(--status-danger-text)] font-medium">Required</span>}
-                      {f.unique && <span>Unique</span>}
-                      {f.showInList && <span>In list</span>}
-                      {f.archived && <span className="text-[var(--status-warning-text)]">Archived</span>}
+                      {f.required && <span className="text-[var(--status-danger-text)] font-medium">{t("customFieldsPage.required")}</span>}
+                      {f.unique && <span>{t("customFieldsPage.unique")}</span>}
+                      {f.showInList && <span>{t("customFieldsPage.inList")}</span>}
+                      {f.archived && <span className="text-[var(--status-warning-text)]">{t("customFieldsPage.archived")}</span>}
                     </td>
                     <td className="px-4 py-3 font-mono tabular-nums text-[var(--text-muted)]">
                       v{f.version ?? 1}
@@ -380,7 +382,7 @@ export default function CustomFieldsPage() {
                           onClick={() => handleRestore(f._id)}
                           className="inline-flex items-center gap-1 text-[var(--accent-text)] hover:underline"
                         >
-                          <RotateCcw size={12} /> Restore
+                          <RotateCcw size={12} /> {t("customFieldsPage.restore")}
                         </button>
                       ) : (
                         <button
@@ -388,7 +390,7 @@ export default function CustomFieldsPage() {
                           onClick={() => handleArchive(f._id)}
                           className="inline-flex items-center gap-1 text-[var(--status-danger-text)] hover:underline"
                         >
-                          <Archive size={12} /> Archive
+                          <Archive size={12} /> {t("customFieldsPage.archive")}
                         </button>
                       )}
                     </td>

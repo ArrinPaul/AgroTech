@@ -125,12 +125,54 @@ def find_component_ranges(s):
     return ranges
 
 
+def flatten_en(en_text):
+    """Map English value -> dotted key for every existing entry (to reuse keys)."""
+    out, stack = {}, []
+    for line in en_text.split('\n'):
+        m = re.match(r'^(\s*)([A-Za-z0-9_]+): \{', line)
+        if m:
+            indent = len(m.group(1)) // 2
+            stack = stack[:indent - 1] + [m.group(2)]
+            continue
+        m = re.match(r'^(\s*)([A-Za-z0-9_]+): "((?:[^"\\]|\\.)*)",?$', line)
+        if m:
+            indent = len(m.group(1)) // 2
+            keypath = stack[:indent - 1] + [m.group(2)]
+            out.setdefault(m.group(3).replace('\\"', '"'), '.'.join(keypath))
+    return out
+
+
+def auto_key(ns, text, taken):
+    words = re.findall(r'[A-Za-z0-9]+', text)[:5]
+    base = (words[0].lower() + ''.join(w.capitalize() for w in words[1:])) if words else 'text'
+    if base[0].isdigit():
+        base = 'n' + base
+    key = f'{ns}.{base}'
+    n = 2
+    while key in taken:
+        key = f'{ns}.{base}{n}'
+        n += 1
+    return key
+
+
 def apply(spec):
     f = f'{SRC}/{spec["file"]}'
     s = open(f, encoding='utf8').read()
     en = open(EN, encoding='utf8').read()
     hi = open(HI, encoding='utf8').read()
     used = 0
+    if 'ns' in spec:
+        existing = flatten_en(en)
+        taken = set(existing.values())
+        resolved = {}
+        for text, hindi in spec['strings'].items():
+            if text in existing:
+                resolved[text] = (existing[text], hindi)
+            else:
+                k = auto_key(spec['ns'], text, taken)
+                taken.add(k)
+                resolved[text] = (k, hindi)
+        spec['strings'] = resolved
     for text, (key, hindi) in spec['strings'].items():
         t = re.escape(text)
         n = 0

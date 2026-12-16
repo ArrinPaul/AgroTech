@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useNavigate, Link } from "react-router-dom";
 import { Compass, ArrowLeft, Home, Sprout } from "lucide-react";
 import { Button } from "../components/ui";
@@ -11,6 +12,7 @@ const QUICK_LINKS = [
 ];
 
 export default function NotFoundPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   return (
@@ -33,10 +35,10 @@ export default function NotFoundPage() {
                 Error 404 · Route Not Found
               </p>
               <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-1">
-                Workspace page not found
+                {t("notFound.workspacePageNotFound")}
               </h1>
               <p className="text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
-                This URL does not match an active warehouse, item, or reporting view. Jump to one of your primary operations modules below.
+                {t("notFound.thisUrlDoesNotMatch")}
               </p>
             </div>
           </div>
@@ -56,11 +58,11 @@ export default function NotFoundPage() {
           <div className="flex gap-2.5 pt-2 border-t border-[var(--border)]">
             <Button variant="secondary" onClick={() => navigate(-1)}>
               <ArrowLeft size={14} aria-hidden="true" />
-              Go back
+              {t("notFound.goBack")}
             </Button>
             <Button variant="primary" onClick={() => navigate("/")}>
               <Home size={14} aria-hidden="true" />
-              Return to Dashboard
+              {t("notFound.returnToDashboard")}
             </Button>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { ClipboardCheck, Plus, CheckCircle2, XCircle, Clock, FileCheck2 } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
@@ -25,6 +26,7 @@ const CC_STATUS_META: Record<CycleCountStatus, { label: string; badgeClass: stri
 };
 
 export default function CycleCountsPage() {
+  const { t } = useTranslation();
   const { items, resources, warehouses, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
@@ -119,7 +121,7 @@ export default function CycleCountsPage() {
         notes: notes.trim() || undefined,
         targets,
       });
-      addToast("Cycle count created", "success");
+      addToast(t("cycleCounts.cycleCountCreated"), "success");
       setCreateOpen(false);
       setWarehouseId("");
       setNotes("");
@@ -153,7 +155,7 @@ export default function CycleCountsPage() {
       const draft = lineDrafts[line._id];
       const val = Number(draft?.counted ?? "");
       if (!Number.isFinite(val) || val < 0) {
-        addToast("Counted quantities must be 0 or greater", "error");
+        addToast(t("cycleCounts.countedQuantitiesMustBe0"), "error");
         return;
       }
       payload.push({
@@ -166,7 +168,7 @@ export default function CycleCountsPage() {
     setSubmitting(true);
     try {
       await submitCycleCount({ id: submitTarget._id, counts: payload });
-      addToast("Cycle count submitted for approval", "success");
+      addToast(t("cycleCounts.cycleCountSubmittedForApproval"), "success");
       setSubmitTargetId(null);
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
@@ -187,20 +189,20 @@ export default function CycleCountsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Cycle Counts & Stock Adjustments"
+        title={t("cycleCounts.cycleCountsStockAdjustments")}
         description="Audit physical inventory against expected stock and approve variance adjustments through the ledger"
         actions={
           <Button onClick={() => setCreateOpen(true)}>
-            <Plus size={15} /> New Cycle Count
+            <Plus size={15} /> {t("cycleCounts.newCycleCount")}
           </Button>
         }
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KPI label="Total Counts" value={counts.total} icon={<ClipboardCheck size={18} />} />
-        <KPI label="Open" value={counts.open} icon={<Clock size={18} />} />
-        <KPI label="Pending Approval" value={counts.submitted} icon={<FileCheck2 size={18} />} />
-        <KPI label="Approved" value={counts.approved} icon={<CheckCircle2 size={18} />} />
+        <KPI label={t("cycleCounts.totalCounts")} value={counts.total} icon={<ClipboardCheck size={18} />} />
+        <KPI label={t("common.open")} value={counts.open} icon={<Clock size={18} />} />
+        <KPI label={t("cycleCounts.pendingApproval")} value={counts.submitted} icon={<FileCheck2 size={18} />} />
+        <KPI label={t("cycleCounts.approved")} value={counts.approved} icon={<CheckCircle2 size={18} />} />
       </div>
 
       {/* Filters */}
@@ -234,12 +236,12 @@ export default function CycleCountsPage() {
       ) : filteredCounts.length === 0 ? (
         <EmptyState
           icon={<ClipboardCheck size={36} />}
-          title="No cycle counts found"
+          title={t("cycleCounts.noCycleCountsFound")}
           description={searchQuery || statusFilter !== "ALL" ? "Try clearing your search or status filter." : "Start a cycle count to reconcile physical stock with ledger expectations."}
           action={
             !searchQuery && statusFilter === "ALL" ? (
               <Button onClick={() => setCreateOpen(true)}>
-                <Plus size={14} /> New Cycle Count
+                <Plus size={14} /> {t("cycleCounts.newCycleCount")}
               </Button>
             ) : undefined
           }
@@ -264,7 +266,7 @@ export default function CycleCountsPage() {
                   <div className="flex items-center gap-2">
                     {cc.status === "OPEN" && (
                       <Button type="button" onClick={() => openSubmitModal(cc._id)}>
-                        Enter Counts
+                        {t("cycleCounts.enterCounts")}
                       </Button>
                     )}
                     {canManage && cc.status === "SUBMITTED" && (
@@ -272,7 +274,7 @@ export default function CycleCountsPage() {
                         type="button"
                         onClick={() => runReviewAction("Cycle count approved & ledger adjusted", () => approveCycleCount({ id: cc._id }))}
                       >
-                        Approve & Adjust
+                        {t("cycleCounts.approveAdjust")}
                       </Button>
                     )}
                     {canManage && (cc.status === "OPEN" || cc.status === "SUBMITTED") && (
@@ -281,7 +283,7 @@ export default function CycleCountsPage() {
                         onClick={() => runReviewAction("Cycle count rejected", () => rejectCycleCount({ id: cc._id }))}
                         className="text-xs text-rose-600 hover:underline inline-flex items-center gap-1 px-2 py-1"
                       >
-                        <XCircle size={13} /> Reject
+                        <XCircle size={13} /> {t("cycleCounts.reject")}
                       </button>
                     )}
                   </div>
@@ -291,12 +293,12 @@ export default function CycleCountsPage() {
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-b border-[var(--border)] text-[11px] uppercase text-[var(--text-muted)]">
-                        <th className="py-2 px-5">Entity</th>
-                        <th className="py-2 px-4">Type</th>
-                        <th className="py-2 px-4 text-right">Expected</th>
-                        <th className="py-2 px-4 text-right">Counted</th>
-                        <th className="py-2 px-4 text-right">Variance</th>
-                        <th className="py-2 px-5">Reason</th>
+                        <th className="py-2 px-5">{t("auditLog.entity")}</th>
+                        <th className="py-2 px-4">{t("customFieldsPage.type")}</th>
+                        <th className="py-2 px-4 text-right">{t("cycleCounts.expected")}</th>
+                        <th className="py-2 px-4 text-right">{t("cycleCounts.counted")}</th>
+                        <th className="py-2 px-4 text-right">{t("cycleCounts.variance")}</th>
+                        <th className="py-2 px-5">{t("cycleCounts.reason")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
@@ -338,7 +340,7 @@ export default function CycleCountsPage() {
       )}
 
       {/* Create Cycle Count Modal */}
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New Cycle Count">
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t("cycleCounts.newCycleCount")}>
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -358,14 +360,14 @@ export default function CycleCountsPage() {
             </div>
             <div>
               <label htmlFor={`${uid}-notes`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Notes
+                {t("cycleCounts.notes")}
               </label>
               <input
                 id={`${uid}-notes`}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="input"
-                placeholder="Monthly spot check"
+                placeholder={t("cycleCounts.monthlySpotCheck")}
               />
             </div>
           </div>
@@ -413,7 +415,7 @@ export default function CycleCountsPage() {
               Cancel
             </Button>
             <Button type="submit" loading={creating}>
-              Create Count
+              {t("cycleCounts.createCount")}
             </Button>
           </div>
         </form>
@@ -439,7 +441,7 @@ export default function CycleCountsPage() {
                         {resolveEntityName(line.entityType, line.entityId)}
                       </span>
                       <span className="text-[var(--text-muted)]">
-                        Expected: <strong className="tabular-nums">{line.expectedQuantity}</strong> · Variance:{" "}
+                        {t("cycleCounts.expected2")} <strong className="tabular-nums">{line.expectedQuantity}</strong> · Variance:{" "}
                         <strong className={variance === 0 ? "" : variance > 0 ? "text-emerald-600" : "text-rose-600"}>
                           {variance > 0 ? `+${variance}` : variance}
                         </strong>
@@ -460,7 +462,7 @@ export default function CycleCountsPage() {
                           }))
                         }
                         className="input text-xs"
-                        placeholder="Counted qty"
+                        placeholder={t("cycleCounts.countedQty")}
                       />
                       <input
                         type="text"
@@ -473,7 +475,7 @@ export default function CycleCountsPage() {
                           }))
                         }
                         className="input text-xs"
-                        placeholder="Reason (optional)"
+                        placeholder={t("cycleCounts.reasonOptional")}
                       />
                     </div>
                   </div>
@@ -485,7 +487,7 @@ export default function CycleCountsPage() {
                 Cancel
               </Button>
               <Button type="submit" loading={submitting}>
-                Submit for Approval
+                {t("cycleCounts.submitForApproval")}
               </Button>
             </div>
           </form>

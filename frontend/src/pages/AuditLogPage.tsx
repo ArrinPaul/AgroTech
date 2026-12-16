@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, useMemo } from "react";
 import { ClipboardList, Download } from "lucide-react";
 import { useData } from "../contexts/DataContext";
@@ -33,6 +34,7 @@ const ACTION_COLORS: Record<string, string> = {
 const ENTITY_FILTERS = ["ALL", "warehouse", "item", "crop", "resource", "allocation", "user"];
 
 export default function AuditLogPage() {
+  const { t } = useTranslation();
   const { auditLogs, isLoading } = useData();
   const { addToast } = useToast();
   const [search, setSearch] = useState("");
@@ -77,18 +79,18 @@ export default function AuditLogPage() {
     a.download = `audit_log_${new Date().toISOString().split("T")[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    addToast("Audit log exported to CSV", "success");
+    addToast(t("auditLog.auditLogExportedToCsv"), "success");
   }
 
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Audit Log"
+        title={t("nav.auditLog")}
         description={`${sorted.length} of ${auditLogs.length} recorded operational events`}
         actions={
           <Button variant="secondary" onClick={handleExport}>
             <Download size={14} aria-hidden="true" />
-            Export CSV
+            {t("auditLog.exportCsv")}
           </Button>
         }
       />
@@ -96,7 +98,7 @@ export default function AuditLogPage() {
       {/* Filters */}
       <div className="flex gap-3 flex-wrap">
         <SearchBar
-          placeholder="Search logs…"
+          placeholder={t("auditLog.searchLogs")}
           onSearch={(q) => { setSearch(q); setPage(1); }}
           delay={300}
           className="flex-1 min-w-48"
@@ -116,21 +118,21 @@ export default function AuditLogPage() {
       {isLoading && auditLogs.length === 0 ? (
         <SkeletonTable rows={6} cols={4} />
       ) : auditLogs.length === 0 ? (
-        <EmptyState icon={<ClipboardList size={28} />} title="No audit entries yet" description="Changes to warehouses, items, resources and allocations are recorded here." />
+        <EmptyState icon={<ClipboardList size={28} />} title={t("auditLog.noAuditEntriesYet")} description="Changes to warehouses, items, resources and allocations are recorded here." />
       ) : (
       <div className="card overflow-hidden">
         <table className="w-full text-sm">
           <thead>
             <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Timestamp</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Action</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Entity</th>
-              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Performed By</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("auditLog.timestamp")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("auditLog.action")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("auditLog.entity")}</th>
+              <th scope="col" className="text-left px-5 py-3.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("auditLog.performedBy")}</th>
             </tr>
           </thead>
           <tbody>
             {paginatedData.items.length === 0 && (
-              <tr><td colSpan={4} className="text-center py-10" style={{ color: "var(--text-muted)" }}>No logs match your filters</td></tr>
+              <tr><td colSpan={4} className="text-center py-10" style={{ color: "var(--text-muted)" }}>{t("auditLog.noLogsMatchYourFilters")}</td></tr>
             )}
             {paginatedData.items.map((l) => (
               <tr key={l._id} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>

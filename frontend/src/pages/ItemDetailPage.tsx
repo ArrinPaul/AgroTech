@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { Sprout, Calendar, Package, FlaskConical, GitMerge } from "lucide-react";
 import { useQuery } from "convex/react";
@@ -16,6 +17,7 @@ const STATUS_TONE: Record<string, PillTone> = {
 };
 
 export default function ItemDetailPage() {
+  const { t } = useTranslation();
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { items, getResourcesForItem, getAllocationsForItem, isLoading } = useData();
@@ -29,7 +31,7 @@ export default function ItemDetailPage() {
     );
     if (!item && isLoading) {
         return (
-            <div role="status" aria-label="Loading" className="flex justify-center py-20">
+            <div role="status" aria-label={t("common.loadingShort")} className="flex justify-center py-20">
                 <div className="w-7 h-7 border-2 border-[var(--brand-500)] border-t-transparent rounded-full animate-spin" />
             </div>
         );
@@ -65,17 +67,17 @@ export default function ItemDetailPage() {
             {/* Overview cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="card p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Package size={12} /> Total Quantity</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Package size={12} /> {t("allocationDetail.totalQuantity")}</p>
                     <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{(item.quantity ?? 0).toLocaleString()} units</p>
                     <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{linkedResources.length} linked input{linkedResources.length === 1 ? "" : "s"}</p>
                 </div>
                 <div className="card p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><GitMerge size={12} /> Total Allocated</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><GitMerge size={12} /> {t("itemDetail.totalAllocated")}</p>
                     <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{totalAllocated.toLocaleString()} units</p>
                     <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{unallocated.toLocaleString()} units unallocated</p>
                 </div>
                 <div className="card p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Calendar size={12} /> Batch Created</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Calendar size={12} /> {t("itemDetail.batchCreated")}</p>
                     <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{new Date(item.createdAt).toLocaleDateString()}</p>
                     <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{itemAllocations.length} allocation record{itemAllocations.length === 1 ? "" : "s"}</p>
                 </div>
@@ -84,19 +86,19 @@ export default function ItemDetailPage() {
             {/* Linked Resources */}
             <div className="card p-5">
                 <h2 className="font-semibold flex items-center gap-2 mb-4" style={{ color: "var(--text-primary)" }}>
-                    <FlaskConical size={16} className="text-green-600" /> Linked Resources
+                    <FlaskConical size={16} className="text-green-600" /> {t("itemDetail.linkedResources")}
                 </h2>
                 {linkedResources.length === 0 ? (
-                    <p className="text-sm text-center py-6" style={{ color: "var(--text-muted)" }}>No resources linked to this item</p>
+                    <p className="text-sm text-center py-6" style={{ color: "var(--text-muted)" }}>{t("itemDetail.noResourcesLinkedToThis")}</p>
                 ) : (
                     <table className="w-full text-sm">
                         <thead>
                             <tr style={{ borderBottom: "1px solid var(--border)" }}>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Resource</th>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Type</th>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Required / Unit</th>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Available Stock</th>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Stock Coverage</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.resource")}</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.type")}</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("itemDetail.requiredUnit")}</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("itemDetail.availableStock")}</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("itemDetail.stockCoverage")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -133,7 +135,7 @@ export default function ItemDetailPage() {
             {item.customFields && Object.keys(item.customFields).length > 0 && (
                 <div className="card p-5">
                     <h2 className="font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
-                        Custom Attributes
+                        {t("itemDetail.customAttributes")}
                     </h2>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                         {Object.entries(item.customFields).map(([k, v]) => (
@@ -149,7 +151,7 @@ export default function ItemDetailPage() {
             {item.variantAttributes && Object.keys(item.variantAttributes).length > 0 && (
                 <div className="card p-5">
                     <h2 className="text-[14px] font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
-                        Variant Attributes
+                        {t("itemDetail.variantAttributes")}
                     </h2>
                     <div className="flex flex-wrap gap-2">
                         {Object.entries(item.variantAttributes).map(([key, val]) => (
@@ -197,18 +199,18 @@ export default function ItemDetailPage() {
             {/* Allocation History */}
             <div className="card p-5">
                 <h2 className="font-semibold flex items-center gap-2 mb-4" style={{ color: "var(--text-primary)" }}>
-                    <GitMerge size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> Allocation History
+                    <GitMerge size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> {t("itemDetail.allocationHistory")}
                 </h2>
                 {itemAllocations.length === 0 ? (
-                    <p className="text-sm text-center py-6" style={{ color: "var(--text-muted)" }}>No allocations for this item</p>
+                    <p className="text-sm text-center py-6" style={{ color: "var(--text-muted)" }}>{t("itemDetail.noAllocationsForThisItem")}</p>
                 ) : (
                     <table className="w-full text-sm">
                         <thead>
                             <tr style={{ borderBottom: "1px solid var(--border)" }}>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Date</th>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Warehouse</th>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Quantity</th>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Allocated By</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("itemDetail.date")}</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.warehouse")}</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("itemDetail.quantity")}</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.allocatedBy")}</th>
                             </tr>
                         </thead>
                         <tbody>

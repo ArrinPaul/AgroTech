@@ -1,1 +1,0 @@
-{"file": "components/CsvImportModal.tsx", "strings": {"Columns:": ["csv.columns", "कॉलम:"], "Template CSV": ["csv.template", "टेम्पलेट CSV"], "Upload CSV file": ["csv.upload", "CSV फ़ाइल अपलोड करें"], "Or paste CSV data": ["csv.paste", "या CSV डेटा चिपकाएँ"], "Imported": ["csv.imported", "आयात किया गया"], "Close": ["common.close", "बंद करें"]}}

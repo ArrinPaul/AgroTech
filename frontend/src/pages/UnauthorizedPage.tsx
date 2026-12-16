@@ -1,9 +1,11 @@
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { ShieldOff, ArrowLeft, Home, Sprout } from "lucide-react";
 import { Button } from "../components/ui";
 import { BRAND } from "../config/brand";
 
 export default function UnauthorizedPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   return (
@@ -33,10 +35,10 @@ export default function UnauthorizedPage() {
                 Error 403 · Restricted Access
               </p>
               <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-1">
-                Access Denied
+                {t("unauthorized.accessDenied")}
               </h1>
               <p className="text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
-                This workspace action requires <strong className="font-semibold text-[var(--text-primary)]">Manager</strong> or <strong className="font-semibold text-[var(--text-primary)]">Admin</strong> permissions. Contact your organization administrator to update your role.
+                {t("unauthorized.thisWorkspaceActionRequires")} <strong className="font-semibold text-[var(--text-primary)]">{t("unauthorized.manager")}</strong> or <strong className="font-semibold text-[var(--text-primary)]">{t("unauthorized.admin")}</strong> permissions. Contact your organization administrator to update your role.
               </p>
             </div>
           </div>
@@ -44,11 +46,11 @@ export default function UnauthorizedPage() {
           <div className="flex gap-2.5 pt-2 border-t border-[var(--border)]">
             <Button variant="secondary" onClick={() => navigate(-1)}>
               <ArrowLeft size={14} aria-hidden="true" />
-              Go back
+              {t("notFound.goBack")}
             </Button>
             <Button variant="primary" onClick={() => navigate("/")}>
               <Home size={14} aria-hidden="true" />
-              Return to Dashboard
+              {t("notFound.returnToDashboard")}
             </Button>
           </div>
         </div>

@@ -4,21 +4,15 @@
   "components/CsvImportModal.tsx": 1,
   "layouts/MainLayout.tsx": 2,
   "pages/AIInsightsPage.tsx": 45,
-  "pages/AllocationDetailPage.tsx": 17,
   "pages/AllocationsPage.tsx": 46,
-  "pages/AuditLogPage.tsx": 10,
-  "pages/CustomFieldsPage.tsx": 36,
-  "pages/CycleCountsPage.tsx": 31,
+  "pages/CycleCountsPage.tsx": 3,
   "pages/DashboardPage.tsx": 53,
-  "pages/ItemDetailPage.tsx": 19,
   "pages/ItemsPage.tsx": 62,
   "pages/LotsPage.tsx": 43,
-  "pages/NotFoundPage.tsx": 4,
   "pages/ReportsPage.tsx": 59,
   "pages/ResourcesPage.tsx": 70,
   "pages/SalesOrdersPage.tsx": 40,
   "pages/TeamPage.tsx": 128,
-  "pages/UnauthorizedPage.tsx": 6,
   "pages/WarehousesPage.tsx": 48,
-  "pages/WorkOrdersPage.tsx": 33
+  "pages/WorkOrdersPage.tsx": 4
 }

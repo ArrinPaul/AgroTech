@@ -1,6 +1,0 @@
-{"file":"components/ErrorBoundary.tsx","strings":{
- "Something went wrong":["errors.boundaryTitle","कुछ गलत हो गया"],
- "An unexpected error occurred. Try again or reload the page.":["errors.boundaryBody","एक अनपेक्षित त्रुटि हुई। फिर प्रयास करें या पृष्ठ पुनः लोड करें।"],
- "Error details":["errors.details","त्रुटि विवरण"],
- "Try Again":["errors.tryAgain","फिर प्रयास करें"],
- "Refresh Page":["errors.refreshPage","पृष्ठ रीफ़्रेश करें"]}}

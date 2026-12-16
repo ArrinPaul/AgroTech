@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useParams, useNavigate } from "react-router-dom";
 import { GitMerge, Calendar, Warehouse, Sprout, User } from "lucide-react";
 import { useData } from "../contexts/DataContext";
@@ -6,6 +7,7 @@ import { getDomainConfig } from "../config/domain";
 import { PageHeader } from "../components/ui";
 
 export default function AllocationDetailPage() {
+  const { t } = useTranslation();
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { allocations, warehouses, items, itemResources, resources, isLoading } = useData();
@@ -15,7 +17,7 @@ export default function AllocationDetailPage() {
     const allocation = allocations.find((a) => a._id === id);
     if (!allocation && isLoading) {
         return (
-            <div role="status" aria-label="Loading" className="flex justify-center py-20">
+            <div role="status" aria-label={t("common.loadingShort")} className="flex justify-center py-20">
                 <div className="w-7 h-7 border-2 border-[var(--brand-500)] border-t-transparent rounded-full animate-spin" />
             </div>
         );
@@ -61,13 +63,13 @@ export default function AllocationDetailPage() {
                         <Sprout size={16} style={{ color: "var(--brand-600)" }} /> {domain.terms.item}
                     </h2>
                     <dl className="grid grid-cols-[140px_1fr] gap-y-3 text-sm">
-                        <dt style={{ color: "var(--text-muted)" }}>Name</dt>
+                        <dt style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</dt>
                         <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{allocation.itemName ?? "Unknown item"}</dd>
                         {item && (
                             <>
-                                <dt style={{ color: "var(--text-muted)" }}>Status</dt>
+                                <dt style={{ color: "var(--text-muted)" }}>{t("allocationDetail.status")}</dt>
                                 <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{item.status}</dd>
-                                <dt style={{ color: "var(--text-muted)" }}>Total Quantity</dt>
+                                <dt style={{ color: "var(--text-muted)" }}>{t("allocationDetail.totalQuantity")}</dt>
                                 <dd className="font-mono font-medium tabular-nums" style={{ color: "var(--text-primary)" }}>{(item.quantity ?? 0).toLocaleString()} units</dd>
                             </>
                         )}
@@ -77,16 +79,16 @@ export default function AllocationDetailPage() {
                 {/* Warehouse info */}
                 <div className="card p-5">
                     <h2 className="font-semibold font-display flex items-center gap-2 mb-4" style={{ color: "var(--text-primary)" }}>
-                        <Warehouse size={16} style={{ color: "var(--accent)" }} /> Warehouse
+                        <Warehouse size={16} style={{ color: "var(--accent)" }} /> {t("allocationDetail.warehouse")}
                     </h2>
                     <dl className="grid grid-cols-[140px_1fr] gap-y-3 text-sm">
-                        <dt style={{ color: "var(--text-muted)" }}>Name</dt>
+                        <dt style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</dt>
                         <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{allocation.warehouseName ?? "Unknown warehouse"}</dd>
                         {warehouse && (
                             <>
-                                <dt style={{ color: "var(--text-muted)" }}>Location</dt>
+                                <dt style={{ color: "var(--text-muted)" }}>{t("allocationDetail.location")}</dt>
                                 <dd className="font-medium" style={{ color: "var(--text-primary)" }}>{warehouse.location}</dd>
-                                <dt style={{ color: "var(--text-muted)" }}>Current Utilization</dt>
+                                <dt style={{ color: "var(--text-muted)" }}>{t("allocationDetail.currentUtilization")}</dt>
                                 <dd className="font-mono font-medium tabular-nums" style={{ color: "var(--text-primary)" }}>{whUtil}%</dd>
                             </>
                         )}
@@ -96,22 +98,22 @@ export default function AllocationDetailPage() {
 
             {/* Allocation details */}
             <div className="card p-5">
-                <h2 className="font-semibold font-display mb-4" style={{ color: "var(--text-primary)" }}>Allocation Summary</h2>
+                <h2 className="font-semibold font-display mb-4" style={{ color: "var(--text-primary)" }}>{t("allocationDetail.allocationSummary")}</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <p className="text-xs mb-1" style={{ color: "var(--text-muted)" }}>Allocated Quantity</p>
+                        <p className="text-xs mb-1" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.allocatedQuantity")}</p>
                         <p className="font-display text-xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>
                             {(allocation.allocatedQuantity ?? 0).toLocaleString()} <span className="text-sm font-normal text-[var(--text-muted)]">units</span>
                         </p>
                     </div>
                     <div>
-                        <p className="text-xs mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Calendar size={12} /> Recorded At</p>
+                        <p className="text-xs mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Calendar size={12} /> {t("allocationDetail.recordedAt")}</p>
                         <p className="text-sm font-mono font-medium" style={{ color: "var(--text-secondary)" }}>
                             {new Date(allocation.createdAt).toLocaleDateString()} · {new Date(allocation.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                         </p>
                     </div>
                     <div>
-                        <p className="text-xs mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><User size={12} /> Allocated By</p>
+                        <p className="text-xs mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><User size={12} /> {t("allocationDetail.allocatedBy")}</p>
                         <p className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>{allocation.createdByName ?? "—"}</p>
                     </div>
                 </div>
@@ -120,14 +122,14 @@ export default function AllocationDetailPage() {
             {/* Resources consumed */}
             {linkedResources.length > 0 && (
                 <div className="card p-5">
-                    <h2 className="font-semibold font-display mb-4" style={{ color: "var(--text-primary)" }}>Resources Consumed</h2>
+                    <h2 className="font-semibold font-display mb-4" style={{ color: "var(--text-primary)" }}>{t("allocationDetail.resourcesConsumed")}</h2>
                     <table className="w-full text-sm">
                         <thead>
                             <tr style={{ borderBottom: "1px solid var(--border)" }}>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Resource</th>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Per Unit</th>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Total Used</th>
-                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>Remaining Stock</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.resource")}</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.perUnit")}</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("heatmap.totalUsed")}</th>
+                                <th scope="col" className="text-left py-2 font-medium" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.remainingStock")}</th>
                             </tr>
                         </thead>
                         <tbody>
