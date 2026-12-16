@@ -16,6 +16,7 @@ import CsvImportModal from "../components/CsvImportModal";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import { exportBarcodeLabels } from "../utils/labelExport";
 import { exportToExcel } from "../utils/exportUtils";
+import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
@@ -365,7 +366,9 @@ function ResourceLinkPanel({ item, resources, itemResources, onLink, onUnlink, c
 
 export default function ItemsPage() {
   const { t } = useTranslation();
-  const { items, resources, itemResources, allocations, createItem, updateItem, deleteItem, linkResource, unlinkResource, isLoading } = useData();
+  const { items: allItems, resources, itemResources, allocations, createItem, updateItem, deleteItem, linkResource, unlinkResource, isLoading } = useData();
+  const { hidden, deleteWithUndo } = useDeferredDelete();
+  const items = useMemo(() => allItems.filter((c) => !hidden.has(c._id)), [allItems, hidden]);
   const { currentOrgId, selectedOrganization } = useOrganization();
   const bulkImportItems = useMutation(api.imports.bulkImportItems);
   const customFieldDefs = useQuery(
@@ -483,9 +486,7 @@ export default function ItemsPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    const err = await deleteItem(deleteTarget._id);
-    if (err) { addToast(err, "error"); return; }
-    addToast(t("items.itemDeleted"), "success");
+    deleteWithUndo({ ids: [deleteTarget._id], message: t("items.itemDeleted"), run: deleteItem });
   }
 
   // Optimistic UI update for status changes (rolled back if the server rejects it)
@@ -548,19 +549,7 @@ export default function ItemsPage() {
   }
 
   async function handleBulkDelete() {
-    const errors: string[] = [];
-    for (const itemId of selectedItems) {
-      const err = await deleteItem(itemId);
-      if (err) errors.push(err);
-    }
-    
-    const deleted = selectedItems.size - errors.length;
-    if (errors.length > 0) {
-      addToast(t("common.deletedPartial", { done: deleted, total: selectedItems.size, error: errors[0] }), "error");
-    } else {
-      addToast(t("items.deletedCount", { count: deleted }), "success");
-    }
-    
+    deleteWithUndo({ ids: [...selectedItems], message: t("items.deletedCount", { count: selectedItems.size }), run: deleteItem });
     setSelectedItems(new Set());
     setBulkSelectMode(false);
   }
@@ -987,7 +976,7 @@ export default function ItemsPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         title={t("items.deleteItem")}
-        message={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}
+        message={`Delete "${deleteTarget?.name}"? You can undo this for a few seconds afterwards.`}
       />
 
       <BarcodeScannerModal

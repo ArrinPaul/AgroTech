@@ -194,6 +194,10 @@ export const hi: DeepStrings<Messages> = {
     allocationHint: "कौन-सी चीज़ कहाँ है, यह जानने के लिए वस्तु को गोदाम में आवंटित करें।",
   },
   common: {
+    undo: {
+      label: "पूर्ववत करें",
+      failed: "हटाया नहीं जा सका।",
+    },
     more: "और",
     save: "सहेजें",
     cancel: "रद्द करें",

@@ -16,6 +16,7 @@ import CsvImportModal from "../components/CsvImportModal";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import { exportBarcodeLabels } from "../utils/labelExport";
 import { exportToExcel } from "../utils/exportUtils";
+import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
@@ -490,7 +491,9 @@ function PurchaseOrdersModal({
 
 export default function ResourcesPage() {
   const { t } = useTranslation();
-  const { resources, createResource, updateResource, deleteResource, adjustStock, isLoading } = useData();
+  const { resources: allResources, createResource, updateResource, deleteResource, adjustStock, isLoading } = useData();
+  const { hidden, deleteWithUndo } = useDeferredDelete();
+  const resources = useMemo(() => allResources.filter((r) => !hidden.has(r._id)), [allResources, hidden]);
   const { currentOrgId, selectedOrganization } = useOrganization();
   const bulkImportResources = useMutation(api.imports.bulkImportResources);
   const suppliers = useQuery(api.suppliers.listSuppliers, currentOrgId ? { organizationId: currentOrgId } : "skip");
@@ -580,9 +583,7 @@ export default function ResourcesPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    const err = await deleteResource(deleteTarget._id);
-    if (err) { addToast(err, "error"); return; }
-    addToast(t("resources.resourceDeleted"), "success");
+    deleteWithUndo({ ids: [deleteTarget._id], message: t("resources.resourceDeleted"), run: deleteResource });
   }
 
   async function handleAdjust(delta: number) {
@@ -610,17 +611,7 @@ export default function ResourcesPage() {
   }
 
   async function handleBulkDelete() {
-    const errors: string[] = [];
-    for (const id of selectedResources) {
-      const err = await deleteResource(id);
-      if (err) errors.push(err);
-    }
-    const deleted = selectedResources.size - errors.length;
-    if (errors.length > 0) {
-      addToast(t("common.deletedPartial", { done: deleted, total: selectedResources.size, error: errors[0] }), "error");
-    } else {
-      addToast(t("resources.deletedCount", { count: deleted }), "success");
-    }
+    deleteWithUndo({ ids: [...selectedResources], message: t("resources.deletedCount", { count: selectedResources.size }), run: deleteResource });
     setSelectedResources(new Set());
     setBulkSelectMode(false);
   }
@@ -1002,7 +993,7 @@ export default function ResourcesPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         title={t("resources.deleteResource")}
-        message={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}
+        message={`Delete "${deleteTarget?.name}"? You can undo this for a few seconds afterwards.`}
       />
 
       <BarcodeScannerModal

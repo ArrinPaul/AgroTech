@@ -190,6 +190,10 @@ export const en = {
     allocationHint: "Allocate an item to a warehouse to track what is where.",
   },
   common: {
+    undo: {
+      label: "Undo",
+      failed: "Could not delete.",
+    },
     more: "More",
     save: "Save",
     cancel: "Cancel",

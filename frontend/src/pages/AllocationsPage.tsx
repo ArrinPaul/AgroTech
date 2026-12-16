@@ -14,6 +14,7 @@ import { getFriendlyErrorMessage } from "../utils/errors";
 import { exportToExcel } from "../utils/exportUtils";
 import { getDomainConfig } from "../config/domain";
 import Modal from "../components/Modal";
+import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
@@ -378,7 +379,9 @@ function TransferForm({
 
 export default function AllocationsPage() {
   const { t } = useTranslation();
-  const { allocations, deallocate, isLoading } = useData();
+  const { allocations: allAllocations, deallocate, isLoading } = useData();
+  const { hidden, deleteWithUndo } = useDeferredDelete();
+  const allocations = useMemo(() => allAllocations.filter((a) => !hidden.has(a._id)), [allAllocations, hidden]);
   const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const { addToast } = useToast();
@@ -453,9 +456,7 @@ export default function AllocationsPage() {
 
   async function handleDeallocate() {
     if (!deallocateTarget) return;
-    const err = await deallocate(deallocateTarget._id);
-    if (err) { addToast(err, "error"); return; }
-    addToast(t("allocations.allocationRemovedCapacityAndResources"), "info");
+    deleteWithUndo({ ids: [deallocateTarget._id], message: t("allocations.allocationRemovedCapacityAndResources"), run: deallocate });
   }
 
   // Bulk operations
@@ -476,14 +477,7 @@ export default function AllocationsPage() {
   }
 
   async function handleBulkDeallocate() {
-    const errors: string[] = [];
-    for (const id of selectedAllocations) {
-      const err = await deallocate(id);
-      if (err) errors.push(err);
-    }
-    const done = selectedAllocations.size - errors.length;
-    if (errors.length > 0) addToast(t("allocations.deallocatedPartial", { done, total: selectedAllocations.size, error: errors[0] }), "error");
-    else addToast(t("allocations.deallocatedCount", { count: done }), "info");
+    deleteWithUndo({ ids: [...selectedAllocations], message: t("allocations.deallocatedCount", { count: selectedAllocations.size }), run: deallocate });
     setSelectedAllocations(new Set());
     setBulkSelectMode(false);
   }

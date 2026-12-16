@@ -13,6 +13,7 @@ import { useToast } from "../components/Toast";
 import { validateStringLength, validateNumberRange } from "../utils/security";
 import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
+import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
@@ -204,7 +205,9 @@ function WarehouseBinsModal({
 
 export default function WarehousesPage() {
   const { t } = useTranslation();
-  const { warehouses, createWarehouse, updateWarehouse, deleteWarehouse, isLoading } = useData();
+  const { warehouses: allWarehouses, createWarehouse, updateWarehouse, deleteWarehouse, isLoading } = useData();
+  const { hidden, deleteWithUndo } = useDeferredDelete();
+  const warehouses = useMemo(() => allWarehouses.filter((w) => !hidden.has(w._id)), [allWarehouses, hidden]);
   const { currentOrgId } = useOrganization();
   const bulkImportWarehouses = useMutation(api.imports.bulkImportWarehouses);
   const { canManage } = usePermissions();
@@ -272,9 +275,7 @@ export default function WarehousesPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    const err = await deleteWarehouse(deleteTarget._id);
-    if (err) { addToast(err, "error"); return; }
-    addToast(t("warehouses.warehouseDeleted"), "success");
+    deleteWithUndo({ ids: [deleteTarget._id], message: t("warehouses.warehouseDeleted"), run: deleteWarehouse });
   }
 
   // Bulk operations
@@ -295,17 +296,7 @@ export default function WarehousesPage() {
   }
 
   async function handleBulkDelete() {
-    const errors: string[] = [];
-    for (const id of selectedWarehouses) {
-      const err = await deleteWarehouse(id);
-      if (err) errors.push(err);
-    }
-    const deleted = selectedWarehouses.size - errors.length;
-    if (errors.length > 0) {
-      addToast(t("common.deletedPartial", { done: deleted, total: selectedWarehouses.size, error: errors[0] }), "error");
-    } else {
-      addToast(t("warehouses.deletedCount", { count: deleted }), "success");
-    }
+    deleteWithUndo({ ids: [...selectedWarehouses], message: t("warehouses.deletedCount", { count: selectedWarehouses.size }), run: deleteWarehouse });
     setSelectedWarehouses(new Set());
     setBulkSelectMode(false);
   }
@@ -595,7 +586,7 @@ export default function WarehousesPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         title={t("warehouses.deleteWarehouse")}
-        message={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}
+        message={`Delete "${deleteTarget?.name}"? You can undo this for a few seconds afterwards.`}
       />
     </div>
   );

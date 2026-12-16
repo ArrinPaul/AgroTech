@@ -3,13 +3,21 @@ import { CheckCircle, AlertTriangle, XCircle, Info, X } from "lucide-react";
 
 type ToastType = "success" | "error" | "warning" | "info";
 
+export interface ToastOptions {
+  /** A button shown in the toast, for example Undo. The toast closes when it is clicked. */
+  action?: { label: string; onClick: () => void };
+  /** How long the toast stays, in milliseconds (default 4000). */
+  duration?: number;
+}
+
 interface Toast {
   id: number;
   message: string;
   type: ToastType;
+  action?: ToastOptions["action"];
 }
 
-const ToastContext = createContext<{ addToast: (message: string, type: ToastType) => void }>({ addToast: () => {} });
+const ToastContext = createContext<{ addToast: (message: string, type: ToastType, options?: ToastOptions) => void }>({ addToast: () => {} });
 
 export function useToast() {
   return useContext(ToastContext);
@@ -47,10 +55,10 @@ const toastStyles: Record<ToastType, { bg: string; border: string; text: string;
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const addToast = useCallback((message: string, type: ToastType) => {
-    const toastId = Date.now();
-    setToasts((prev) => [...prev, { id: toastId, message, type }]);
-    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== toastId)), 4000);
+  const addToast = useCallback((message: string, type: ToastType, options?: ToastOptions) => {
+    const toastId = Date.now() + Math.random();
+    setToasts((prev) => [...prev, { id: toastId, message, type, action: options?.action }]);
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== toastId)), options?.duration ?? 4000);
   }, []);
 
   return (
@@ -85,6 +93,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             >
               <Icon size={18} style={{ color: s.icon, flexShrink: 0 }} />
               <span style={{ flex: 1 }}>{t.message}</span>
+              {t.action && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    t.action?.onClick();
+                    setToasts((prev) => prev.filter((x) => x.id !== t.id));
+                  }}
+                  className="btn btn-secondary px-2.5 py-1 text-xs"
+                >
+                  {t.action.label}
+                </button>
+              )}
               <button
                 onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
                 style={{
