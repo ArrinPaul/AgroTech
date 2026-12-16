@@ -266,6 +266,23 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 label { font-family: var(--font-mono); letter-spacing: 0.05em; }
 .eyebrow { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-text); }
 
+/* ── Interaction polish ────────────────────────────────────────── */
+:focus-visible { outline: 3px solid #C8442B; outline-offset: 2px; border-radius: 2px; }
+.dark :focus-visible { outline-color: #F2B84B; }
+.btn { transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--edge-shadow); }
+.btn:active:not(:disabled) { transform: none; box-shadow: none; }
+.btn-ghost:hover:not(:disabled) { box-shadow: none; transform: none; }
+/* page content eases in, one block after the next */
+.page-enter > * { animation: riseIn 320ms var(--ease-out) both; }
+.page-enter > *:nth-child(2) { animation-delay: 40ms; }
+.page-enter > *:nth-child(3) { animation-delay: 80ms; }
+.page-enter > *:nth-child(4) { animation-delay: 120ms; }
+.page-enter > *:nth-child(n+5) { animation-delay: 160ms; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.table-row { cursor: default; }
+tbody tr:hover td { background: var(--surface-hover); }
+
 /* ── Buttons ───────────────────────────────────────────────────── */
 .btn {
   display: inline-flex;

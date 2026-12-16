@@ -4,13 +4,14 @@ def page(fname,title,body,desc):
     nav="".join(f'<a href="{h}"{" aria-current=\"page\"" if h==fname else ""}>{t}</a>' for h,t in NAV)
     html=f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>try{{var t=localStorage.getItem('sl_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}}catch(e){{}}</script><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title}</title><meta name="description" content="{desc}"><link rel="stylesheet" href="site.css"></head>
+<title>{title}</title><meta name="description" content="{desc}"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%231d1a14%27/%3E%3Crect x=%277%27 y=%278%27 width=%2718%27 height=%273%27 fill=%27%23f2b84b%27/%3E%3Crect x=%277%27 y=%2714%27 width=%2718%27 height=%273%27 fill=%27%23f3ecd9%27/%3E%3Crect x=%277%27 y=%2720%27 width=%2711%27 height=%273%27 fill=%27%23f3ecd9%27/%3E%3C/svg%3E"><link rel="stylesheet" href="site.css"></head>
 <body>
-<div class="wrap"><header class="nav"><a class="brand" href="index.html">StockLedger</a><nav aria-label="Main">{nav}<button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button></nav></header></div>
-<main>{body}</main>
+<a class="skip" href="#main">Skip to content</a>
+<div class="topbar"><div class="wrap"><header class="nav"><a class="brand" href="index.html">StockLedger</a><nav aria-label="Main">{nav}<button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button></nav></header></div></div>
+<main id="main">{body}</main>
 <footer><div class="wrap"><span>StockLedger · inventory and warehouse software for small operators</span>
 <span>{"".join(f'<a href="{h}">{t}</a>' for h,t in NAV)}</span></div></footer>
-<script>document.querySelector('.theme-toggle').addEventListener('click',function(){{var h=document.documentElement,n=h.dataset.theme==='dark'?'light':'dark';h.dataset.theme=n;try{{localStorage.setItem('sl_theme',n)}}catch(e){{}}}})</script></body></html>'''
+<script src="site.js"></script></body></html>'''
     io.open(fname,"w",encoding="utf8").write(html)
 
 # ---------- HOME ----------
@@ -76,6 +77,13 @@ home='''
  </div>
 </section></div>
 
+<div class="wrap"><section class="day"><span class="eyebrow">A day in the stockroom</span><h2>Four moments, one set of numbers.</h2>
+<ol class="daylist">
+<li class="rv"><b>08:10</b><h3>A pallet arrives</h3><p>Receive it against the purchase order. The bay it goes to is checked for room first.</p></li>
+<li class="rv"><b>10:30</b><h3>An order is reserved</h3><p>Stock is set aside, so two orders cannot claim the same units.</p></li>
+<li class="rv"><b>14:00</b><h3>Someone counts a bin</h3><p>The variance is shown. A manager approves it, and the fix lands as a new line.</p></li>
+<li class="rv"><b>17:45</b><h3>The day closes</h3><p>Every change has a name and a time. Ask the audit log, not the room.</p></li>
+</ol></section></div>
 <section class="band cta-band"><div class="wrap"><span class="eyebrow">Early access</span><h2>Tell us about your stockroom.</h2>
 <p class="lead" style="margin-bottom:30px">A few lines about what you store and how you track it now is enough to start.</p>
 <a class="btn" href="contact.html">Request early access</a></div></section>
@@ -163,5 +171,12 @@ contact='''
 </ol>
 <div class="sheet small" style="margin-top:36px"><h4>Useful to mention</h4>
 <ul class="ask"><li>What you store, and roughly how many items</li><li>How many bays, shelves or rooms</li><li>How you count and track stock today</li><li>What goes wrong most often</li></ul></div></div></div></div>
+<div class="wrap"><section class="faq"><span class="eyebrow">Questions people ask</span><h2>Short answers.</h2>
+<details><summary>Do I need to install anything?</summary><p>No. StockLedger is a web app. Open it in a browser on a desk computer, a tablet or a phone.</p></details>
+<details><summary>Can I bring my existing spreadsheet?</summary><p>Yes. You can import items from CSV or Excel, and export them again whenever you want.</p></details>
+<details><summary>Who can see my stock?</summary><p>Only the people in your organization. Each organization is kept apart from every other, and people join by accepting an invitation.</p></details>
+<details><summary>Does it work in Hindi?</summary><p>Yes. The app is available in English and Hindi, and each person picks their own language.</p></details>
+<details><summary>What does it cost?</summary><p>Pricing is not set yet. We will talk about it with you during early access.</p></details>
+</section></div>
 '''
 page("contact.html","Contact — StockLedger",contact,"Request early access to StockLedger.")

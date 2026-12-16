@@ -83,7 +83,7 @@ input:focus,select:focus,textarea:focus,a:focus-visible,.btn:focus-visible{outli
 .steps li{padding:18px 0;border-top:1px solid var(--edge)}
 .steps b{font:700 14px var(--mono);color:var(--red);display:block}
 @media(max-width:1000px){
- body:before{left:22px}.wrap{padding:0 22px 0 48px}
+ .wrap{padding:0 24px}
  h1,.pagehead h1{font-size:48px}h2{font-size:36px}.cta-band h2{font-size:38px}
  .hero,.split,.contact,.who,.also,.feat{grid-template-columns:1fr;gap:28px}.split.flip>:first-child{order:0}
  .nav nav a{margin-left:14px;font-size:12px}.hero .stamp{position:static;margin-top:26px}
@@ -121,3 +121,64 @@ html[data-theme=dark] .btn.ghost:hover{background:#f3ecd9;color:#17140e}
 html[data-theme=dark] .cta-band .btn{background:var(--hl);color:#1d1a14;border-color:var(--hl)}
 html[data-theme=dark] .stamp{background:var(--paper)}
 @media(prefers-reduced-motion:reduce){body{transition:none}}
+
+/* ---------- v9: UX, motion, mobile ---------- */
+html{overflow-x:hidden}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--paper);padding:10px 16px;font:600 14px var(--mono);z-index:50}
+.skip:focus{left:8px}
+.topbar{position:sticky;top:0;z-index:20;background:var(--paper);transition:box-shadow .2s,border-color .2s;border-bottom:1px solid transparent}
+.topbar.scrolled{border-bottom-color:var(--line);box-shadow:0 6px 18px -12px rgba(0,0,0,.35)}
+header.nav{padding:18px 0}
+.nav nav a{transition:color .15s}
+.btn,.sheet,.theme-toggle,.link{transition:transform .18s cubic-bezier(.16,1,.3,1),box-shadow .18s cubic-bezier(.16,1,.3,1),background .15s,color .15s,border-color .15s}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--sh)}
+.btn:active{transform:translate(0,0);box-shadow:none}
+.sheet:hover{box-shadow:11px 11px 0 var(--sh)}
+.sheet.tilt:hover{transform:rotate(.4deg)}
+/* scroll reveal (only when JS is on) */
+.js .rv,.js .feat,.js .split>*,.js .who>div,.js .also>div{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s cubic-bezier(.16,1,.3,1)}
+.js .in{opacity:1!important;transform:none!important}
+.js .sheet.tilt.in{transform:rotate(1.4deg)!important}
+/* a day in the stockroom */
+.day h2{max-width:720px}
+.daylist{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:34px;counter-reset:none}
+.daylist li{border-top:1px solid var(--line);padding-top:18px;position:relative}
+.daylist li:before{content:"";position:absolute;left:0;top:-5px;width:9px;height:9px;background:var(--red)}
+.daylist b{font:700 14px var(--mono);color:var(--red);display:block;margin-bottom:8px}
+.daylist h3{font-size:22px}
+.daylist p{font-size:17px;color:var(--soft)}
+/* faq */
+.faq{max-width:820px}
+.faq h2{margin-bottom:18px}
+.faq details{border-top:1px solid var(--line);padding:18px 0}
+.faq details:last-of-type{border-bottom:1px solid var(--line)}
+.faq summary{font:700 22px var(--serif);cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"+";font:700 24px var(--mono);color:var(--red);transition:transform .2s}
+.faq details[open] summary:after{transform:rotate(45deg)}
+.faq p{margin-top:10px;color:var(--soft);max-width:640px}
+/* form states */
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red);box-shadow:4px 4px 0 var(--red)}
+input:user-invalid,textarea:user-invalid{border-color:var(--red)}
+/* mobile */
+@media(max-width:1000px){
+ .daylist{grid-template-columns:1fr 1fr}
+ section{padding:64px 0}
+}
+@media(max-width:640px){
+ header.nav{flex-wrap:wrap;gap:10px 16px;padding:14px 0}
+ .nav nav{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;width:100%}
+ .nav nav a{margin-left:0}
+ .theme-toggle{margin-left:auto}
+ h1,.pagehead h1{font-size:40px}h2{font-size:30px}.cta-band h2{font-size:32px}
+ .lead{font-size:20px}
+ .sheet.tilt{transform:none}.js .sheet.tilt.in{transform:none!important}
+ .sheet{box-shadow:5px 5px 0 var(--sh);padding:20px}
+ .hero .stamp{position:static;display:inline-block;margin-top:18px}
+ .daylist{grid-template-columns:1fr}
+ .feat{padding:36px 0}
+ .feat .no{font-size:40px}
+ .actions{gap:16px}
+ .faq summary{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){.js .rv,.js .feat,.js .split>*,.js .who>div,.js .also>div{opacity:1;transform:none;transition:none}.btn:hover,.sheet:hover{transform:none}}
