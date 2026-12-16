@@ -12,6 +12,6 @@ export default defineConfig({
   root: path.resolve(here, ".."),
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "convex/react": path.resolve(here, "convexStub.tsx") } },
-  server: { port: 5190, fs: { allow: [path.resolve(here, "../..")] }, open: "/demo/index.html" },
+  server: { port: 5190, fs: { allow: [path.resolve(here, "../..")] }, open: process.env.CI ? false : "/demo/index.html" },
   appType: "mpa",
 });

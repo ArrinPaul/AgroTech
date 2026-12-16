@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "verify": "npm run lint && npx tsc -b && npx vite build",
     "test:e2e": "playwright test",
+    "test:demo": "playwright test -c playwright.demo.config.ts",
     "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
