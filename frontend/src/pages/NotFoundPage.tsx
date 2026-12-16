@@ -33,7 +33,7 @@ export default function NotFoundPage() {
             </div>
             <div>
               <p className="text-xs font-mono font-semibold text-[var(--text-muted)]">
-                Error 404 · Route Not Found
+                Error 404 · Page not found
               </p>
               <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-1">
                 {t("notFound.workspacePageNotFound")}

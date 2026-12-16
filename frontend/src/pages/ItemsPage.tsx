@@ -710,13 +710,13 @@ export default function ItemsPage() {
       {/* Summary Strip */}
       {items.length > 0 && (() => {
         const totalQty = items.reduce((s, c) => s + (c.quantity ?? 0), 0);
-        const readyCount = items.filter((c) => c.status === "HARVESTED" || c.status === "STORED").length;
-        const readyQty = items.filter((c) => c.status === "HARVESTED" || c.status === "STORED").reduce((s, c) => s + (c.quantity ?? 0), 0);
+        const readyCount = items.filter((c) => c.status === "HARVESTED" || c.status === "STORED" || c.status === "READY").length;
+        const readyQty = items.filter((c) => c.status === "HARVESTED" || c.status === "STORED" || c.status === "READY").reduce((s, c) => s + (c.quantity ?? 0), 0);
         return (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <KPI label={t("items.trackedVarieties")} value={items.length} meta={`${itemResources.length} resource links`} icon={<BookOpen size={17} />} />
             <KPI label={t("items.totalVolume")} value={`${totalQty.toLocaleString()} units`} meta="Across all stages" icon={<Package size={17} />} />
-            <KPI label={t("items.harvestedStored")} value={`${readyQty.toLocaleString()} units`} meta={`${readyCount} ready batches`} icon={<Warehouse size={17} />} />
+            <KPI label={t("items.harvestedStored")} value={`${readyQty.toLocaleString()} units`} meta={`${readyCount} batches in stock`} icon={<Warehouse size={17} />} />
           </div>
         );
       })()}

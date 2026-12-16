@@ -3,6 +3,14 @@ import type { ReactNode } from "react";
 import { BookOpen } from "lucide-react";
 import { BRAND } from "../../config/brand";
 
+// Illustrative sample rows for the side panel (not real data).
+const SAMPLE_LEDGER = [
+  ["Bearing 6204", "Bay A", "+420"],
+  ["Pallet wrap 500mm", "Bay A", "+88"],
+  ["Hydraulic hose 2m", "Bay B", "-12"],
+  ["Gasket kit G-12", "Cold room", "+30"],
+];
+
 interface AuthShellProps {
   eyebrow: string;
   headline: string;
@@ -31,19 +39,38 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
             <BookOpen size={18} />
           </div>
           <div>
-            <p className="font-display font-bold text-base leading-none" style={{ color: "var(--rail-text)" }}>
+            <p className="font-display font-semibold text-base leading-none" style={{ color: "var(--rail-text)" }}>
               {BRAND.name}
             </p>
             <p className="text-xs mt-1" style={{ color: "var(--rail-text-muted)" }}>{BRAND.tagline}</p>
           </div>
         </div>
 
-        <div className="space-y-3 max-w-md my-auto py-8">
+        <div className="space-y-3 max-w-lg my-auto py-8">
           <p className="text-xs font-mono " style={{ color: "var(--highlight)" }}>{eyebrow}</p>
-          <h1 className="font-display text-3xl xl:text-4xl font-bold tracking-tight leading-[1.15]" style={{ color: "var(--rail-text)" }}>
+          <h1 className="font-display text-3xl xl:text-4xl font-semibold tracking-tight leading-[1.15]" style={{ color: "var(--rail-text)" }}>
             {headline}
           </h1>
           <p className="text-sm leading-relaxed" style={{ color: "var(--rail-text-muted)" }}>{description}</p>
+          <div
+            aria-hidden="true"
+            className="mt-8 rounded-xl border p-4 font-mono text-xs"
+            style={{ borderColor: "var(--rail-border)", background: "var(--rail-surface)", color: "var(--rail-text-muted)" }}
+          >
+            {SAMPLE_LEDGER.map(([name, place, qty], i) => (
+              <div
+                key={name}
+                className="flex items-center justify-between py-2"
+                style={i ? { borderTop: "1px dashed var(--rail-border)" } : undefined}
+              >
+                <span style={{ color: "var(--rail-text)" }}>{name}</span>
+                <span className="flex items-center gap-4">
+                  <span>{place}</span>
+                  <span className="tabular-nums w-10 text-right" style={{ color: qty.startsWith("-") ? "var(--status-danger-text)" : "var(--status-success-text)" }}>{qty}</span>
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
 
         <p className="text-xs" style={{ color: "var(--rail-text-muted)" }}>
