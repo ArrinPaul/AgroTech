@@ -14,6 +14,12 @@ const STATUS_COLORS: Record<string, string> = {
   QA_HOLD: "var(--chart-danger)",
 };
 
+/** "QA_HOLD" -> "QA hold" */
+function readable(code: string) {
+  const words = code.toLowerCase().split("_");
+  return words.map((w, i) => (w === "qa" ? "QA" : i === 0 ? w[0].toUpperCase() + w.slice(1) : w)).join(" ");
+}
+
 interface ItemStatusData {
   name: string;
   value: number;
@@ -39,7 +45,7 @@ export default function ItemPieChart({ data }: { data: ItemStatusData[] }) {
               className="w-2.5 h-2.5 rounded-sm flex-shrink-0"
               style={{ background: STATUS_COLORS[entry.name] ?? "var(--text-muted)" }}
             />
-            <span className="text-[var(--text-secondary)]">{entry.name}</span>
+            <span className="text-[var(--text-secondary)]">{readable(entry.name)}</span>
             <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)] ml-auto pl-3">
               {entry.value}
             </span>

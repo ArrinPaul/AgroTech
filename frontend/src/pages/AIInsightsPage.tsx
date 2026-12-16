@@ -126,7 +126,7 @@ export default function AIInsightsPage() {
     <div className="space-y-5">
       <PageHeader
         title={t("aiInsights.aiInsightsForecasting")}
-        description="Capacity balance, depletion timelines, and seasonal storage projections."
+        description={t("pageText.aiInsightsSubtitle")}
         actions={
           dismissed.size > 0 && activeTab === "insights" ? (
             <Button variant="secondary" size="sm" onClick={() => setDismissed(new Set())}>

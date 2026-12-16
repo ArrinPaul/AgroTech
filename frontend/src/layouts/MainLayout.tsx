@@ -346,6 +346,7 @@ export default function MainLayout() {
         className="fixed inset-y-0 left-0 z-50 w-[248px] flex flex-col transition-transform duration-200 md:hidden"
         style={{
           background: "var(--rail-bg)",
+          borderRight: "1px solid var(--rail-border)",
           transform: mobileOpen ? "translateX(0)" : "translateX(-100%)",
         }}
       >

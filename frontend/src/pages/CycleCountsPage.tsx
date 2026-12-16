@@ -191,7 +191,7 @@ export default function CycleCountsPage() {
     <div className="space-y-6">
       <PageHeader
         title={t("cycleCounts.cycleCountsStockAdjustments")}
-        description="Audit physical inventory against expected stock and approve variance adjustments through the ledger"
+        description={t("pageText.cycleCountsSubtitle")}
         actions={
           <Button onClick={() => setCreateOpen(true)}>
             <Plus size={15} /> {t("cycleCounts.newCycleCount")}

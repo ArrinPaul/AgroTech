@@ -360,7 +360,7 @@ export default function DashboardPage() {
       case "warehouse_util_chart":
         return (
           <Card>
-            <CardHeader title={t("dashboard.warehouseUtilization")} description="Used vs. available capacity per facility" />
+            <CardHeader title={t("dashboard.warehouseUtilization")} description={t("pageText.utilizationSubtitle")} />
             <CardBody>
               <Suspense fallback={<ChartFallback />}>
                 <LazyWarehouseChart data={warehouseUtilData} />
@@ -372,7 +372,7 @@ export default function DashboardPage() {
       case "item_pie_chart":
         return (
           <Card>
-            <CardHeader title={`${domain.terms.item} status distribution`} description="Count of batches by lifecycle stage" />
+            <CardHeader title={`${domain.terms.item} status distribution`} description={t("pageText.statusSubtitle")} />
             <CardBody>
               <Suspense fallback={<ChartFallback />}>
                 <LazyItemPieChart data={itemStatusData} />
@@ -384,7 +384,7 @@ export default function DashboardPage() {
       case "resource_stock_chart":
         return (
           <Card>
-            <CardHeader title={t("dashboard.resourceStockLevels")} description="Current on-hand quantities" />
+            <CardHeader title={t("dashboard.resourceStockLevels")} description={t("pageText.stockSubtitle")} />
             <CardBody>
               <Suspense fallback={<ChartFallback />}>
                 <LazyResourceStockChart data={resourceData} />
@@ -396,7 +396,7 @@ export default function DashboardPage() {
       case "allocation_history_chart":
         return (
           <Card>
-            <CardHeader title={t("itemDetail.allocationHistory")} description="Daily and cumulative allocated volume" />
+            <CardHeader title={t("itemDetail.allocationHistory")} description={t("pageText.allocationSubtitle")} />
             <CardBody>
               <Suspense fallback={<ChartFallback />}>
                 <LazyAllocationHistoryChart data={allocationHistoryData} />
@@ -408,7 +408,7 @@ export default function DashboardPage() {
       case "capacity_heatmap":
         return (
           <Card>
-            <CardHeader title={t("dashboard.facilityCapacityHeatmap")} description="Utilization across all warehouses" />
+            <CardHeader title={t("dashboard.facilityCapacityHeatmap")} description={t("pageText.heatmapSubtitle")} />
             <CardBody>
               <Suspense fallback={<ChartFallback />}>
                 <LazyWarehouseHeatmap onWarehouseClick={() => navigate("/warehouses")} />
@@ -597,7 +597,7 @@ export default function DashboardPage() {
                     <EmptyState
                       icon={<GitMerge size={20} />}
                       title={t("allocations.noAllocationsYet")}
-                      description="Allocate a item batch to a warehouse to track storage usage."
+                      description={t("pageText.dashboardAllocationsEmpty")}
                       action={
                         <Button variant="secondary" size="sm" onClick={() => navigate("/allocations")}>
                           {t("dashboard.createAllocation")}
@@ -652,7 +652,7 @@ export default function DashboardPage() {
                   <EmptyState
                     icon={<BrainCircuit size={20} />}
                     title={t("dashboard.noInsightsAvailable")}
-                    description="Capacity and depletion recommendations appear automatically as records grow."
+                    description={t("pageText.dashboardInsightsEmpty")}
                   />
                 ) : (
                   <div className="space-y-2.5">

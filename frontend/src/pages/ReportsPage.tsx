@@ -244,7 +244,7 @@ export default function ReportsPage() {
         <div className="space-y-5">
             <PageHeader
                 title={t("nav.reports")}
-                description="Generate, print, and export operational reports."
+                description={t("pageText.reportsSubtitle")}
                 actions={
                     <>
                         <Button variant="secondary" onClick={() => window.print()}>

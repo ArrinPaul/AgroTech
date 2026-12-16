@@ -71,7 +71,7 @@ export default function CustomFieldsPage() {
   if (!isAdmin) {
     return (
       <div className="space-y-5">
-        <PageHeader title={t("customFieldsPage.customFields")} description="Admin access required to manage schema extensions." />
+        <PageHeader title={t("customFieldsPage.customFields")} description={t("pageText.customFieldsAdminOnly")} />
         <Card className="p-6 text-sm text-[var(--text-secondary)]">
           {t("customFieldsPage.onlyOrganizationAdministratorsCanCreate")}
         </Card>
@@ -141,7 +141,7 @@ export default function CustomFieldsPage() {
     <div className="space-y-5">
       <PageHeader
         title={t("customFieldsPage.customFields")}
-        description="Extend entities with validated metadata fields without code."
+        description={t("pageText.customFieldsSubtitle")}
         actions={
           <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <input
@@ -328,7 +328,7 @@ export default function CustomFieldsPage() {
         <EmptyState
           icon={<SlidersHorizontal size={28} />}
           title={t("customFieldsPage.noCustomFieldsDefined")}
-          description="Add a field above to customize forms, list columns, and CSV imports for this entity."
+          description={t("pageText.customFieldsEmpty")}
         />
       ) : (
         <Card className="overflow-hidden">

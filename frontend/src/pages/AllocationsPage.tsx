@@ -677,7 +677,7 @@ export default function AllocationsPage() {
         <EmptyState
           icon={<Plus size={28} />}
           title={t("allocations.noAllocationsYet")}
-          description="Allocate a item to a warehouse to see it here."
+          description={t("pageText.allocationsEmpty")}
           action={<button onClick={() => setCreateOpen(true)} className="btn btn-primary">{t("allocations.newAllocation")}</button>}
         />
       ) : (

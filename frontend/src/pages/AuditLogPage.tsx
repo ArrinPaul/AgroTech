@@ -118,7 +118,7 @@ export default function AuditLogPage() {
       {isLoading && auditLogs.length === 0 ? (
         <SkeletonTable rows={6} cols={4} />
       ) : auditLogs.length === 0 ? (
-        <EmptyState icon={<ClipboardList size={28} />} title={t("auditLog.noAuditEntriesYet")} description="Changes to warehouses, items, resources and allocations are recorded here." />
+        <EmptyState icon={<ClipboardList size={28} />} title={t("auditLog.noAuditEntriesYet")} description={t("pageText.auditEmpty")} />
       ) : (
       <div className="card overflow-hidden">
         <table className="w-full text-sm">

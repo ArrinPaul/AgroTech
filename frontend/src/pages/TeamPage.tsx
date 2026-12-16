@@ -352,7 +352,7 @@ export default function TeamPage() {
       {members === undefined ? (
         <SkeletonTable rows={4} cols={3} />
       ) : members.length === 0 ? (
-        <EmptyState icon={<Users size={28} />} title={t("team.noTeamMembersYet")} description="Members of this organization will appear here." />
+        <EmptyState icon={<Users size={28} />} title={t("team.noTeamMembersYet")} description={t("pageText.teamEmpty")} />
       ) : (
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
