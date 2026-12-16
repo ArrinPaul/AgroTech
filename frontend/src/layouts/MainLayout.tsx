@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-do
 import {
   LayoutDashboard, Warehouse, Package, PackageOpen,
   ArrowRightLeft, ScanBarcode, Receipt, ClipboardCheck, Wrench, Lightbulb, ScrollText, BarChart3,
-  Menu, X, LogOut, BookOpen as BrandIcon, Sun, Moon, Keyboard,
+  Settings as SettingsIcon, Menu, X, LogOut, BookOpen as BrandIcon, Sun, Moon, Keyboard,
   PanelLeftClose, PanelLeft, Users, SlidersHorizontal, Globe,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -41,6 +41,7 @@ const NAV = [
   { to: "/audit-log", get label() { return i18n.t("nav.auditLog"); }, icon: ScrollText, section: "Intelligence" },
   { to: "/reports", get label() { return i18n.t("nav.reports"); }, icon: BarChart3, section: "Intelligence" },
   { to: "/team", get label() { return i18n.t("nav.team"); }, icon: Users, section: "Settings" },
+  { to: "/settings", get label() { return i18n.t("nav.settings"); }, icon: SettingsIcon, section: "Settings" },
   { to: "/custom-fields", get label() { return i18n.t("nav.customFields"); }, icon: SlidersHorizontal, section: "Settings" },
 ];
 
@@ -127,6 +128,7 @@ export default function MainLayout() {
     if (item.to === "/audit-log") return { ...item, label: t("nav.auditLog") };
     if (item.to === "/reports") return { ...item, label: t("nav.reports") };
     if (item.to === "/team") return { ...item, label: t("nav.team") };
+    if (item.to === "/settings") return { ...item, label: t("nav.settings") };
     if (item.to === "/custom-fields") return { ...item, label: t("nav.customFields") };
     return item;
   });
@@ -146,6 +148,7 @@ export default function MainLayout() {
     "audit-log": "Audit log",
     reports: "Reports",
     team: "Team",
+    settings: t("nav.settings"),
   };
   const seg = location.pathname.split("/")[1] ?? "";
   const currentPage = PAGE_TITLES[seg] ?? seg.replace(/-/g, " ");

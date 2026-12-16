@@ -24,7 +24,7 @@ const ROLE_HELP: Record<Role, string> = {
   OPERATOR: "View data, allocate, adjust stock and update item status",
 };
 
-export default function TeamPage() {
+export default function TeamPage({ mode = "team" }: { mode?: "team" | "settings" }) {
   const { t } = useTranslation();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const { warehouses } = useData();
@@ -126,7 +126,7 @@ export default function TeamPage() {
   const [email, setEmail] = useState("");
   const [newRole, setNewRole] = useState<Role>("OPERATOR");
   const [adding, setAdding] = useState(false);
-  const [tab, setTab] = useState<"members" | "access" | "workspace" | "integrations">("members");
+  const [tab, setTab] = useState<"members" | "access" | "general" | "regional" | "terminology" | "categories" | "units" | "fields" | "alerts" | "integrations">(mode === "settings" ? "general" : "members");
   const [removeTarget, setRemoveTarget] = useState<{ _id: Id<"users">; name?: string; email: string } | null>(null);
 
   async function handleAdd(e: React.FormEvent) {
@@ -248,21 +248,25 @@ export default function TeamPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title={t("nav.team")}
-        description={`Members of ${selectedOrganization?.name ?? "your organization"} — your role: ${myRole ?? "…"}`}
+        title={mode === "settings" ? t("nav.settings") : t("nav.team")}
+        description={
+          mode === "settings"
+            ? t("settings.subtitle", { name: selectedOrganization?.name ?? "your organization" })
+            : `Members of ${selectedOrganization?.name ?? "your organization"} — your role: ${myRole ?? "…"}`
+        }
       />
 
-      <Tabs
-        ariaLabel="Team sections"
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: "members", label: t("team.tabMembers") },
-          { id: "access", label: t("team.tabAccess") },
-          { id: "workspace", label: t("team.tabWorkspace") },
-          { id: "integrations", label: t("team.tabIntegrations") },
-        ]}
-      />
+      {mode === "team" && (
+        <Tabs
+          ariaLabel="Team sections"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { id: "members", label: t("team.tabMembers") },
+            { id: "access", label: t("team.tabAccess") },
+          ]}
+        />
+      )}
 
       {tab === "members" && (
         <>
@@ -588,8 +592,69 @@ export default function TeamPage() {
         </>
       )}
 
-      {tab === "workspace" && (
-        <>
+      {mode === "settings" && (
+        <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+          <nav aria-label={t("settings.sections")} className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible md:sticky md:top-20 md:self-start">
+            <button
+              type="button"
+              onClick={() => setTab("general")}
+              aria-current={tab === "general" ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "general" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}>
+              {t("settings.general")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("regional")}
+              aria-current={tab === "regional" ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "regional" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}>
+              {t("settings.regional")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("terminology")}
+              aria-current={tab === "terminology" ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "terminology" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}>
+              {t("settings.terminology")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("categories")}
+              aria-current={tab === "categories" ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "categories" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}>
+              {t("settings.categories")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("units")}
+              aria-current={tab === "units" ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "units" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}>
+              {t("settings.units")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("fields")}
+              aria-current={tab === "fields" ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "fields" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}>
+              {t("settings.itemFields")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("alerts")}
+              aria-current={tab === "alerts" ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "alerts" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}>
+              {t("settings.alerts")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("integrations")}
+              aria-current={tab === "integrations" ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "integrations" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}>
+              {t("settings.integrations")}
+            </button>
+          </nav>
+          <div className="space-y-5 min-w-0">
+            {tab === "general" && (
+              <>
       <div className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -649,7 +714,10 @@ export default function TeamPage() {
           </form>
         )}
       </div>
-
+              </>
+            )}
+            {tab === "regional" && (
+              <>
       {isAdmin && (
         <form
           onSubmit={async (e) => {
@@ -705,7 +773,10 @@ export default function TeamPage() {
           </div>
         </form>
       )}
-
+              </>
+            )}
+            {tab === "terminology" && (
+              <>
       {isAdmin && (
         <form onSubmit={handleSaveTerms} className="card p-5 space-y-3">
           <div className="flex items-center justify-between">
@@ -724,7 +795,10 @@ export default function TeamPage() {
           </div>
         </form>
       )}
-
+              </>
+            )}
+            {tab === "categories" && (
+              <>
       <div className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -791,7 +865,10 @@ export default function TeamPage() {
           </div>
         )}
       </div>
-
+              </>
+            )}
+            {tab === "units" && (
+              <>
       <div className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -863,7 +940,10 @@ export default function TeamPage() {
           </div>
         )}
       </div>
-
+              </>
+            )}
+            {tab === "fields" && (
+              <>
       <div className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -923,12 +1003,10 @@ export default function TeamPage() {
           </div>
         )}
       </div>
-
-        </>
-      )}
-
-      {tab === "integrations" && (
-        <>
+              </>
+            )}
+            {tab === "alerts" && (
+              <>
       <div className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -1029,7 +1107,10 @@ export default function TeamPage() {
           })}
         </div>
       </div>
-
+              </>
+            )}
+            {tab === "integrations" && (
+              <>
       {isAdmin && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* API Keys */}
@@ -1184,8 +1265,10 @@ export default function TeamPage() {
           </div>
         </div>
       )}
-
-        </>
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       <ConfirmDialog

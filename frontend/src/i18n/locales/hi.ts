@@ -91,6 +91,7 @@ export const hi: DeepStrings<Messages> = {
     sectionOverview: "अवलोकन",
     sectionOperations: "संचालन",
     sectionIntelligence: "अंतर्दृष्टि",
+    settings: "सेटिंग",
     sectionSettings: "सेटिंग",
   },
   dashboard: {
@@ -165,6 +166,18 @@ export const hi: DeepStrings<Messages> = {
     dashboardInsightsEmpty: "जैसे-जैसे रिकॉर्ड बढ़ते हैं, क्षमता और कमी की सिफ़ारिशें अपने आप दिखती हैं।",
     reportsSubtitle: "संचालन रिपोर्ट बनाएँ, प्रिंट करें और निर्यात करें।",
     teamEmpty: "इस संगठन के सदस्य यहाँ दिखाई देंगे।",
+  },
+  settings: {
+    general: "सामान्य",
+    regional: "क्षेत्रीय",
+    terminology: "शब्दावली",
+    categories: "श्रेणियाँ",
+    units: "माप की इकाइयाँ",
+    itemFields: "वस्तु फ़ील्ड",
+    alerts: "अलर्ट नियम",
+    integrations: "API और वेबहुक",
+    sections: "सेटिंग अनुभाग",
+    subtitle: "{{name}} के लिए कॉन्फ़िगरेशन",
   },
   common: {
     more: "और",

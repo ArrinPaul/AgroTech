@@ -87,6 +87,7 @@ export const en = {
     sectionOverview: "Overview",
     sectionOperations: "Operations",
     sectionIntelligence: "Intelligence",
+    settings: "Settings",
     sectionSettings: "Settings",
   },
   dashboard: {
@@ -161,6 +162,18 @@ export const en = {
     dashboardInsightsEmpty: "Capacity and depletion recommendations appear automatically as records grow.",
     reportsSubtitle: "Generate, print, and export operational reports.",
     teamEmpty: "Members of this organization will appear here.",
+  },
+  settings: {
+    general: "General",
+    regional: "Regional",
+    terminology: "Terminology",
+    categories: "Categories",
+    units: "Units of measure",
+    itemFields: "Item fields",
+    alerts: "Alert rules",
+    integrations: "API and webhooks",
+    sections: "Settings sections",
+    subtitle: "Configuration for {{name}}",
   },
   common: {
     more: "More",
