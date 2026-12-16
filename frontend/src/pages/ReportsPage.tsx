@@ -119,7 +119,7 @@ export default function ReportsPage() {
     function handleExport() {
         if (tab === "warehouse" && warehouseReport) {
             const csv = toCSV(
-                ["Name", "Location", "Total Capacity", "Used Capacity", "Utilization %", "Status", "Allocations"],
+                ["Name", "Location", "Total capacity", "Used Capacity", "Utilization %", "Status", "Allocations"],
                 warehouseReport.warehouses.map((w) => [
                     w.name, w.location, String(w.totalCapacity), String(w.usedCapacity),
                     `${w.utilizationPercent}%`, w.status, String(w.totalAllocations)
@@ -128,7 +128,7 @@ export default function ReportsPage() {
             downloadCSV("warehouse_report.csv", csv);
         } else if (tab === "allocation" && allocationReport) {
             const csv = toCSV(
-                ["Group", "Count", "Total Quantity", "Avg Quantity"],
+                ["Group", "Count", "Total quantity", "Avg Quantity"],
                 allocationReport.groups.map((a) => [
                     a.groupKey, String(a.count), String(a.totalQuantity), String(a.avgQuantity)
                 ])
@@ -156,9 +156,9 @@ export default function ReportsPage() {
             const csv = toCSV(
                 ["Metric", "Value"],
                 [
-                    ["Total Warehouses", String(dashboardSummary.summary.totalWarehouses)],
-                    ["Total Items", String(dashboardSummary.summary.totalItems)],
-                    ["Total Allocations", String(dashboardSummary.summary.totalAllocations)],
+                    ["Total warehouses", String(dashboardSummary.summary.totalWarehouses)],
+                    ["Total items", String(dashboardSummary.summary.totalItems)],
+                    ["Total allocations", String(dashboardSummary.summary.totalAllocations)],
                     ["Avg Utilization %", String(dashboardSummary.summary.avgUtilization)],
                 ]
             );
@@ -478,7 +478,7 @@ export default function ReportsPage() {
                                     <YAxis tick={{ fontSize: 11 }} />
                                     <Tooltip />
                                     <Legend />
-                                    <Line type="monotone" dataKey="totalQuantity" name="Total Quantity" stroke="#7c3aed" strokeWidth={2} />
+                                    <Line type="monotone" dataKey="totalQuantity" name="Total quantity" stroke="#7c3aed" strokeWidth={2} />
                                     <Line type="monotone" dataKey="count" name="Count" stroke="#3b82f6" strokeWidth={2} />
                                 </LineChart>
                             </ResponsiveContainer>

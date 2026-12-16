@@ -312,7 +312,7 @@ export default function WarehousesPage() {
 
   // CSV Export
   function handleExport() {
-    const headers = ["Name", "Location", "Total Capacity", "Used Capacity", "Utilization %", "Created", ...listCustomFields.map((f) => f.name)];
+    const headers = ["Name", "Location", "Total capacity", "Used Capacity", "Utilization %", "Created", ...listCustomFields.map((f) => f.name)];
     const rows = filtered.map(w => [
       w.name,
       w.location,
@@ -336,7 +336,7 @@ export default function WarehousesPage() {
   }
 
   function handleExportExcel() {
-    const headers = ["Name", "Location", "Total Capacity", "Used Capacity", "Utilization %", "Created"];
+    const headers = ["Name", "Location", "Total capacity", "Used Capacity", "Utilization %", "Created"];
     const rows = filtered.map((w) => [
       w.name,
       w.location,

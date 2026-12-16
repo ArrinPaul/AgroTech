@@ -369,7 +369,7 @@ function TransferForm({
       <div className="flex justify-end gap-3 pt-2">
         <button type="button" onClick={onClose} className="btn btn-secondary">{t("common.cancel")}</button>
         <button type="submit" disabled={!canSubmit || isSubmitting} className="btn btn-primary disabled:opacity-40">
-          {isSubmitting ? "Creating…" : "Create Transfer"}
+          {isSubmitting ? "Creating…" : "Create transfer"}
         </button>
       </div>
     </form>

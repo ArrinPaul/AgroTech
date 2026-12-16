@@ -672,7 +672,7 @@ export default function TeamPage() {
               {t("team.languageCurrencyTimezone")}
             </h2>
             <Button type="submit" variant="secondary" disabled={savingRegional}>
-              {savingRegional ? "Saving…" : "Save Regional"}
+              {savingRegional ? "Saving…" : "Save regional"}
             </Button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -713,7 +713,7 @@ export default function TeamPage() {
               {t("team.customTerminologyOverrides")}
             </h2>
             <Button type="submit" variant="secondary" disabled={savingTerms}>
-              {savingTerms ? "Saving…" : "Save Terms"}
+              {savingTerms ? "Saving…" : "Save terms"}
             </Button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
