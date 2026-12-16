@@ -91,6 +91,7 @@ export const en = {
     sectionSettings: "Settings",
   },
   dashboard: {
+    dragHandle: "Drag to reorder {{name}}, or use the arrow keys",
     title: "Dashboard",
     customize: "Customize",
     doneEditing: "Done editing",

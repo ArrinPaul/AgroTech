@@ -95,6 +95,7 @@ export const hi: DeepStrings<Messages> = {
     sectionSettings: "सेटिंग",
   },
   dashboard: {
+    dragHandle: "{{name}} को क्रम बदलने के लिए खींचें, या तीर कुंजियाँ दबाएँ",
     title: "डैशबोर्ड",
     customize: "अनुकूलित करें",
     doneEditing: "संपादन पूर्ण",

@@ -1,9 +1,9 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Warehouse, BookOpen, FlaskConical, GitMerge,
   BrainCircuit, AlertTriangle, Info, Plus, ArrowUpRight,
-  SlidersHorizontal, ArrowUp, ArrowDown, Trash2, RotateCcw, Save, Columns2,
+  SlidersHorizontal, GripVertical, Trash2, RotateCcw, Save, Columns2,
 } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { useTranslation } from "react-i18next";
@@ -255,6 +255,57 @@ export default function DashboardPage() {
       list.splice(nextIdx, 0, item);
       return list;
     });
+  }
+
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const activeWidgetsRef = useRef<DashboardWidgetInstance[]>(activeWidgets);
+  useEffect(() => { activeWidgetsRef.current = activeWidgets; });
+
+  /** Move the widget with this id so it sits at `toIdx`. */
+  function moveWidgetTo(id: string, toIdx: number) {
+    setDraftWidgets((prev) => {
+      const list = [...(prev ?? serverWidgets)];
+      const from = list.findIndex((w) => w.id === id);
+      if (from < 0 || from === toIdx || toIdx < 0 || toIdx >= list.length) return list;
+      const [item] = list.splice(from, 1);
+      list.splice(toIdx, 0, item);
+      return list;
+    });
+  }
+
+  // While dragging, follow the pointer on the whole window. The grip itself is moved in the
+  // DOM when rows swap, which would end element-level pointer capture.
+  useEffect(() => {
+    if (!draggingId) return;
+    const id = draggingId;
+    const onMove = (e: PointerEvent) => {
+      // near the top or bottom edge, scroll so a long dashboard can be reached
+      if (e.clientY > window.innerHeight - 80) window.scrollBy(0, 16);
+      else if (e.clientY < 80) window.scrollBy(0, -16);
+      const row = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-widget-id]");
+      const overId = row?.dataset.widgetId;
+      if (!overId || overId === id) return;
+      const target = activeWidgetsRef.current.findIndex((w) => w.id === overId);
+      if (target >= 0) moveWidgetTo(id, target);
+    };
+    const stop = () => setDraggingId(null);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+    };
+    // moveWidgetTo only reads refs and state setters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draggingId]);
+
+  function handleGripKey(e: React.KeyboardEvent, idx: number) {
+    const dir = e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    moveWidget(idx, dir);
   }
 
   function toggleWidth(idx: number) {
@@ -816,10 +867,27 @@ export default function DashboardPage() {
           const narrowBefore = activeWidgets.slice(0, idx).filter((x) => x.w !== 2).length;
           const span = w.w === 2 ? "lg:col-span-6" : narrowBefore % 4 === 0 || narrowBefore % 4 === 3 ? "lg:col-span-4" : "lg:col-span-2";
           return (
-          <div key={w.id} className={span}>
+          <div
+            key={w.id}
+            data-widget-id={w.id}
+            className={`${span} ${draggingId === w.id ? "opacity-60 ring-2 ring-[var(--highlight)] rounded-xl" : ""}`}
+          >
             {editMode && (
               <div className="mb-1.5 flex items-center justify-between px-2 py-1 rounded border border-[var(--border)] bg-[var(--surface-subtle)] text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">
+                <span className="flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
+                  <button
+                    type="button"
+                    aria-label={t("dashboard.dragHandle", { name: WIDGET_CATALOG.find((d) => d.type === w.type)?.title ?? w.type })}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      setDraggingId(w.id);
+                    }}
+                    onKeyDown={(e) => handleGripKey(e, idx)}
+                    style={{ touchAction: "none" }}
+                    className={`rounded p-1 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] ${draggingId === w.id ? "cursor-grabbing" : "cursor-grab"}`}
+                  >
+                    <GripVertical size={14} aria-hidden="true" />
+                  </button>
                   {WIDGET_CATALOG.find((d) => d.type === w.type)?.title ?? w.type}
                 </span>
                 <div className="flex items-center gap-1">
@@ -827,32 +895,16 @@ export default function DashboardPage() {
                     type="button"
                     onClick={() => toggleWidth(idx)}
                     title={t("dashboard.toggleWidth1Or2")}
+                    aria-label={t("dashboard.toggleWidth1Or2")}
                     className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)]"
                   >
                     <Columns2 size={13} />
                   </button>
                   <button
                     type="button"
-                    onClick={() => moveWidget(idx, -1)}
-                    disabled={idx === 0}
-                    title={t("dashboard.moveUp")}
-                    className="p-1 rounded hover:bg-[var(--surface-hover)] disabled:opacity-40"
-                  >
-                    <ArrowUp size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveWidget(idx, 1)}
-                    disabled={idx === activeWidgets.length - 1}
-                    title={t("dashboard.moveDown")}
-                    className="p-1 rounded hover:bg-[var(--surface-hover)] disabled:opacity-40"
-                  >
-                    <ArrowDown size={13} />
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => removeWidget(idx)}
                     title={t("dashboard.removeWidget")}
+                    aria-label={t("dashboard.removeWidget")}
                     className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--status-danger-text)]"
                   >
                     <Trash2 size={13} />
