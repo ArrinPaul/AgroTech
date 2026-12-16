@@ -11,7 +11,7 @@ import {
     FileBarChart2, Download, Calendar, Warehouse,
     GitMerge, FlaskConical, TrendingUp, TrendingDown, AlertCircle, FileText, Printer,
 } from "lucide-react";
-import { PageHeader, Button, KPI } from "../components/ui";
+import { PageHeader, Button, KPI, Tabs } from "../components/ui";
 import {
     BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
     CartesianGrid, Cell, LineChart, Line, Legend, PieChart, Pie,
@@ -264,22 +264,12 @@ export default function ReportsPage() {
             />
 
             {/* Tabs */}
-            <div className="flex gap-1 flex-wrap">
-                {tabs.map(({ key, label, icon: Icon }) => (
-                    <button
-                        key={key}
-                        type="button"
-                        aria-pressed={tab === key}
-                        onClick={() => setTab(key)}
-                        className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${tab === key
- ? "bg-[var(--ink)] text-[var(--surface)]"
-                            : "bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)] hover:bg-[var(--surface-hover)]"
-                            }`}
-                    >
-                        <Icon size={16} /> {label}
-                    </button>
-                ))}
-            </div>
+            <Tabs
+                ariaLabel="Report types"
+                value={tab}
+                onChange={setTab}
+                items={tabs.map(({ key, label, icon: Icon }) => ({ id: key, label, icon: <Icon size={14} aria-hidden="true" /> }))}
+            />
 
             {/* Date Range + GroupBy for Allocation */}
             {tab !== "dashboard" && (

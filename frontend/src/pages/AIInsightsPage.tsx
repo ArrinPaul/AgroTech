@@ -7,7 +7,7 @@ import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
-import { PageHeader, Button } from "../components/ui";
+import { PageHeader, Button, Tabs } from "../components/ui";
 import type { Suggestion } from "../types";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -44,7 +44,7 @@ function SuggestionCard({ s, onDismiss, onAction }: { s: Suggestion & { id: stri
     : s.type === "DEPLETION_WARNING" ? "Restock resource"
     : "View allocations";
   return (
-    <div className="rounded-md border-l-[3px] border border-[var(--border)] p-4 relative" style={{ borderLeftColor: "var(--accent)", background: "var(--surface)" }}>
+    <div className="rounded-md border-l-[3px] border border-[var(--border)] p-4 relative" style={{ borderLeftColor: s.severity === "critical" ? "var(--status-danger-text)" : s.severity === "warning" ? "var(--status-warning-text)" : "var(--status-info-text)", background: "var(--surface)" }}>
       <button type="button" onClick={() => onDismiss(s.id)} aria-label={`Dismiss insight: ${s.title}`} className="absolute top-3 right-3 hover:opacity-80" style={{ color: "var(--text-muted)" }}>
         <X size={15} aria-hidden="true" />
       </button>
@@ -137,18 +137,12 @@ export default function AIInsightsPage() {
       />
 
       {/* Tabs */}
-      <div className="flex gap-1 flex-wrap">
-        {tabs.map(({ key, label, icon: Icon }) => (
-          <button key={key} type="button" aria-pressed={activeTab === key} onClick={() => setActiveTab(key)}
-            className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
- activeTab === key
-                ? "bg-[var(--ink)] text-[var(--surface)]"
-                : "bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)] hover:bg-[var(--surface-hover)]"
-            }`}>
-            <Icon size={16} /> {label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        ariaLabel="Insight views"
+        value={activeTab}
+        onChange={setActiveTab}
+        items={tabs.map(({ key, label, icon: Icon }) => ({ id: key, label, icon: <Icon size={14} aria-hidden="true" /> }))}
+      />
 
       {/* Insights Tab */}
       {activeTab === "insights" && (

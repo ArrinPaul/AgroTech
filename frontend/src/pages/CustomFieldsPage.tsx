@@ -9,7 +9,7 @@ import { useOrganization } from "../contexts/OrganizationContext";
 import { usePermissions } from "../hooks/usePermissions";
 import { useToast } from "../components/Toast";
 import { getFriendlyErrorMessage } from "../utils/errors";
-import { Button, Card, EmptyState, PageHeader } from "../components/ui";
+import { Button, Card, EmptyState, PageHeader, Tabs } from "../components/ui";
 import type { CustomFieldEntityType, CustomFieldType } from "../types";
 
 const ENTITY_TYPES: { value: CustomFieldEntityType; label: string }[] = [
@@ -155,25 +155,12 @@ export default function CustomFieldsPage() {
       />
 
       {/* Entity selector tabs */}
-      <div className="flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-3">
-        {ENTITY_TYPES.map((ent) => {
-          const active = selectedEntity === ent.value;
-          return (
-            <button
-              key={ent.value}
-              type="button"
-              onClick={() => setSelectedEntity(ent.value)}
-              className={`px-3 py-1.5 rounded-[var(--radius-sm)] text-xs font-medium border transition-colors ${
- active
-                  ? "bg-[var(--accent-subtle)] text-[var(--accent-text)] border-[var(--accent)]"
-                  : "bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)] hover:bg-[var(--surface-hover)]"
-              }`}
-            >
-              {ent.label}
-            </button>
-          );
-        })}
-      </div>
+      <Tabs
+        ariaLabel="Entity type"
+        value={selectedEntity}
+        onChange={setSelectedEntity}
+        items={ENTITY_TYPES.map((ent) => ({ id: ent.value, label: ent.label }))}
+      />
 
       {/* Create form */}
       <Card className="p-5">
