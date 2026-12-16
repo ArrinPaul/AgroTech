@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Warehouse, Package, PackageOpen,
@@ -21,6 +21,7 @@ import NotificationPanel from "../components/ConvexNotificationPanel";
 import { BRAND } from "../config/brand";
 import { getDomainConfig } from "../config/domain";
 import { useGlobalKeyboardShortcuts } from "../hooks/useAccessibility";
+import { useStackedTables } from "../hooks/useStackedTables";
 import {
   SkipNavLink,
   AriaLiveRegions,
@@ -73,6 +74,8 @@ export default function MainLayout() {
   const location = useLocation();
 
   const { t, i18n } = useTranslation();
+  const mainRef = useRef<HTMLElement>(null);
+  useStackedTables(mainRef);
   const currentUser = useQuery(api.auth.getCurrentUser);
 
   useGlobalKeyboardShortcuts({
@@ -427,7 +430,7 @@ export default function MainLayout() {
 
         <OfflineBanner />
 
-        <main id="main-content" className="flex-1 px-4 pb-16 pt-4 md:px-10">
+        <main id="main-content" ref={mainRef} className="flex-1 px-4 pb-16 pt-4 md:px-10">
           <div className="max-w-[1400px] mx-auto page-enter">
             <Outlet />
           </div>
