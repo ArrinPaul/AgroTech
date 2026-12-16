@@ -11,7 +11,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, backTo, actions }: PageHeaderProps) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between pb-5 border-b border-[var(--border)]">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between pb-2">
       <div className="min-w-0">
         {backTo && (
           <Link
@@ -22,7 +22,7 @@ export function PageHeader({ title, description, backTo, actions }: PageHeaderPr
             {backTo.label}
           </Link>
         )}
-        <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
           {title}
         </h1>
         {description && (

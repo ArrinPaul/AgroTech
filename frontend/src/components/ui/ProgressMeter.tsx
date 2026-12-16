@@ -23,11 +23,11 @@ export function ProgressMeter({
     <div className="space-y-1.5">
       {(label || showNumbers) && (
         <div className="flex items-center justify-between gap-3 text-xs whitespace-nowrap">
-          <span className="text-[var(--text-secondary)] font-mono font-medium">
+          <span className="text-[var(--text-secondary)] font-medium">
             {label ?? `${pct}%`}
           </span>
           {showNumbers && (
-            <span className="font-mono tabular-nums text-[var(--text-primary)] font-medium">
+            <span className="tabular-nums text-[var(--text-primary)] font-medium">
               {value.toLocaleString()} / {max.toLocaleString()} {unit}
             </span>
           )}

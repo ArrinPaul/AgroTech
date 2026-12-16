@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-do
 import {
   LayoutDashboard, Warehouse, BookOpen, FlaskConical,
   GitMerge, Layers, ShoppingCart, ClipboardCheck, Factory, BrainCircuit, ClipboardList, FileBarChart2,
-  Menu, X, LogOut, ChevronRight, BookOpen as BrandIcon, Sun, Moon, Keyboard,
+  Menu, X, LogOut, BookOpen as BrandIcon, Sun, Moon, Keyboard,
   PanelLeftClose, PanelLeft, Users, SlidersHorizontal, Globe,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -164,10 +164,10 @@ export default function MainLayout() {
     return (
       <>
         {/* Brand */}
-        <div className="flex items-center gap-3 px-4 py-4 min-h-[60px]" style={{ borderBottom: "1px solid var(--rail-border)" }}>
+        <div className="flex items-center gap-3 px-4 py-4 min-h-[60px]">
           <div
-            className="w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 text-white"
-            style={{ background: "var(--rail-active-bg)" }}
+            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+            style={{ background: "var(--rail-active-bg)", color: "var(--rail-active-text)" }}
             aria-hidden="true"
           >
             <BrandIcon size={17} />
@@ -231,7 +231,7 @@ export default function MainLayout() {
         </nav>
 
         {/* Footer */}
-        <div className="p-3 space-y-2" style={{ borderTop: "1px solid var(--rail-border)" }}>
+        <div className="p-3 space-y-1">
           <button
             type="button"
             onClick={() => setAppLocale(i18n.language === "hi" ? "en" : "hi")}
@@ -265,10 +265,10 @@ export default function MainLayout() {
           </button>
 
           {expanded ? (
-            <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-md" style={{ background: "var(--rail-surface)", border: "1px solid var(--rail-border)" }}>
+            <div className="flex items-center gap-2.5 px-2.5 py-2 mt-1 rounded-lg" style={{ background: "var(--rail-surface)" }}>
               <div
-                className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold"
-                style={{ background: "var(--rail-active-bg)" }}
+                className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-semibold"
+                style={{ background: "var(--rail-active-bg)", color: "var(--rail-active-text)" }}
                 aria-hidden="true"
               >
                 {userInitial}
@@ -288,8 +288,8 @@ export default function MainLayout() {
                     style={{ backgroundColor: dotColor }}
                     aria-hidden="true"
                   />
-                  <span className="text-[11px] font-mono" style={{ color: "var(--rail-text-muted)" }}>
-                    {userRole}
+                  <span className="text-[11px] capitalize" style={{ color: "var(--rail-text-muted)" }}>
+                    {userRole.toLowerCase()}
                   </span>
                 </div>
               </div>
@@ -297,8 +297,8 @@ export default function MainLayout() {
           ) : (
             <div className="flex justify-center">
               <div
-                className="w-8 h-8 rounded-md flex items-center justify-center text-white text-xs font-semibold"
-                style={{ background: "var(--rail-active-bg)" }}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold"
+                style={{ background: "var(--rail-active-bg)", color: "var(--rail-active-text)" }}
                 title={userName}
               >
                 {userInitial}
@@ -359,7 +359,6 @@ export default function MainLayout() {
         className="fixed inset-y-0 left-0 z-50 w-[248px] flex flex-col transition-transform duration-200 md:hidden"
         style={{
           background: "var(--rail-bg)",
-          borderRight: "1px solid var(--rail-border)",
           transform: mobileOpen ? "translateX(0)" : "translateX(-100%)",
         }}
       >
@@ -372,7 +371,6 @@ export default function MainLayout() {
         className="hidden md:flex flex-col flex-shrink-0 sticky top-0 h-screen transition-[width] duration-200"
         style={{
           background: "var(--rail-bg)",
-          borderRight: "1px solid var(--rail-border)",
           width: sidebarOpen ? "var(--sidebar-width)" : "var(--sidebar-collapsed)",
         }}
       >
@@ -382,7 +380,7 @@ export default function MainLayout() {
       {/* Main content */}
       <div className="flex flex-col flex-1 min-w-0">
         <header
-          className="sticky top-0 flex items-center gap-3 px-4 md:px-6 min-h-[60px] z-10 bg-[var(--surface)] border-b border-[var(--border)]"
+          className="sticky top-0 flex items-center gap-3 px-4 md:px-6 min-h-[56px] z-10 bg-[var(--bg-primary)]/90 backdrop-blur-sm"
         >
           <button
             type="button"
@@ -406,20 +404,6 @@ export default function MainLayout() {
               <PanelLeft size={17} aria-hidden="true" />
             )}
           </button>
-
-          <div className="flex items-center gap-1.5 text-sm min-w-0">
-            <span className="text-[var(--text-muted)] font-medium hidden sm:inline">
-              {BRAND.shortName}
-            </span>
-            <ChevronRight
-              size={14}
-              className="text-[var(--text-muted)] hidden sm:inline"
-              aria-hidden="true"
-            />
-            <span className="text-[var(--text-primary)] font-semibold capitalize truncate">
-              {currentPage}
-            </span>
-          </div>
 
           <div className="ml-auto flex items-center gap-1.5">
             <button
@@ -452,7 +436,7 @@ export default function MainLayout() {
 
         <OfflineBanner />
 
-        <main id="main-content" className="flex-1 p-4 md:p-6">
+        <main id="main-content" className="flex-1 px-4 pb-10 pt-2 md:px-8">
           <div className="max-w-[1400px] mx-auto page-enter">
             <Outlet />
           </div>
