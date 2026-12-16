@@ -626,7 +626,7 @@ export default function ResourcesPage() {
       r.name,
       r.type,
       r.stockQuantity.toString(),
-      r.stockQuantity <= 0 ? "Out of Stock" : r.stockQuantity < 50 ? "Low stock" : "In Stock"
+      r.stockQuantity <= 0 ? "Out of stock" : r.stockQuantity < 50 ? "Low stock" : "In stock"
     ]);
     const csvContent = [headers, ...rows]
       .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
@@ -647,7 +647,7 @@ export default function ResourcesPage() {
       r.name,
       r.type,
       r.stockQuantity,
-      r.stockQuantity <= 0 ? "Out of Stock" : r.stockQuantity < 50 ? "Low stock" : "In Stock",
+      r.stockQuantity <= 0 ? "Out of stock" : r.stockQuantity < 50 ? "Low stock" : "In stock",
     ]);
     exportToExcel(headers, rows, `resources_${new Date().toISOString().split("T")[0]}`);
     addToast(t("common.exportedExcel", { what: domain.terms.resources }), "success");
@@ -868,7 +868,7 @@ export default function ResourcesPage() {
                   </td>
                   <td className="px-5 py-4">
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${status === "OUT" ? "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  " : status === "LOW" ? "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  " : "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  "}`}>
-                      {status === "OUT" ? "Out of Stock" : status === "LOW" ? "Low stock" : "In Stock"}
+                      {status === "OUT" ? "Out of stock" : status === "LOW" ? "Low stock" : "In stock"}
                     </span>
                   </td>
                   <td className="px-5 py-4">

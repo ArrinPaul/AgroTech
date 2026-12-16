@@ -53,7 +53,7 @@ export function OrganizationSelector() {
       >
         <Building2 className="w-4 h-4 text-[var(--text-secondary)]" aria-hidden="true" />
         <span className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
-          {currentOrg?.name || "Select Organization"}
+          {currentOrg?.name || "Select organization"}
         </span>
         <svg
           className={`w-4 h-4 text-[var(--text-muted)] transition-transform ${isOpen ? "rotate-180" : ""}`}

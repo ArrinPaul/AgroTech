@@ -19,14 +19,14 @@ function Sheet({ title, children, tilt, stamp }: { title: string; children: Reac
         transform: tilt ? "rotate(-1.2deg)" : undefined,
       }}
     >
-      <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] pb-3 mb-2" style={{ borderBottom: "2px solid var(--edge)" }}>
+      <h4 className="font-mono text-[11px] font-bold tracking-normal pb-3 mb-2" style={{ borderBottom: "2px solid var(--edge)" }}>
         {title}
       </h4>
       {children}
       {stamp && (
         <span
           aria-hidden="true"
-          className="absolute -bottom-6 right-2 font-mono font-bold text-sm uppercase tracking-[0.12em] px-4 py-2"
+          className="absolute -bottom-6 right-2 font-mono font-bold text-sm tracking-normal px-4 py-2"
           style={{ color: "#C8442B", border: "3px solid #C8442B", background: "var(--bg-primary)", transform: "rotate(-3deg)" }}
         >
           {stamp}
@@ -67,7 +67,7 @@ function Meter({ label, text, pct, full }: { label: string; text: string; pct: n
 
 function Eyebrow({ children, dark }: { children: ReactNode; dark?: boolean }) {
   return (
-    <p className="font-mono text-xs font-bold uppercase tracking-[0.16em]" style={{ color: dark ? "#F2B84B" : "#C8442B" }}>
+    <p className="font-mono text-xs font-bold tracking-normal" style={{ color: dark ? "#F2B84B" : "#C8442B" }}>
       {children}
     </p>
   );

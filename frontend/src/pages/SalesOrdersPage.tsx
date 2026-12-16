@@ -355,7 +355,7 @@ export default function SalesOrdersPage() {
       <Modal
         open={!!pickListOrderId}
         onClose={() => setPickListOrderId(null)}
-        title={pickListOrder ? `Pick List — ${pickListOrder.orderNumber}` : "Pick List"}
+        title={pickListOrder ? `Pick list — ${pickListOrder.orderNumber}` : "Pick list"}
       >
         <div className="space-y-4">
           {pickListOrder && (

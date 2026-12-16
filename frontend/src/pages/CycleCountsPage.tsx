@@ -89,9 +89,9 @@ export default function CycleCountsPage() {
 
   function resolveEntityName(entityType: "item" | "resource", entityId: string) {
     if (entityType === "item") {
-      return items.find((c) => c._id === entityId)?.name ?? "Unknown Item";
+      return items.find((c) => c._id === entityId)?.name ?? "Unknown item";
     }
-    return resources.find((r) => r._id === entityId)?.name ?? "Unknown Resource";
+    return resources.find((r) => r._id === entityId)?.name ?? "Unknown resource";
   }
 
   function toggleTarget(key: string) {
@@ -426,7 +426,7 @@ export default function CycleCountsPage() {
       <Modal
         open={!!submitTarget}
         onClose={() => setSubmitTargetId(null)}
-        title={submitTarget ? `Enter Counts — ${submitTarget.warehouseName}` : "Enter Counts"}
+        title={submitTarget ? `Enter counts — ${submitTarget.warehouseName}` : "Enter counts"}
       >
         {submitTarget && (
           <form onSubmit={handleSubmitCounts} className="space-y-4">

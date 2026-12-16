@@ -594,7 +594,7 @@ export default function AllocationsPage() {
               {(transfers ?? []).length === 0 ? (
                 <tr>
                   <td colSpan={5} className="text-center py-10 text-[var(--text-muted)]">
-                    No transfer orders yet. Click "Transfer Stock" to move inventory between warehouses.
+                    No transfer orders yet. Click "Transfer stock" to move inventory between warehouses.
                   </td>
                 </tr>
               ) : (
@@ -611,7 +611,7 @@ export default function AllocationsPage() {
                             ? "bg-[var(--surface-subtle)] text-[var(--text-secondary)]  "
                             : "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  "
                       }`}>
-                        {tr.status === "IN_TRANSIT" ? "In Transit" : tr.status === "RECEIVED" ? "Received" : "Cancelled"}
+                        {tr.status === "IN_TRANSIT" ? "In transit" : tr.status === "RECEIVED" ? "Received" : "Cancelled"}
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-right">

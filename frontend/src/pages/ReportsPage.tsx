@@ -526,7 +526,7 @@ export default function ReportsPage() {
                                     <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                                     <YAxis tick={{ fontSize: 11 }} />
                                     <Tooltip />
-                                    <Bar dataKey="currentStock" name="Current Stock" radius={[4, 4, 0, 0]}>
+                                    <Bar dataKey="currentStock" name="Current stock" radius={[4, 4, 0, 0]}>
                                         {resourceReport.resources.map((r, i) => (
                                             <Cell
                                                 key={i}

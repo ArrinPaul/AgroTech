@@ -22,7 +22,7 @@ const SEV_CONFIG = {
 
 const TYPE_LABELS: Record<string, string> = {
   OPTIMIZATION: "Optimization",
-  DEPLETION_WARNING: "Depletion Warning",
+  DEPLETION_WARNING: "Depletion warning",
   RECOMMENDATION: "Recommendation",
   FORECAST: "Forecast",
 };
