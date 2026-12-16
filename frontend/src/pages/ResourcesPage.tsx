@@ -107,7 +107,7 @@ function ResourceForm({ initial, industry, suppliers, onSubmit, onClose }: {
         <input id={`${uid}-f1`} required value={form.name} onChange={(e) => set("name", e.target.value)}
           className={`input ${errors.name ? "input-error" : ""}`}
           placeholder={t("resources.eGNpkFertilizer")} />
-        {errors.name && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.name}</p>}
+        {errors.name && <p role="alert" className="mt-1 text-sm text-[var(--status-danger-text)]">{errors.name}</p>}
       </div>
       <div>
         <label htmlFor={`${uid}-f2`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("resources.type")}</label>
@@ -121,7 +121,7 @@ function ResourceForm({ initial, industry, suppliers, onSubmit, onClose }: {
         <input id={`${uid}-f3`} required type="number" min={0} value={form.stockQuantity} onChange={(e) => set("stockQuantity", e.target.value)}
           className={`input ${errors.stockQuantity ? "input-error" : ""}`}
           placeholder={t("resources.eG100")} />
-        {errors.stockQuantity && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.stockQuantity}</p>}
+        {errors.stockQuantity && <p role="alert" className="mt-1 text-sm text-[var(--status-danger-text)]">{errors.stockQuantity}</p>}
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -184,7 +184,7 @@ function AdjustStockModal({ resource, onAdjust, onClose }: {
         <input id={`${uid}-f4`} type="number" value={delta} onChange={(e) => setDelta(e.target.value)}
           className="input" />
       </div>
-      <p className={`text-sm ${preview < 0 ? "text-rose-600 dark:text-rose-400" : ""}`} style={preview >= 0 ? { color: "var(--text-secondary)" } : undefined}>
+      <p className={`text-sm ${preview < 0 ? "text-[var(--status-danger-text)]" : ""}`} style={preview >= 0 ? { color: "var(--text-secondary)" } : undefined}>
         {t("resources.result")} <strong>{preview}</strong> units {preview < 0 && "(invalid)"}
       </p>
       <div className="flex justify-end gap-3">
@@ -283,7 +283,7 @@ function SuppliersModal({
                 <button
                   type="button"
                   onClick={() => deleteSupplier({ id: s._id }).then(() => addToast(t("resources.supplierRemoved"), "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))}
-                  className="text-rose-600 hover:underline"
+                  className="text-[var(--status-danger-text)] hover:underline"
                 >
                   {t("warehouses.remove")}
                 </button>
@@ -457,7 +457,7 @@ function PurchaseOrdersModal({
                     </>
                   )}
                   {canManage && canReceive && (
-                    <button type="button" onClick={() => cancelPO({ id: po._id }).then(() => addToast(t("resources.poCancelled"), "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))} className="text-rose-600 hover:underline px-1">
+                    <button type="button" onClick={() => cancelPO({ id: po._id }).then(() => addToast(t("resources.poCancelled"), "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))} className="text-[var(--status-danger-text)] hover:underline px-1">
                       {t("common.cancel")}
                     </button>
                   )}
@@ -770,7 +770,7 @@ export default function ResourcesPage() {
           <button type="button" aria-pressed={typeFilter === "ALL"} onClick={() => setTypeFilter("ALL")}
             className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors ${
  typeFilter === "ALL"
-                ? "bg-[var(--accent)] text-white"
+                ? "bg-[var(--accent)] text-[var(--on-accent)]"
                 : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
             }`}>
             {t("resources.all")}
@@ -779,7 +779,7 @@ export default function ResourcesPage() {
             <button key={t.value} type="button" aria-pressed={typeFilter === t.value} onClick={() => setTypeFilter(t.value)}
               className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors ${
  typeFilter === t.value
-                  ? "bg-[var(--accent)] text-white"
+                  ? "bg-[var(--accent)] text-[var(--on-accent)]"
                   : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
               }`}>
               {t.label}
@@ -905,7 +905,7 @@ export default function ResourcesPage() {
                         {t("resources.adjust")}
                       </button>
                       {canManage && <button onClick={() => setEditTarget(r)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-all" aria-label={`Edit ${r.name}`}><Pencil size={15} aria-hidden="true" /></button>}
-                      {canManage && <button onClick={() => setDeleteTarget(r)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${r.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
+                      {canManage && <button onClick={() => setDeleteTarget(r)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${r.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
                     </div>
                   </td>
                 </tr>

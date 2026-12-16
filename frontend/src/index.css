@@ -66,6 +66,7 @@
   --text-inverse: #F3ECD9;
 
   --accent: #1D1A14;
+  --on-accent: #FFFDF6;
   --accent-hover: #3A3528;
   --accent-subtle: #FBE9B8;
   --accent-text: #A5321D;
@@ -154,6 +155,7 @@
   --text-inverse: #1D1A14;
 
   --accent: #F2B84B;
+  --on-accent: #1D1A14;
   --accent-hover: #F7CB77;
   --accent-subtle: #33291A;
   --accent-text: #F2B84B;

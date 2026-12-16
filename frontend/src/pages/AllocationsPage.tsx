@@ -113,7 +113,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
             return <option key={c._id} value={c._id} disabled={left <= 0}>{c.name} ({left} of {c.quantity} unallocated, {c.status})</option>;
           })}
         </select>
-        {errors.item && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.item}</p>}
+        {errors.item && <p role="alert" className="mt-1 text-sm text-[var(--status-danger-text)]">{errors.item}</p>}
       </div>
 
       <div>
@@ -131,7 +131,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
             );
           })}
         </select>
-        {errors.warehouse && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.warehouse}</p>}
+        {errors.warehouse && <p role="alert" className="mt-1 text-sm text-[var(--status-danger-text)]">{errors.warehouse}</p>}
         {selectedWarehouse && (
           <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
             {t("allocations.available")} <strong>{remainingCapacity?.toLocaleString()}</strong> units
@@ -144,9 +144,9 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
         <input id={`${uid}-qty`} aria-invalid={!!errors.quantity} required type="number" min={1} value={quantity} onChange={(e) => { setQuantity(e.target.value); if (errors.quantity) setErrors(p => ({ ...p, quantity: "" })); }}
           className={`input ${errors.quantity ? "input-error" : ""}`}
           placeholder={t("allocations.enterQuantityToAllocate")} />
-        {errors.quantity && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.quantity}</p>}
+        {errors.quantity && <p role="alert" className="mt-1 text-sm text-[var(--status-danger-text)]">{errors.quantity}</p>}
         {selectedItem && unallocated !== null && (
-          <p className={`text-xs mt-1 ${itemQtyOk ? "" : "text-rose-600 dark:text-rose-400"}`} style={itemQtyOk ? { color: "var(--text-muted)" } : undefined}>
+          <p className={`text-xs mt-1 ${itemQtyOk ? "" : "text-[var(--status-danger-text)]"}`} style={itemQtyOk ? { color: "var(--text-muted)" } : undefined}>
             {itemQtyOk
               ? <>{t("allocations.unallocated")} {selectedItem.name}: <strong>{unallocated.toLocaleString()}</strong> units</>
               : `Only ${unallocated} units of ${selectedItem.name} are left to allocate`}
@@ -562,7 +562,7 @@ export default function AllocationsPage() {
           type="button"
           onClick={() => setTab("allocations")}
           className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
- tab === "allocations" ? "bg-[var(--accent)] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+ tab === "allocations" ? "bg-[var(--accent)] text-[var(--on-accent)]" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
           }`}
         >
           {domain.terms.allocations} ({allocations.length})
@@ -571,7 +571,7 @@ export default function AllocationsPage() {
           type="button"
           onClick={() => setTab("transfers")}
           className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
- tab === "transfers" ? "bg-[var(--accent)] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+ tab === "transfers" ? "bg-[var(--accent)] text-[var(--on-accent)]" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
           }`}
         >
           {t("allocations.transferOrders")} ({transfers?.length ?? 0})

@@ -150,7 +150,7 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
         <input id={`${uid}-f1`} required value={form.name} onChange={(e) => set("name", e.target.value)}
           className={`input ${errors.name ? "input-error" : ""}`}
           placeholder={t("items.eGHardRedWheat")} />
-        {errors.name && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.name}</p>}
+        {errors.name && <p role="alert" className="mt-1 text-sm text-[var(--status-danger-text)]">{errors.name}</p>}
       </div>
       <div className="grid grid-cols-3 gap-2">
         <div>
@@ -286,7 +286,7 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
         <input id={`${uid}-f2`} required type="number" min={1} value={form.quantity} onChange={(e) => set("quantity", e.target.value)}
           className={`input ${errors.quantity ? "input-error" : ""}`}
           placeholder={t("items.eG500")} />
-        {errors.quantity && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.quantity}</p>}
+        {errors.quantity && <p role="alert" className="mt-1 text-sm text-[var(--status-danger-text)]">{errors.quantity}</p>}
       </div>
       <CustomFieldsInput
         defs={customFieldDefs ?? []}
@@ -334,7 +334,7 @@ function ResourceLinkPanel({ item, resources, itemResources, onLink, onUnlink, c
                   <p className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{res?.name ?? cr.resourceId}</p>
                   <p className="text-xs" style={{ color: "var(--text-muted)" }}>{cr.requiredQuantity} units / allocation unit</p>
                 </div>
-                {canManage && <button type="button" onClick={() => onUnlink(cr.resourceId)} aria-label={`Unlink ${res?.name ?? "resource"}`} className="text-xs text-rose-500 hover:text-rose-700">{t("items.unlink")}</button>}
+                {canManage && <button type="button" onClick={() => onUnlink(cr.resourceId)} aria-label={`Unlink ${res?.name ?? "resource"}`} className="text-xs text-[var(--status-danger-text)] hover:text-rose-700">{t("items.unlink")}</button>}
               </div>
             );
           })}
@@ -852,7 +852,7 @@ export default function ItemsPage() {
                     <div className="flex items-center gap-1 justify-end">
                       <button onClick={() => navigate(`/items/${c._id}`)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] transition-all" title={t("items.viewDetails")} aria-label={`View ${c.name}`}><Eye size={15} aria-hidden="true" /></button>
                       {canManage && <button onClick={() => setEditTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-all" aria-label={`Edit ${c.name}`}><Pencil size={15} aria-hidden="true" /></button>}
-                      {canManage && <button onClick={() => setDeleteTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${c.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
+                      {canManage && <button onClick={() => setDeleteTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${c.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
                     </div>
                   </td>
                 </tr>

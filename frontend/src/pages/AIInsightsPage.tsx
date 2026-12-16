@@ -56,7 +56,7 @@ function SuggestionCard({ s, onDismiss, onAction }: { s: Suggestion & { id: stri
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap mb-1">
-              <h3 className={`font-semibold text-sm ${cfg.text}`}>{s.title}</h3>
+              <h2 className={`font-semibold text-sm ${cfg.text}`}>{s.title}</h2>
               <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cfg.badge}`}>
                 {(s.severity ?? "info").toUpperCase()}
               </span>

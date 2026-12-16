@@ -422,7 +422,7 @@ export default function TeamPage({ mode = "team" }: { mode?: "team" | "settings"
                   </td>
                   <td className="px-5 py-4 text-right">
                     {isAdmin && !isMe && (
-                      <button onClick={() => setRemoveTarget(u)} aria-label={`Remove ${u.email}`} className="text-xs text-rose-600 hover:underline">
+                      <button onClick={() => setRemoveTarget(u)} aria-label={`Remove ${u.email}`} className="text-xs text-[var(--status-danger-text)] hover:underline">
                         {t("warehouses.remove")}
                       </button>
                     )}
@@ -491,7 +491,7 @@ export default function TeamPage({ mode = "team" }: { mode?: "team" | "settings"
                     <button
                       type="button"
                       onClick={() => deleteCustomRole({ id: role._id }).then(() => addToast(t("team.customRoleDeleted"), "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
-                      className="text-rose-600 hover:underline flex items-center gap-1"
+                      className="text-[var(--status-danger-text)] hover:underline flex items-center gap-1"
                     >
                       <Trash2 size={12} /> {t("warehouses.remove")}
                     </button>
@@ -576,7 +576,7 @@ export default function TeamPage({ mode = "team" }: { mode?: "team" | "settings"
                             .then(() => addToast(t("team.overrideRemoved"), "info"))
                             .catch((err) => addToast(getFriendlyErrorMessage(err), "error"))
                         }
-                        className="text-rose-600 hover:underline flex items-center gap-1"
+                        className="text-[var(--status-danger-text)] hover:underline flex items-center gap-1"
                       >
                         <Trash2 size={12} /> {t("warehouses.remove")}
                       </button>
@@ -854,7 +854,7 @@ export default function TeamPage({ mode = "team" }: { mode?: "team" | "settings"
                     <button
                       type="button"
                       onClick={() => deleteCategory({ id: c._id }).then(() => addToast(t("team.categoryRemoved"), "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
-                      className="text-rose-600 hover:underline flex items-center gap-1"
+                      className="text-[var(--status-danger-text)] hover:underline flex items-center gap-1"
                     >
                       <Trash2 size={12} /> {t("warehouses.remove")}
                     </button>
@@ -930,7 +930,7 @@ export default function TeamPage({ mode = "team" }: { mode?: "team" | "settings"
                   <button
                     type="button"
                     onClick={() => deleteUnit({ id: u._id }).then(() => addToast(t("team.unitRemoved"), "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
-                    className="text-rose-600 hover:underline flex items-center gap-1"
+                    className="text-[var(--status-danger-text)] hover:underline flex items-center gap-1"
                   >
                     <Trash2 size={12} /> {t("warehouses.remove")}
                   </button>
@@ -991,10 +991,10 @@ export default function TeamPage({ mode = "team" }: { mode?: "team" | "settings"
                   <span className="font-mono text-[var(--text-muted)]">{f.key}</span>
                   <span className="px-1.5 py-0.5 rounded bg-[var(--surface-hover)] text-[var(--text-secondary)]">{f.fieldType}</span>
                   {f.category && <span className="text-[var(--text-muted)]">{t("team.category")} {f.category}</span>}
-                  {f.required && <span className="text-rose-600 font-medium">{t("customFieldsPage.required")}</span>}
+                  {f.required && <span className="text-[var(--status-danger-text)] font-medium">{t("customFieldsPage.required")}</span>}
                 </div>
                 {isAdmin && (
-                  <button type="button" onClick={() => deleteCustomField({ id: f._id })} className="text-rose-600 hover:underline flex items-center gap-1" aria-label={`Delete custom field ${f.name}`}>
+                  <button type="button" onClick={() => deleteCustomField({ id: f._id })} className="text-[var(--status-danger-text)] hover:underline flex items-center gap-1" aria-label={`Delete custom field ${f.name}`}>
                     <Trash2 size={12} /> {t("warehouses.remove")}
                   </button>
                 )}
@@ -1171,12 +1171,12 @@ export default function TeamPage({ mode = "team" }: { mode?: "team" | "settings"
                       <p className="text-[11px] text-[var(--text-muted)]">{k.scopes.join(", ")}</p>
                     </div>
                     {k.revokedAt ? (
-                      <span className="text-[11px] text-rose-600 font-medium">{t("team.revoked")}</span>
+                      <span className="text-[11px] text-[var(--status-danger-text)] font-medium">{t("team.revoked")}</span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => revokeApiKey({ id: k._id }).then(() => addToast(t("team.apiKeyRevoked"), "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
-                        className="text-rose-600 hover:underline"
+                        className="text-[var(--status-danger-text)] hover:underline"
                       >
                         {t("team.revoke")}
                       </button>
@@ -1253,7 +1253,7 @@ export default function TeamPage({ mode = "team" }: { mode?: "team" | "settings"
                       <button
                         type="button"
                         onClick={() => deleteWebhook({ id: w._id }).then(() => addToast(t("team.webhookDeleted"), "info")).catch((err) => addToast(getFriendlyErrorMessage(err), "error"))}
-                        className="text-rose-600 hover:underline flex items-center gap-1"
+                        className="text-[var(--status-danger-text)] hover:underline flex items-center gap-1"
                       >
                         <Trash2 size={12} /> {t("warehouses.remove")}
                       </button>

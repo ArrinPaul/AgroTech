@@ -276,7 +276,7 @@ export default function WorkOrdersPage() {
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
  statusFilter === st
-                  ? "bg-[var(--accent)] text-white"
+                  ? "bg-[var(--accent)] text-[var(--on-accent)]"
                   : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               }`}
             >
@@ -377,7 +377,7 @@ export default function WorkOrdersPage() {
                           <button
                             type="button"
                             onClick={() => runAction(`Work order ${wo.orderNumber} cancelled`, () => cancelWorkOrder({ id: wo._id }))}
-                            className="text-xs text-rose-600 hover:underline inline-flex items-center gap-1 px-2 py-1"
+                            className="text-xs text-[var(--status-danger-text)] hover:underline inline-flex items-center gap-1 px-2 py-1"
                           >
                             <XCircle size={13} /> {t("common.cancel")}
                           </button>

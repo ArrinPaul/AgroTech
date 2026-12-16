@@ -220,7 +220,7 @@ export default function SalesOrdersPage() {
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
  statusFilter === st
-                  ? "bg-[var(--accent)] text-white"
+                  ? "bg-[var(--accent)] text-[var(--on-accent)]"
                   : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               }`}
             >
@@ -335,7 +335,7 @@ export default function SalesOrdersPage() {
                           <button
                             type="button"
                             onClick={() => runOrderAction(`Order ${order.orderNumber} cancelled`, () => cancelSalesOrder({ id: order._id }))}
-                            className="text-xs text-rose-600 hover:underline inline-flex items-center gap-1 px-2 py-1"
+                            className="text-xs text-[var(--status-danger-text)] hover:underline inline-flex items-center gap-1 px-2 py-1"
                             aria-label={`Cancel ${order.orderNumber}`}
                           >
                             <XCircle size={13} /> {t("common.cancel")}
@@ -587,7 +587,7 @@ export default function SalesOrdersPage() {
                         <button
                           type="button"
                           onClick={() => setLines((p) => p.filter((_, i) => i !== idx))}
-                          className="text-rose-600 p-1 hover:bg-rose-500/10 rounded"
+                          className="text-[var(--status-danger-text)] p-1 hover:bg-rose-500/10 rounded"
                           aria-label={`Remove line ${idx + 1}`}
                         >
                           <Trash2 size={14} />

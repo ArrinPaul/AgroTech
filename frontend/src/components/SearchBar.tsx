@@ -346,7 +346,7 @@ export default function SearchBar({
             <SlidersHorizontal size={18} />
             <span>{t("common.filters")}</span>
             {activeFiltersCount > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 text-[11px] font-mono rounded-sm bg-[var(--accent)] text-white">
+              <span className="ml-1 px-1.5 py-0.5 text-[11px] font-mono rounded-sm bg-[var(--accent)] text-[var(--on-accent)]">
                 {activeFiltersCount}
               </span>
             )}
@@ -387,7 +387,7 @@ export default function SearchBar({
             <button
               type="button"
               onClick={() => setShowFilters(false)}
-              className="px-4 py-2 bg-[var(--accent)] text-white rounded-lg hover:bg-[var(--accent-hover)] transition-colors"
+              className="px-4 py-2 bg-[var(--accent)] text-[var(--on-accent)] rounded-lg hover:bg-[var(--accent-hover)] transition-colors"
             >
               {t("common.applyFilters")}
             </button>

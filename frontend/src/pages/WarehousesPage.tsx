@@ -189,7 +189,7 @@ function WarehouseBinsModal({
                 <button
                   type="button"
                   onClick={() => deleteBin({ id: b._id }).then(() => addToast(t("warehouses.binDeleted"), "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))}
-                  className="text-rose-600 hover:underline"
+                  className="text-[var(--status-danger-text)] hover:underline"
                 >
                   {t("warehouses.remove")}
                 </button>
@@ -520,7 +520,7 @@ export default function WarehousesPage() {
                   <div className="flex items-center gap-0.5 justify-end">
                     <button onClick={() => setBinsTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] transition-all" aria-label={`Bins for ${w.name}`} title={t("warehouses.zonesBins")}><Layers size={15} aria-hidden="true" /></button>
                     {canManage && <button onClick={() => setEditTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-all" aria-label={`Edit ${w.name}`}><Pencil size={15} aria-hidden="true" /></button>}
-                    {canManage && <button onClick={() => setDeleteTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${w.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
+                    {canManage && <button onClick={() => setDeleteTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${w.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
                   </div>
                 </td>
               </tr>

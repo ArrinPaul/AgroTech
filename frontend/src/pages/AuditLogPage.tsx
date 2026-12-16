@@ -107,7 +107,7 @@ export default function AuditLogPage() {
           {ENTITY_FILTERS.filter((f) => f !== "crop" || auditLogs.some((l) => l.entityType === "crop")).map((f) => (
             <button key={f} type="button" aria-pressed={entityFilter === f} onClick={() => { setEntityFilter(f); setPage(1); }}
               className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors capitalize ${entityFilter === f
- ? "bg-[var(--accent)] text-white"
+ ? "bg-[var(--accent)] text-[var(--on-accent)]"
                 : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"}`}>
               {f}
             </button>

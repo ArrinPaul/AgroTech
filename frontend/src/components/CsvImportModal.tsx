@@ -197,7 +197,7 @@ export default function CsvImportModal<T>({
         )}
 
         {submitError && (
-          <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">{submitError}</p>
+          <p role="alert" className="text-xs text-[var(--status-danger-text)]">{submitError}</p>
         )}
 
         {result && (

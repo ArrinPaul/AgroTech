@@ -22,6 +22,7 @@ import { BRAND } from "../config/brand";
 import { getDomainConfig } from "../config/domain";
 import { useGlobalKeyboardShortcuts } from "../hooks/useAccessibility";
 import { useStackedTables } from "../hooks/useStackedTables";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 import {
   SkipNavLink,
   AriaLiveRegions,
@@ -63,6 +64,16 @@ const ROLE_DOT: Record<string, string> = {
 export default function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileNavRef = useRef<HTMLElement>(null);
+  useFocusTrap(mobileOpen, mobileNavRef);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const { signOut } = useAuth();
   const { organizationName } = useData();
@@ -352,7 +363,10 @@ export default function MainLayout() {
 
       {/* Mobile sidebar */}
       <aside
+        ref={mobileNavRef}
         aria-label={t("nav.mobile")}
+        inert={!mobileOpen}
+        tabIndex={-1}
         className="fixed inset-y-0 left-0 z-50 w-[248px] flex flex-col transition-transform duration-200 md:hidden"
         style={{
           background: "var(--rail-bg)",
@@ -434,7 +448,7 @@ export default function MainLayout() {
 
         <OfflineBanner />
 
-        <main id="main-content" ref={mainRef} className="flex-1 px-4 pb-16 pt-4 md:px-10">
+        <main id="main-content" ref={mainRef} inert={mobileOpen} className="flex-1 px-4 pb-16 pt-4 md:px-10">
           <div className="max-w-[1400px] mx-auto page-enter">
             <Outlet />
           </div>

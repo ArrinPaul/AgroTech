@@ -23,7 +23,7 @@ const CC_STATUS_META: Record<CycleCountStatus, { label: string; badgeClass: stri
   OPEN: { get label() { return i18n.t("common.open"); }, badgeClass: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  border-[var(--status-info-border)]" },
   SUBMITTED: { get label() { return i18n.t("cycleCounts.pendingApproval"); }, badgeClass: "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  border-[var(--status-warning-border)]" },
   APPROVED: { get label() { return i18n.t("cycleCounts.approved"); }, badgeClass: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  border-[var(--status-success-border)]" },
-  REJECTED: { get label() { return i18n.t("cycleCounts.rejected"); }, badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
+  REJECTED: { get label() { return i18n.t("cycleCounts.rejected"); }, badgeClass: "bg-rose-500/15 text-rose-700 border-rose-500/30" },
 };
 
 export default function CycleCountsPage() {
@@ -221,7 +221,7 @@ export default function CycleCountsPage() {
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
  statusFilter === st
-                  ? "bg-[var(--accent)] text-white"
+                  ? "bg-[var(--accent)] text-[var(--on-accent)]"
                   : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               }`}
             >
@@ -282,7 +282,7 @@ export default function CycleCountsPage() {
                       <button
                         type="button"
                         onClick={() => runReviewAction("Cycle count rejected", () => rejectCycleCount({ id: cc._id }))}
-                        className="text-xs text-rose-600 hover:underline inline-flex items-center gap-1 px-2 py-1"
+                        className="text-xs text-[var(--status-danger-text)] hover:underline inline-flex items-center gap-1 px-2 py-1"
                       >
                         <XCircle size={13} /> {t("cycleCounts.reject")}
                       </button>
@@ -322,7 +322,7 @@ export default function CycleCountsPage() {
                               ? "text-[var(--text-muted)]"
                               : line.variance > 0
                                 ? "text-[var(--status-success-text)] "
-                                : "text-rose-600 dark:text-rose-400"
+                                : "text-[var(--status-danger-text)]"
                           }`}>
                             {line.variance !== undefined
                               ? `${line.variance > 0 ? "+" : ""}${line.variance.toLocaleString()}`
@@ -443,7 +443,7 @@ export default function CycleCountsPage() {
                       </span>
                       <span className="text-[var(--text-muted)]">
                         {t("cycleCounts.expected2")} <strong className="tabular-nums">{line.expectedQuantity}</strong> · Variance:{" "}
-                        <strong className={variance === 0 ? "" : variance > 0 ? "text-[var(--status-success-text)]" : "text-rose-600"}>
+                        <strong className={variance === 0 ? "" : variance > 0 ? "text-[var(--status-success-text)]" : "text-[var(--status-danger-text)]"}>
                           {variance > 0 ? `+${variance}` : variance}
                         </strong>
                       </span>

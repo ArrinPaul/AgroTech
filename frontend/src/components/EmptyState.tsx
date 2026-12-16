@@ -19,7 +19,7 @@ export default function EmptyState({ icon, title, description, action }: EmptySt
       >
         {icon}
       </div>
-      <h3 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h3>
+      <h2 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h2>
       {description && (
         <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-sm leading-relaxed">
           {description}
