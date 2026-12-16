@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { AuthShell, FormMessage } from "../components/auth/AuthShell";
@@ -8,6 +9,7 @@ import { useAuth } from "../auth/authContext";
 const MIN_LENGTH = 10;
 
 export default function SignUpPage() {
+  const { t } = useTranslation();
   const { signIn } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -38,41 +40,41 @@ export default function SignUpPage() {
 
   return (
     <AuthShell
-      eyebrow="Workspace onboarding"
-      headline="Set up your warehouse workspace."
-      description="Your account starts with an isolated organization where you can manage facilities, stock, and team roles."
-      title={sent ? "Check your email" : "Create your account"}
-      subtitle={sent ? undefined : "Use a work email. You will confirm it before signing in."}
+      eyebrow={t("auth.signup.eyebrow")}
+      headline={t("auth.signup.headline")}
+      description={t("auth.signup.description")}
+      title={sent ? t("auth.signup.titleSent") : t("auth.signup.title")}
+      subtitle={sent ? undefined : t("auth.signup.subtitle")}
       footer={
         <>
-          Already have an account?{" "}
+          {t("auth.signup.have")}{" "}
           <Link to="/login" className="text-[var(--accent-text)] font-semibold hover:underline">
-            Sign in
+            {t("auth.signup.signIn")}
           </Link>
         </>
       }
     >
       {sent ? (
         <FormMessage kind="success">
-          If this address can be registered, we sent a verification link to {email}. Open it to finish creating your account.
+          {t("auth.signup.sent", { email })}
         </FormMessage>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
-          <Input label="Full name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />
-          <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input label={t("auth.fields.fullName")} autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />
+          <Input label={t("auth.fields.email")} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           <Input
-            label="Password"
+            label={t("auth.fields.password")}
             type="password"
             autoComplete="new-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            hint={`At least ${MIN_LENGTH} characters with a letter and a number.`}
-            error={weak ? "Password is too weak." : undefined}
+            hint={t("auth.signup.hint", { min: MIN_LENGTH })}
+            error={weak ? t("auth.signup.weak") : undefined}
           />
           {error && <FormMessage kind="error">{error}</FormMessage>}
           <Button type="submit" variant="primary" loading={busy} className="w-full" disabled={!name || !email || !password || weak}>
-            Create account
+            {t("auth.signup.submit")}
           </Button>
         </form>
       )}

@@ -1,13 +1,15 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AuthShell, FormMessage } from "../components/auth/AuthShell";
 import { errorMessage, verifyEmail } from "../auth/authClient";
 
 export default function VerifyEmailPage() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
   const [state, setState] = useState<"working" | "ok" | "error">(token ? "working" : "error");
-  const [message, setMessage] = useState(token ? "" : "This verification link is incomplete.");
+  const [message, setMessage] = useState(token ? "" : t("auth.verify.incomplete"));
   const started = useRef(false);
 
   useEffect(() => {
@@ -23,19 +25,19 @@ export default function VerifyEmailPage() {
 
   return (
     <AuthShell
-      eyebrow="Email verification"
-      headline="One step left."
-      description="Confirming your address keeps your organization and its data tied to a real person."
-      title="Verify your email"
+      eyebrow={t("auth.verify.eyebrow")}
+      headline={t("auth.verify.headline")}
+      description={t("auth.verify.description")}
+      title={t("auth.verify.title")}
       footer={
         <Link to="/login" className="text-[var(--accent-text)] font-semibold hover:underline">
-          Go to sign in
+          {t("auth.verify.goToSignIn")}
         </Link>
       }
     >
-      {state === "working" && <p className="text-sm text-[var(--text-secondary)]" role="status">Verifying your link…</p>}
-      {state === "ok" && <FormMessage kind="success">Email verified. You can sign in now.</FormMessage>}
-      {state === "error" && <FormMessage kind="error">{message} Sign in to request a new verification link.</FormMessage>}
+      {state === "working" && <p className="text-sm text-[var(--text-secondary)]" role="status">{t("auth.verify.working")}</p>}
+      {state === "ok" && <FormMessage kind="success">{t("auth.verify.ok")}</FormMessage>}
+      {state === "error" && <FormMessage kind="error">{message} {t("auth.verify.errorSuffix")}</FormMessage>}
     </AuthShell>
   );
 }

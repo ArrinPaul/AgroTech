@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { Sprout } from "lucide-react";
 import { BRAND } from "../../config/brand";
@@ -14,6 +15,7 @@ interface AuthShellProps {
 
 /** Shared two-panel layout for sign-in, sign-up and account-recovery screens. */
 export function AuthShell({ eyebrow, headline, description, title, subtitle, children, footer }: AuthShellProps) {
+  const { t } = useTranslation();
   return (
     <div className="min-h-screen flex" style={{ background: "var(--bg-primary)" }}>
       <aside
@@ -45,7 +47,7 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
         </div>
 
         <p className="text-xs" style={{ color: "var(--rail-text-muted)" }}>
-          Admin, Manager, and Operator access · Organization isolated
+          {t("auth.shell.footerNote")}
         </p>
       </aside>
 

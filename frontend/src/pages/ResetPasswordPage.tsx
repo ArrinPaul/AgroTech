@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AuthShell, FormMessage } from "../components/auth/AuthShell";
@@ -5,6 +6,7 @@ import { Button, Input } from "../components/ui";
 import { errorMessage, resetPassword } from "../auth/authClient";
 
 export default function ResetPasswordPage() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
   const [password, setPassword] = useState("");
@@ -31,43 +33,43 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthShell
-      eyebrow="Account recovery"
-      headline="Choose a new password."
-      description="Resetting signs you out everywhere, so every device needs the new password."
-      title="Set a new password"
+      eyebrow={t("auth.reset.eyebrow")}
+      headline={t("auth.reset.headline")}
+      description={t("auth.reset.description")}
+      title={t("auth.reset.title")}
       footer={
         <Link to="/login" className="text-[var(--accent-text)] font-semibold hover:underline">
-          Back to sign in
+          {t("auth.forgot.back")}
         </Link>
       }
     >
       {!token ? (
-        <FormMessage kind="error">This reset link is incomplete. Request a new one from the sign-in page.</FormMessage>
+        <FormMessage kind="error">{t("auth.reset.incomplete")}</FormMessage>
       ) : done ? (
-        <FormMessage kind="success">Password updated. You can sign in with it now.</FormMessage>
+        <FormMessage kind="success">{t("auth.reset.done")}</FormMessage>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
           <Input
-            label="New password"
+            label={t("auth.fields.newPassword")}
             type="password"
             autoComplete="new-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            hint="At least 10 characters with a letter and a number."
+            hint={t("auth.reset.hint")}
           />
           <Input
-            label="Confirm new password"
+            label={t("auth.fields.confirmPassword")}
             type="password"
             autoComplete="new-password"
             required
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            error={mismatch ? "Passwords do not match." : undefined}
+            error={mismatch ? t("auth.reset.mismatch") : undefined}
           />
           {error && <FormMessage kind="error">{error}</FormMessage>}
           <Button type="submit" variant="primary" loading={busy} className="w-full" disabled={!password || mismatch || !confirm}>
-            Update password
+            {t("auth.reset.submit")}
           </Button>
         </form>
       )}

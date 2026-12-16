@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthShell, FormMessage } from "../components/auth/AuthShell";
@@ -6,6 +7,7 @@ import { useAuth } from "../auth/authContext";
 import { errorCode, errorMessage, resendVerification } from "../auth/authClient";
 
 export default function LoginPage() {
+  const { t } = useTranslation();
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
@@ -35,7 +37,7 @@ export default function LoginPage() {
   async function onResend() {
     try {
       await resendVerification(email);
-      setNotice("If that account needs verification, a new link is on its way.");
+      setNotice(t("auth.login.resendNotice"));
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -43,24 +45,24 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      eyebrow="Inventory and warehouse ledger"
-      headline="Capacity, stock, and orders in one ledger."
-      description="Monitor facilities, lots, and supplies with real-time capacity checks and a complete audit trail."
-      title="Sign in"
-      subtitle="Enter your account credentials to open your organization workspace."
+      eyebrow={t("auth.login.eyebrow")}
+      headline={t("auth.login.headline")}
+      description={t("auth.login.description")}
+      title={t("auth.login.title")}
+      subtitle={t("auth.login.subtitle")}
       footer={
         <>
-          New here?{" "}
+          {t("auth.login.newHere")}{" "}
           <Link to="/sign-up" className="text-[var(--accent-text)] font-semibold hover:underline">
-            Create an account
+            {t("auth.login.createAccount")}
           </Link>
         </>
       }
     >
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Input label={t("auth.fields.email")} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Input
-          label="Password"
+          label={t("auth.fields.password")}
           type="password"
           autoComplete="current-password"
           required
@@ -71,15 +73,15 @@ export default function LoginPage() {
         {notice && <FormMessage kind="success">{notice}</FormMessage>}
         {needsVerification && (
           <Button variant="secondary" onClick={onResend} className="w-full">
-            Resend verification email
+            {t("auth.login.resend")}
           </Button>
         )}
         <Button type="submit" variant="primary" loading={busy} className="w-full" disabled={!email || !password}>
-          Sign in
+          {t("auth.login.submit")}
         </Button>
         <p className="text-center text-xs">
           <Link to="/forgot-password" className="text-[var(--accent-text)] font-semibold hover:underline">
-            Forgot your password?
+            {t("auth.login.forgot")}
           </Link>
         </p>
       </form>

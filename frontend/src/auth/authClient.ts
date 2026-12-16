@@ -8,6 +8,7 @@
 
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../../convex/_generated/api";
+import i18n from "../i18n";
 
 const REFRESH_KEY = "sl_refresh_token";
 const ACCESS_KEY = "sl_access_token";
@@ -85,8 +86,7 @@ function cachedAccessToken(): string | null {
 export function errorMessage(err: unknown): string {
   const data = (err as { data?: unknown })?.data;
   if (typeof data === "string") return data.replace(/^[A-Z_]+:\s*/, "");
-  if (err instanceof Error && err.message) return "Something went wrong. Please try again.";
-  return "Something went wrong. Please try again.";
+  return i18n.t("auth.generic");
 }
 
 export function errorCode(err: unknown): string | null {

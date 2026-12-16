@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { AuthShell, FormMessage } from "../components/auth/AuthShell";
@@ -5,6 +6,7 @@ import { Button, Input } from "../components/ui";
 import { errorMessage, requestPasswordReset } from "../auth/authClient";
 
 export default function ForgotPasswordPage() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,25 +28,25 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      eyebrow="Account recovery"
-      headline="Get back into your workspace."
-      description="We email a single-use link that lets you choose a new password. Accounts moved from the old sign-in use this to set their first password."
-      title="Reset your password"
-      subtitle="Enter the email you signed up with."
+      eyebrow={t("auth.forgot.eyebrow")}
+      headline={t("auth.forgot.headline")}
+      description={t("auth.forgot.description")}
+      title={t("auth.forgot.title")}
+      subtitle={t("auth.forgot.subtitle")}
       footer={
         <Link to="/login" className="text-[var(--accent-text)] font-semibold hover:underline">
-          Back to sign in
+          {t("auth.forgot.back")}
         </Link>
       }
     >
       {sent ? (
-        <FormMessage kind="success">If an account exists for {email}, a reset link is on its way. It works once and expires in an hour.</FormMessage>
+        <FormMessage kind="success">{t("auth.forgot.sent", { email })}</FormMessage>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
-          <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input label={t("auth.fields.email")} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           {error && <FormMessage kind="error">{error}</FormMessage>}
           <Button type="submit" variant="primary" loading={busy} className="w-full" disabled={!email}>
-            Send reset link
+            {t("auth.forgot.submit")}
           </Button>
         </form>
       )}
