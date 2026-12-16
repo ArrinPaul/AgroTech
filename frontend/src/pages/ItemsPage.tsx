@@ -614,7 +614,7 @@ export default function ItemsPage() {
         description={`${filtered.length} of ${items.length} ${domain.terms.items.toLowerCase()}${bulkSelectMode && selectedItems.size > 0 ? ` — ${selectedItems.size} selected` : ""}`}
         actions={
           <>
-            <ActionMenu label="More">
+            <ActionMenu label={t("common.more")}>
             <ActionMenuItem onClick={() => setScanOpen(true)}>
               <QrCode size={14} aria-hidden="true" />
               {t("items.scan")}

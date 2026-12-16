@@ -365,7 +365,7 @@ export default function WarehousesPage() {
                 { id: "heatmap", get label() { return i18n.t("warehouses.heatmap"); }, icon: <BarChart3 size={14} aria-hidden="true" /> },
               ]}
             />
-            <ActionMenu label="More">
+            <ActionMenu label={t("common.more")}>
             <ActionMenuItem onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
               {t("auditLog.exportCsv")}

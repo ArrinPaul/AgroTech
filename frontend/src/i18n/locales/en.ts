@@ -145,6 +145,7 @@ export const en = {
     roleOperator: "Role: OPERATOR",
   },
   common: {
+    more: "More",
     save: "Save",
     cancel: "Cancel",
     delete: "Delete",

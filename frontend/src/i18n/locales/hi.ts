@@ -149,6 +149,7 @@ export const hi: DeepStrings<Messages> = {
     roleOperator: "भूमिका: OPERATOR",
   },
   common: {
+    more: "और",
     save: "सहेजें",
     cancel: "रद्द करें",
     delete: "हटाएँ",

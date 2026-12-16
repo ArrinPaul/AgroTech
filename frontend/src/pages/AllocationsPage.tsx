@@ -531,7 +531,7 @@ export default function AllocationsPage() {
         description={`${sorted.length} of ${allocations.length} ${domain.terms.allocations.toLowerCase()}${bulkSelectMode && selectedAllocations.size > 0 ? ` — ${selectedAllocations.size} selected` : ""}`}
         actions={
           <>
-            <ActionMenu label="More">
+            <ActionMenu label={t("common.more")}>
             <ActionMenuItem onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
               {t("auditLog.exportCsv")}

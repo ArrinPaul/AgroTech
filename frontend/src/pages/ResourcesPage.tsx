@@ -669,7 +669,7 @@ export default function ResourcesPage() {
         description={`${filtered.length} of ${resources.length} resources${bulkSelectMode && selectedResources.size > 0 ? ` — ${selectedResources.size} selected` : ""}`}
         actions={
           <>
-            <ActionMenu label="More">
+            <ActionMenu label={t("common.more")}>
             <ActionMenuItem onClick={() => setScanOpen(true)}>
               <QrCode size={14} aria-hidden="true" />
               {t("items.scan")}
