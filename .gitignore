@@ -4,3 +4,5 @@ dist
 !.env.example
 test-results
 .scratch/
+frontend/playwright-report/
+frontend/test-results/
