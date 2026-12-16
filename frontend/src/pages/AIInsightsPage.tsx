@@ -139,7 +139,7 @@ export default function AIInsightsPage() {
 
       {/* Tabs */}
       <Tabs
-        ariaLabel="Insight views"
+        ariaLabel={t("ui.insightViews")}
         value={activeTab}
         onChange={setActiveTab}
         items={tabs.map(({ key, label, icon: Icon }) => ({ id: key, label, icon: <Icon size={14} aria-hidden="true" /> }))}

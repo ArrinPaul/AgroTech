@@ -49,10 +49,10 @@ export function KeyboardShortcutsHelp({ onClose }: { onClose: () => void }) {
   const categories = {
     Navigation: Object.entries(KEYBOARD_SHORTCUTS)
       .filter(([, v]) => v.action.startsWith("navigate_"))
-      .map(([key, v]) => ({ key, description: v.description })),
+      .map(([key, v]) => ({ key, description: t(`shortcuts.${v.action}`) })),
     Actions: Object.entries(KEYBOARD_SHORTCUTS)
       .filter(([, v]) => !v.action.startsWith("navigate_"))
-      .map(([key, v]) => ({ key, description: v.description })),
+      .map(([key, v]) => ({ key, description: t(`shortcuts.${v.action}`) })),
   };
 
   return (
@@ -69,7 +69,7 @@ export function KeyboardShortcutsHelp({ onClose }: { onClose: () => void }) {
       </div>
       {Object.entries(categories).map(([category, shortcuts]) => (
         <div key={category}>
-          <h3 className="text-sm font-medium text-[var(--text-muted)] mb-2">{category}</h3>
+          <h3 className="text-sm font-medium text-[var(--text-muted)] mb-2">{t(category === "Navigation" ? "shortcuts.groupNavigation" : "shortcuts.groupActions")}</h3>
           <div className="space-y-1">
             {shortcuts.map(({ key, description }) => (
               <div key={key} className="flex items-center justify-between text-sm py-1">

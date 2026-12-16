@@ -258,7 +258,7 @@ export default function TeamPage({ mode = "team" }: { mode?: "team" | "settings"
 
       {mode === "team" && (
         <Tabs
-          ariaLabel="Team sections"
+          ariaLabel={t("ui.teamSections")}
           value={tab}
           onChange={setTab}
           items={[
@@ -1276,7 +1276,7 @@ export default function TeamPage({ mode = "team" }: { mode?: "team" | "settings"
         onClose={() => setRemoveTarget(null)}
         onConfirm={handleRemove}
         title={t("team.removeMember")}
-        confirmLabel="Remove"
+        confirmLabel={t("ui.remove")}
         message={`Remove ${removeTarget?.email} from this organization? Their user record will be deleted; they can sign in again later to start a new organization.`}
       />
     </div>

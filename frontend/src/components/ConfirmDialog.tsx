@@ -12,8 +12,9 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
 }
 
-export default function ConfirmDialog({ open, onClose, onConfirm, title, message, confirmLabel = "Delete" }: ConfirmDialogProps) {
+export default function ConfirmDialog({ open, onClose, onConfirm, title, message, confirmLabel: confirmLabelProp }: ConfirmDialogProps) {
   const { t } = useTranslation();
+  const confirmLabel = confirmLabelProp ?? t("ui.delete");
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(open, panelRef);
   // Close on Escape

@@ -261,7 +261,7 @@ export default function ReportsPage() {
 
             {/* Tabs */}
             <Tabs
-                ariaLabel="Report types"
+                ariaLabel={t("ui.reportTypes")}
                 value={tab}
                 onChange={setTab}
                 items={tabs.map(({ key, label, icon: Icon }) => ({ id: key, label, icon: <Icon size={14} aria-hidden="true" /> }))}

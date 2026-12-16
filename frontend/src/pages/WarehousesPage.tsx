@@ -351,7 +351,7 @@ export default function WarehousesPage() {
         actions={
           <>
             <Tabs
-              ariaLabel="Warehouse view"
+              ariaLabel={t("ui.warehouseView")}
               value={viewMode}
               onChange={setViewMode}
               items={[

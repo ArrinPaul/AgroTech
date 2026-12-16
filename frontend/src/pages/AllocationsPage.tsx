@@ -833,7 +833,7 @@ export default function AllocationsPage() {
         onClose={() => setDeallocateTarget(null)}
         onConfirm={handleDeallocate}
         title={t("allocations.deallocate")}
-        confirmLabel="Deallocate"
+        confirmLabel={t("ui.deallocate")}
         message={`Remove allocation of ${deallocateTarget?.allocatedQuantity} units of "${deallocateTarget?.itemName ?? "unknown item"}" from "${deallocateTarget?.warehouseName ?? "unknown warehouse"}"? Resources will be restored.`}
       />
     </div>

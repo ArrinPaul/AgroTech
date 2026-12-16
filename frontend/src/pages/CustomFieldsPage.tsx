@@ -156,7 +156,7 @@ export default function CustomFieldsPage() {
 
       {/* Entity selector tabs */}
       <Tabs
-        ariaLabel="Entity type"
+        ariaLabel={t("ui.entityType")}
         value={selectedEntity}
         onChange={setSelectedEntity}
         items={ENTITY_TYPES.map((ent) => ({ id: ent.value, label: ent.label }))}

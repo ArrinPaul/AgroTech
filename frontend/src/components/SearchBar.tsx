@@ -63,7 +63,7 @@ function toDateRange(v: unknown): { start: string; end: string } {
 export default function SearchBar({
   onSearch,
   onFilter,
-  placeholder = "Search...",
+  placeholder: placeholderProp,
   filters = [],
   showFilterButton = true,
   debounceMs,
@@ -73,6 +73,7 @@ export default function SearchBar({
   autoFocus = false,
 }: SearchBarProps) {
   const { t } = useTranslation();
+  const placeholder = placeholderProp ?? t("ui.searchPlaceholder");
   const [searchValue, setSearchValue] = useState(value);
   const [showFilters, setShowFilters] = useState(false);
   const [filterValues, setFilterValues] = useState<Record<string, unknown>>({});

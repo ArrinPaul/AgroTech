@@ -1,1 +1,6 @@
-{}
+{
+  "config/dashboardTemplates.ts": 26,
+  "config/domain.ts": 68,
+  "contexts/ConvexDataContext.tsx": 2,
+  "utils/pdfExport.ts": 12
+}

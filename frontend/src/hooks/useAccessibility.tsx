@@ -5,20 +5,20 @@ import { useEffect, useCallback, useRef } from "react";
  */
 export const KEYBOARD_SHORTCUTS = {
   // Navigation
-  "alt+d": { action: "navigate_dashboard", description: "Go to Dashboard" },
-  "alt+w": { action: "navigate_warehouses", description: "Go to Warehouses" },
-  "alt+c": { action: "navigate_items", description: "Go to Items" },
-  "alt+r": { action: "navigate_resources", description: "Go to Resources" },
-  "alt+a": { action: "navigate_allocations", description: "Go to Allocations" },
-  "alt+i": { action: "navigate_ai_insights", description: "Go to AI Insights" },
-  "alt+l": { action: "navigate_audit_log", description: "Go to Audit Log" },
-  "alt+p": { action: "navigate_reports", description: "Go to Reports" },
+  "alt+d": { action: "navigate_dashboard" },
+  "alt+w": { action: "navigate_warehouses" },
+  "alt+c": { action: "navigate_items" },
+  "alt+r": { action: "navigate_resources" },
+  "alt+a": { action: "navigate_allocations" },
+  "alt+i": { action: "navigate_ai_insights" },
+  "alt+l": { action: "navigate_audit_log" },
+  "alt+p": { action: "navigate_reports" },
 
   // Actions. Plain keys, so the browser's own Ctrl shortcuts keep working.
-  "n": { action: "create_new", description: "Add a new record on this page" },
-  "/": { action: "focus_search", description: "Search this page" },
-  "?": { action: "show_shortcuts", description: "Show keyboard shortcuts" },
-  "escape": { action: "close_modal", description: "Close a dialog or menu" },
+  "n": { action: "create_new" },
+  "/": { action: "focus_search" },
+  "?": { action: "show_shortcuts" },
+  "escape": { action: "close_modal" },
 } as const;
 
 type ShortcutAction = (typeof KEYBOARD_SHORTCUTS)[keyof typeof KEYBOARD_SHORTCUTS]["action"];

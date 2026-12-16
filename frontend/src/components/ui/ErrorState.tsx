@@ -3,7 +3,7 @@ import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "./Button";
 
 export function ErrorState({
-  title = "Unable to load data",
+  title: titleProp,
   message,
   onRetry,
 }: {
@@ -12,6 +12,7 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   const { t } = useTranslation();
+  const title = titleProp ?? t("ui.unableToLoad");
   return (
     <div
       role="alert"

@@ -126,7 +126,7 @@ export default function CsvImportModal<T>({
         onClose();
       }
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Import failed");
+      setSubmitError(err instanceof Error ? err.message : t("ui.importFailed"));
     } finally {
       setSubmitting(false);
     }

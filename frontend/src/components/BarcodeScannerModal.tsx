@@ -26,9 +26,10 @@ export default function BarcodeScannerModal({
   open,
   onClose,
   onSelect,
-  title = "Scan Barcode / QR Code",
+  title: titleProp,
 }: BarcodeScannerModalProps) {
   const { t } = useTranslation();
+  const title = titleProp ?? t("ui.scanBarcode");
   const { currentOrgId } = useOrganization();
   const [code, setCode] = useState("");
   const [submittedCode, setSubmittedCode] = useState("");
