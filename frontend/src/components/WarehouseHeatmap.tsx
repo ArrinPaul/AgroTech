@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { useData } from "../contexts/DataContext";
@@ -8,12 +9,12 @@ import { useData } from "../contexts/DataContext";
  */
 
 const UTILIZATION_COLORS = {
-  empty: { bg: "bg-[var(--surface-hover)]", border: "border-[var(--border)]", text: "text-[var(--text-muted)]", label: "Empty" },
-  low: { bg: "bg-green-50 dark:bg-green-900/30", border: "border-green-200 dark:border-green-700", text: "text-green-700 dark:text-green-400", label: "Low" },
-  moderate: { bg: "bg-blue-50 dark:bg-blue-900/30", border: "border-blue-200 dark:border-blue-700", text: "text-blue-700 dark:text-blue-400", label: "Moderate" },
-  high: { bg: "bg-amber-50 dark:bg-amber-900/30", border: "border-amber-200 dark:border-amber-700", text: "text-amber-700 dark:text-amber-400", label: "High" },
-  critical: { bg: "bg-red-50 dark:bg-red-900/30", border: "border-red-200 dark:border-red-700", text: "text-red-700 dark:text-red-400", label: "Critical" },
-  full: { bg: "bg-red-100 dark:bg-red-900/50", border: "border-red-400 dark:border-red-600", text: "text-red-800 dark:text-red-300", label: "Full" },
+  empty: { bg: "bg-[var(--surface-hover)]", border: "border-[var(--border)]", text: "text-[var(--text-muted)]", get label() { return i18n.t("heatmap.empty"); } },
+  low: { bg: "bg-green-50 dark:bg-green-900/30", border: "border-green-200 dark:border-green-700", text: "text-green-700 dark:text-green-400", get label() { return i18n.t("heatmap.low"); } },
+  moderate: { bg: "bg-blue-50 dark:bg-blue-900/30", border: "border-blue-200 dark:border-blue-700", text: "text-blue-700 dark:text-blue-400", get label() { return i18n.t("heatmap.moderate"); } },
+  high: { bg: "bg-amber-50 dark:bg-amber-900/30", border: "border-amber-200 dark:border-amber-700", text: "text-amber-700 dark:text-amber-400", get label() { return i18n.t("heatmap.high"); } },
+  critical: { bg: "bg-red-50 dark:bg-red-900/30", border: "border-red-200 dark:border-red-700", text: "text-red-700 dark:text-red-400", get label() { return i18n.t("heatmap.critical"); } },
+  full: { bg: "bg-red-100 dark:bg-red-900/50", border: "border-red-400 dark:border-red-600", text: "text-red-800 dark:text-red-300", get label() { return i18n.t("heatmap.full"); } },
 };
 
 function getUtilizationLevel(pct: number) {

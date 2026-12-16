@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { ShoppingCart, Plus, Trash2, ClipboardCheck, PackageCheck, Truck, XCircle, Printer } from "lucide-react";
@@ -19,11 +20,11 @@ import { getDomainConfig } from "../config/domain";
 type SalesOrderStatus = "DRAFT" | "RESERVED" | "PICKED" | "SHIPPED" | "CANCELLED";
 
 const SO_STATUS_META: Record<SalesOrderStatus, { label: string; badgeClass: string }> = {
-  DRAFT: { label: "Draft", badgeClass: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30" },
-  RESERVED: { label: "Reserved", badgeClass: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30" },
-  PICKED: { label: "Picked", badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
-  SHIPPED: { label: "Shipped", badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
-  CANCELLED: { label: "Cancelled", badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
+  DRAFT: { get label() { return i18n.t("salesOrders.draft"); }, badgeClass: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30" },
+  RESERVED: { get label() { return i18n.t("salesOrders.reserved"); }, badgeClass: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30" },
+  PICKED: { get label() { return i18n.t("salesOrders.picked"); }, badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+  SHIPPED: { get label() { return i18n.t("salesOrders.shipped"); }, badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+  CANCELLED: { get label() { return i18n.t("salesOrders.cancelled"); }, badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
 };
 
 interface OrderLineDraft {
@@ -124,7 +125,7 @@ export default function SalesOrdersPage() {
 
     for (const l of lines) {
       if (!l.itemId || !l.warehouseId) {
-        addToast(`Select an ${domain.terms.item.toLowerCase()} and ${domain.terms.warehouse.toLowerCase()} for each line`, "error");
+        addToast(t("salesOrders.selectLineFields", { item: domain.terms.item.toLowerCase(), warehouse: domain.terms.warehouse.toLowerCase() }), "error");
         return;
       }
       const qty = Number(l.quantity);
@@ -151,7 +152,7 @@ export default function SalesOrdersPage() {
         notes: notes.trim() || undefined,
         lines: parsedLines,
       });
-      addToast(`Sales order ${orderNumber.trim()} created`, "success");
+      addToast(t("salesOrders.created", { number: orderNumber.trim() }), "success");
       setCreateOpen(false);
       setOrderNumber("");
       setCustomerName("");

@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { ClipboardCheck, Plus, CheckCircle2, XCircle, Clock, FileCheck2 } from "lucide-react";
@@ -19,10 +20,10 @@ import { getDomainConfig } from "../config/domain";
 type CycleCountStatus = "OPEN" | "SUBMITTED" | "APPROVED" | "REJECTED";
 
 const CC_STATUS_META: Record<CycleCountStatus, { label: string; badgeClass: string }> = {
-  OPEN: { label: "Open", badgeClass: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30" },
-  SUBMITTED: { label: "Pending Approval", badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
-  APPROVED: { label: "Approved", badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
-  REJECTED: { label: "Rejected", badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
+  OPEN: { get label() { return i18n.t("common.open"); }, badgeClass: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30" },
+  SUBMITTED: { get label() { return i18n.t("cycleCounts.pendingApproval"); }, badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+  APPROVED: { get label() { return i18n.t("cycleCounts.approved"); }, badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+  REJECTED: { get label() { return i18n.t("cycleCounts.rejected"); }, badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
 };
 
 export default function CycleCountsPage() {
@@ -109,7 +110,7 @@ export default function CycleCountsPage() {
       }
     }
     if (targets.length === 0) {
-      addToast(`Select at least one ${domain.terms.item.toLowerCase()} or ${domain.terms.resource.toLowerCase()}`, "error");
+      addToast(t("cycleCounts.selectAtLeastOne", { item: domain.terms.item.toLowerCase(), resource: domain.terms.resource.toLowerCase() }), "error");
       return;
     }
 

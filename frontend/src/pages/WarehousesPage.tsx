@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, lazy, Suspense, useId } from "react";
 import { Plus, Pencil, Trash2, MapPin, Package, Download, Upload, CheckSquare, BarChart3, List, Warehouse as WarehouseIcon, Gauge, Layers } from "lucide-react";
@@ -257,7 +258,7 @@ export default function WarehousesPage() {
     if (!editTarget) return;
     const cap = Number(form.totalCapacity);
     if (cap <= 0) { addToast(t("warehouses.capacityMustBe0"), "error"); return; }
-    if (cap < editTarget.usedCapacity) { addToast(`Capacity cannot be less than current usage (${editTarget.usedCapacity})`, "error"); return; }
+    if (cap < editTarget.usedCapacity) { addToast(t("warehouses.capacityBelowUsage", { used: editTarget.usedCapacity }), "error"); return; }
     const err = await updateWarehouse(editTarget._id, {
       name: form.name.trim(),
       location: form.location.trim(),
@@ -301,9 +302,9 @@ export default function WarehousesPage() {
     }
     const deleted = selectedWarehouses.size - errors.length;
     if (errors.length > 0) {
-      addToast(`Deleted ${deleted} of ${selectedWarehouses.size}. ${errors[0]}`, "error");
+      addToast(t("common.deletedPartial", { done: deleted, total: selectedWarehouses.size, error: errors[0] }), "error");
     } else {
-      addToast(`Deleted ${deleted} warehouses`, "success");
+      addToast(t("warehouses.deletedCount", { count: deleted }), "success");
     }
     setSelectedWarehouses(new Set());
     setBulkSelectMode(false);
@@ -360,8 +361,8 @@ export default function WarehousesPage() {
               value={viewMode}
               onChange={setViewMode}
               items={[
-                { id: "list", label: "List", icon: <List size={14} aria-hidden="true" /> },
-                { id: "heatmap", label: "Heatmap", icon: <BarChart3 size={14} aria-hidden="true" /> },
+                { id: "list", get label() { return i18n.t("warehouses.list"); }, icon: <List size={14} aria-hidden="true" /> },
+                { id: "heatmap", get label() { return i18n.t("warehouses.heatmap"); }, icon: <BarChart3 size={14} aria-hidden="true" /> },
               ]}
             />
             <Button variant="secondary" onClick={handleExport}>
@@ -574,7 +575,7 @@ export default function WarehousesPage() {
         onImport={async (rows) => {
           if (!currentOrgId) throw new Error("No organization selected");
           const res = await bulkImportWarehouses({ organizationId: currentOrgId, rows });
-          addToast(`Imported ${res.imported} warehouse${res.imported === 1 ? "" : "s"}`, "success");
+          addToast(t("warehouses.importedCount", { count: res.imported }), "success");
           return res;
         }}
       />

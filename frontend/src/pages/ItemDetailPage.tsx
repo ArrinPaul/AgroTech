@@ -60,7 +60,7 @@ export default function ItemDetailPage() {
             <PageHeader
                 title={item.name}
                 description={`${domain.terms.item} details, linked ${domain.terms.resources.toLowerCase()}, and allocation history.`}
-                backTo={{ label: `Back to ${domain.terms.items.toLowerCase()}`, to: "/items" }}
+                backTo={{ label: t("common.backTo", { what: domain.terms.items.toLowerCase() }), to: "/items" }}
                 actions={<StatusPill tone={STATUS_TONE[item.status] ?? "neutral"} dot>{statusMeta.label}</StatusPill>}
             />
 

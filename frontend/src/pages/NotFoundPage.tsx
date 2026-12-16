@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useNavigate, Link } from "react-router-dom";
 import { Compass, ArrowLeft, Home, Sprout } from "lucide-react";
@@ -5,10 +6,10 @@ import { Button } from "../components/ui";
 import { BRAND } from "../config/brand";
 
 const QUICK_LINKS = [
-  { to: "/", label: "Operations Dashboard" },
-  { to: "/warehouses", label: "Warehouse Capacity" },
-  { to: "/items", label: "Inventory Items" },
-  { to: "/allocations", label: "Stock Allocations" },
+  { to: "/", get label() { return i18n.t("notFound.operationsDashboard"); } },
+  { to: "/warehouses", get label() { return i18n.t("notFound.warehouseCapacity"); } },
+  { to: "/items", get label() { return i18n.t("notFound.inventoryItems"); } },
+  { to: "/allocations", get label() { return i18n.t("notFound.stockAllocations"); } },
 ];
 
 export default function NotFoundPage() {

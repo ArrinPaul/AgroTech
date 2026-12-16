@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { Factory, Plus, Play, CheckCircle2, XCircle, Clock, Boxes } from "lucide-react";
@@ -19,10 +20,10 @@ import { getDomainConfig } from "../config/domain";
 type WorkOrderStatus = "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 
 const WO_STATUS_META: Record<WorkOrderStatus, { label: string; badgeClass: string }> = {
-  PLANNED: { label: "Planned", badgeClass: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30" },
-  IN_PROGRESS: { label: "In Progress", badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
-  COMPLETED: { label: "Completed", badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
-  CANCELLED: { label: "Cancelled", badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
+  PLANNED: { get label() { return i18n.t("workOrders.planned"); }, badgeClass: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30" },
+  IN_PROGRESS: { get label() { return i18n.t("workOrders.inProgress"); }, badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+  COMPLETED: { get label() { return i18n.t("workOrders.completed"); }, badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+  CANCELLED: { get label() { return i18n.t("salesOrders.cancelled"); }, badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
 };
 
 export default function WorkOrdersPage() {
@@ -114,7 +115,7 @@ export default function WorkOrdersPage() {
         warehouseId: warehouseId ? (warehouseId as Id<"warehouses">) : undefined,
         notes: notes.trim() || undefined,
       });
-      addToast(`Work order ${orderNumber.trim()} created`, "success");
+      addToast(t("workOrders.created", { number: orderNumber.trim() }), "success");
       setCreateOpen(false);
       setOrderNumber("");
       setOutputItemId("");
@@ -140,7 +141,7 @@ export default function WorkOrdersPage() {
     setCompleting(true);
     try {
       await completeWorkOrder({ id: completeTarget._id, producedQuantity: qty });
-      addToast(`Work order ${completeTarget.orderNumber} completed`, "success");
+      addToast(t("workOrders.completed", { number: completeTarget.orderNumber }), "success");
       setCompleteTargetId(null);
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");

@@ -52,7 +52,7 @@ export default function AllocationDetailPage() {
             <PageHeader
                 title={`${domain.terms.allocation} Detail`}
                 description={`${allocation.itemName ?? `Unknown ${domain.terms.item.toLowerCase()}`} → ${allocation.warehouseName ?? `Unknown ${domain.terms.warehouse.toLowerCase()}`}`}
-                backTo={{ label: `Back to ${domain.terms.allocations.toLowerCase()}`, to: "/allocations" }}
+                backTo={{ label: t("common.backTo", { what: domain.terms.allocations.toLowerCase() }), to: "/allocations" }}
             />
 
             {/* Detail cards */}

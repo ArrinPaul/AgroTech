@@ -7,7 +7,7 @@ import {
   PanelLeftClose, PanelLeft, Users, SlidersHorizontal, Globe,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { setAppLocale, type SupportedLocale } from "../i18n";
+import i18n, { setAppLocale, type SupportedLocale } from "../i18n";
 import { useAuth } from "../auth/authContext";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -28,23 +28,29 @@ import {
 } from "../components/AccessibilityUI";
 
 const NAV = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, section: "Overview" },
-  { to: "/warehouses", label: "Warehouses", icon: Warehouse, section: "Operations" },
-  { to: "/items", label: "Items", icon: Sprout, section: "Operations" },
-  { to: "/resources", label: "Resources", icon: FlaskConical, section: "Operations" },
-  { to: "/allocations", label: "Allocations", icon: GitMerge, section: "Operations" },
-  { to: "/lots", label: "Lots & Serials", icon: Layers, section: "Operations" },
-  { to: "/sales-orders", label: "Sales Orders", icon: ShoppingCart, section: "Operations" },
-  { to: "/cycle-counts", label: "Cycle Counts", icon: ClipboardCheck, section: "Operations" },
-  { to: "/work-orders", label: "Work Orders", icon: Factory, section: "Operations" },
-  { to: "/ai-insights", label: "AI Insights", icon: BrainCircuit, section: "Intelligence" },
-  { to: "/audit-log", label: "Audit Log", icon: ClipboardList, section: "Intelligence" },
-  { to: "/reports", label: "Reports", icon: FileBarChart2, section: "Intelligence" },
-  { to: "/team", label: "Team", icon: Users, section: "Settings" },
-  { to: "/custom-fields", label: "Custom Fields", icon: SlidersHorizontal, section: "Settings" },
+  { to: "/", get label() { return i18n.t("nav.dashboard"); }, icon: LayoutDashboard, section: "Overview" },
+  { to: "/warehouses", get label() { return i18n.t("nav.warehouses"); }, icon: Warehouse, section: "Operations" },
+  { to: "/items", get label() { return i18n.t("nav.items"); }, icon: Sprout, section: "Operations" },
+  { to: "/resources", get label() { return i18n.t("nav.resources"); }, icon: FlaskConical, section: "Operations" },
+  { to: "/allocations", get label() { return i18n.t("nav.allocations"); }, icon: GitMerge, section: "Operations" },
+  { to: "/lots", get label() { return i18n.t("nav.lots"); }, icon: Layers, section: "Operations" },
+  { to: "/sales-orders", get label() { return i18n.t("nav.salesOrders"); }, icon: ShoppingCart, section: "Operations" },
+  { to: "/cycle-counts", get label() { return i18n.t("nav.cycleCounts"); }, icon: ClipboardCheck, section: "Operations" },
+  { to: "/work-orders", get label() { return i18n.t("nav.workOrders"); }, icon: Factory, section: "Operations" },
+  { to: "/ai-insights", get label() { return i18n.t("nav.aiInsights"); }, icon: BrainCircuit, section: "Intelligence" },
+  { to: "/audit-log", get label() { return i18n.t("nav.auditLog"); }, icon: ClipboardList, section: "Intelligence" },
+  { to: "/reports", get label() { return i18n.t("nav.reports"); }, icon: FileBarChart2, section: "Intelligence" },
+  { to: "/team", get label() { return i18n.t("nav.team"); }, icon: Users, section: "Settings" },
+  { to: "/custom-fields", get label() { return i18n.t("nav.customFields"); }, icon: SlidersHorizontal, section: "Settings" },
 ];
 
 const SECTIONS = ["Overview", "Operations", "Intelligence", "Settings"] as const;
+const SECTION_KEYS = {
+  Overview: "nav.sectionOverview",
+  Operations: "nav.sectionOperations",
+  Intelligence: "nav.sectionIntelligence",
+  Settings: "nav.sectionSettings",
+} as const;
 
 const ROLE_DOT: Record<string, string> = {
   ADMIN: "var(--status-danger-text)",
@@ -103,7 +109,7 @@ export default function MainLayout() {
     } catch {
       /* ignore */
     }
-    addToast("Signed out", "info");
+    addToast(t("common.signedOut"), "info");
     navigate("/login");
   }
 
@@ -197,7 +203,7 @@ export default function MainLayout() {
               <div key={section}>
                 {expanded && (
                   <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--rail-text-muted)" }}>
-                    {section}
+                    {t(SECTION_KEYS[section])}
                   </p>
                 )}
                 <div className="space-y-0.5">
@@ -415,7 +421,7 @@ export default function MainLayout() {
               onClick={() => setShortcutsOpen(true)}
               aria-label={t("a11y.keyboardShortcutsLower")}
               className="p-2 rounded-md hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] hidden md:flex items-center justify-center"
-              title="Keyboard shortcuts (?)"
+              title={t("a11y.keyboardShortcutsHint")}
             >
               <Keyboard size={16} aria-hidden="true" />
             </button>

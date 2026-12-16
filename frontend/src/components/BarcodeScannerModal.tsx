@@ -174,7 +174,7 @@ export default function BarcodeScannerModal({
 
         {submittedCode && result === null && (
           <div className="p-3 rounded-lg border border-[var(--border)] text-xs text-[var(--text-muted)]">
-            No matching item, resource, or lot found for <span className="font-mono">{submittedCode}</span>.
+            {t("scanner.noMatch")} <span className="font-mono">{submittedCode}</span>.
           </div>
         )}
 

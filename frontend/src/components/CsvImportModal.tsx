@@ -79,7 +79,7 @@ export default function CsvImportModal<T>({
     if (!csvText.trim()) return { valid: [] as T[], errors: [] as { row: number; message: string }[] };
     const matrix = parseCsvText(csvText);
     if (matrix.length < 2) {
-      return { valid: [] as T[], errors: [{ row: 1, message: "Include a header row and at least one data row" }] };
+      return { valid: [] as T[], errors: [{ row: 1, message: t("csv.needHeaderAndRow") }] };
     }
     const headers = matrix[0].map((h) => h.toLowerCase());
     const valid: T[] = [];

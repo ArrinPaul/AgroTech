@@ -482,8 +482,8 @@ export default function AllocationsPage() {
       if (err) errors.push(err);
     }
     const done = selectedAllocations.size - errors.length;
-    if (errors.length > 0) addToast(`Deallocated ${done} of ${selectedAllocations.size}. ${errors[0]}`, "error");
-    else addToast(`Deallocated ${done} allocations`, "info");
+    if (errors.length > 0) addToast(t("allocations.deallocatedPartial", { done, total: selectedAllocations.size, error: errors[0] }), "error");
+    else addToast(t("allocations.deallocatedCount", { count: done }), "info");
     setSelectedAllocations(new Set());
     setBulkSelectMode(false);
   }
@@ -521,7 +521,7 @@ export default function AllocationsPage() {
       new Date(a.createdAt).toLocaleDateString(),
     ]);
     exportToExcel(headers, rows, `allocations_${new Date().toISOString().split("T")[0]}`);
-    addToast(`${domain.terms.allocations} exported to Excel`, "success");
+    addToast(t("common.exportedExcel", { what: domain.terms.allocations }), "success");
   }
 
   return (

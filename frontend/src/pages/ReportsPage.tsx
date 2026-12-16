@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useQuery } from "convex/react";
@@ -198,12 +199,12 @@ export default function ReportsPage() {
     }
 
     const tabs: { key: Tab; label: string; icon: typeof Warehouse }[] = [
-        { key: "dashboard", label: "Dashboard", icon: FileBarChart2 },
-        { key: "warehouse", label: "Warehouses", icon: Warehouse },
-        { key: "allocation", label: "Allocations", icon: GitMerge },
-        { key: "resource", label: "Resources", icon: FlaskConical },
-        { key: "item", label: "Items", icon: TrendingUp },
-        { key: "valuation", label: "Valuation", icon: FileText },
+        { key: "dashboard", get label() { return i18n.t("nav.dashboard"); }, icon: FileBarChart2 },
+        { key: "warehouse", get label() { return i18n.t("nav.warehouses"); }, icon: Warehouse },
+        { key: "allocation", get label() { return i18n.t("nav.allocations"); }, icon: GitMerge },
+        { key: "resource", get label() { return i18n.t("nav.resources"); }, icon: FlaskConical },
+        { key: "item", get label() { return i18n.t("nav.items"); }, icon: TrendingUp },
+        { key: "valuation", get label() { return i18n.t("reports.valuation"); }, icon: FileText },
     ];
 
     const UTIL_COLOR = (pct: number) => pct > 95 ? "var(--chart-5)" : pct > 80 ? "var(--chart-3)" : "var(--chart-1)";

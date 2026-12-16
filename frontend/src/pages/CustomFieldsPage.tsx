@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
@@ -12,25 +13,25 @@ import { Button, Card, EmptyState, PageHeader } from "../components/ui";
 import type { CustomFieldEntityType, CustomFieldType } from "../types";
 
 const ENTITY_TYPES: { value: CustomFieldEntityType; label: string }[] = [
-  { value: "item", label: "Items" },
-  { value: "warehouse", label: "Warehouses" },
-  { value: "supplier", label: "Suppliers" },
-  { value: "lot", label: "Lots & Batches" },
-  { value: "salesOrder", label: "Sales Orders" },
-  { value: "purchaseOrder", label: "Purchase Orders" },
-  { value: "workOrder", label: "Work Orders" },
+  { value: "item", get label() { return i18n.t("nav.items"); } },
+  { value: "warehouse", get label() { return i18n.t("nav.warehouses"); } },
+  { value: "supplier", get label() { return i18n.t("resources.suppliers"); } },
+  { value: "lot", get label() { return i18n.t("customFieldsPage.lotsBatches"); } },
+  { value: "salesOrder", get label() { return i18n.t("nav.salesOrders"); } },
+  { value: "purchaseOrder", get label() { return i18n.t("resources.purchaseOrders"); } },
+  { value: "workOrder", get label() { return i18n.t("nav.workOrders"); } },
 ];
 
 const FIELD_TYPES: { value: CustomFieldType; label: string }[] = [
-  { value: "text", label: "Text" },
-  { value: "longtext", label: "Long text" },
-  { value: "number", label: "Number" },
-  { value: "currency", label: "Currency" },
-  { value: "boolean", label: "Yes / No" },
-  { value: "select", label: "Select" },
-  { value: "multiselect", label: "Multi-select" },
-  { value: "date", label: "Date" },
-  { value: "reference", label: "Reference" },
+  { value: "text", get label() { return i18n.t("team.text"); } },
+  { value: "longtext", get label() { return i18n.t("customFieldsPage.longText"); } },
+  { value: "number", get label() { return i18n.t("team.number"); } },
+  { value: "currency", get label() { return i18n.t("customFieldsPage.currency"); } },
+  { value: "boolean", get label() { return i18n.t("customFieldsPage.yesNo"); } },
+  { value: "select", get label() { return i18n.t("team.select"); } },
+  { value: "multiselect", get label() { return i18n.t("customFieldsPage.multiSelect"); } },
+  { value: "date", get label() { return i18n.t("itemDetail.date"); } },
+  { value: "reference", get label() { return i18n.t("customFieldsPage.reference"); } },
 ];
 
 export default function CustomFieldsPage() {

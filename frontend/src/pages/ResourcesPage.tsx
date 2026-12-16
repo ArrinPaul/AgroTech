@@ -346,7 +346,7 @@ function PurchaseOrdersModal({
                         supplierId: s.supplierId,
                         quantity: s.suggestedQuantity,
                       })
-                        .then(() => addToast(`Draft PO created for ${s.resourceName}`, "success"))
+                        .then(() => addToast(t("resources.draftPoCreated", { name: s.resourceName }), "success"))
                         .catch((e) => addToast(getFriendlyErrorMessage(e), "error"))
                     }
                     className="btn btn-secondary text-xs py-0.5 px-2"
@@ -561,7 +561,7 @@ export default function ResourcesPage() {
     if (!adjustTarget) return;
     const err = await adjustStock(adjustTarget._id, delta);
     if (err) { addToast(err, "error"); return; }
-    addToast(`Stock ${delta >= 0 ? "added" : "deducted"}`, "success");
+    addToast(delta >= 0 ? t("resources.stockAdded") : t("resources.stockDeducted"), "success");
   }
 
   // Bulk operations
@@ -589,9 +589,9 @@ export default function ResourcesPage() {
     }
     const deleted = selectedResources.size - errors.length;
     if (errors.length > 0) {
-      addToast(`Deleted ${deleted} of ${selectedResources.size}. ${errors[0]}`, "error");
+      addToast(t("common.deletedPartial", { done: deleted, total: selectedResources.size, error: errors[0] }), "error");
     } else {
-      addToast(`Deleted ${deleted} resources`, "success");
+      addToast(t("resources.deletedCount", { count: deleted }), "success");
     }
     setSelectedResources(new Set());
     setBulkSelectMode(false);
@@ -628,7 +628,7 @@ export default function ResourcesPage() {
       r.stockQuantity <= 0 ? "Out of Stock" : r.stockQuantity < 50 ? "Low Stock" : "In Stock",
     ]);
     exportToExcel(headers, rows, `resources_${new Date().toISOString().split("T")[0]}`);
-    addToast(`${domain.terms.resources} exported to Excel`, "success");
+    addToast(t("common.exportedExcel", { what: domain.terms.resources }), "success");
   }
 
   const outOfStock = resources.filter((r) => (r.stockQuantity ?? 0) === 0).length;
@@ -845,7 +845,7 @@ export default function ResourcesPage() {
                                 resourceId: r._id as Id<"resources">,
                                 quantity: r.reorderQuantity && r.reorderQuantity > 0 ? r.reorderQuantity : 100,
                               });
-                              addToast(`Draft PO created for ${r.name}`, "success");
+                              addToast(t("resources.draftPoCreated", { name: r.name }), "success");
                               setPosOpen(true);
                             } catch (err) {
                               addToast(getFriendlyErrorMessage(err), "error");
@@ -948,7 +948,7 @@ export default function ResourcesPage() {
         onImport={async (rows) => {
           if (!currentOrgId) throw new Error("No organization selected");
           const res = await bulkImportResources({ organizationId: currentOrgId, rows });
-          addToast(`Imported ${res.imported} ${domain.terms.resources.toLowerCase()}`, "success");
+          addToast(t("common.importedCount", { count: res.imported, what: domain.terms.resources.toLowerCase() }), "success");
           return res;
         }}
       />

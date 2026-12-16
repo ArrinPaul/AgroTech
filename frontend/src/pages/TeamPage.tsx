@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
@@ -132,7 +133,7 @@ export default function TeamPage() {
     setAdding(true);
     try {
       await addMember({ email, role: newRole });
-      addToast(`${email} added to ${selectedOrganization?.name ?? "your organization"}`, "success");
+      addToast(t("team.memberAdded", { email, org: selectedOrganization?.name ?? t("team.yourOrganization") }), "success");
       setEmail("");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
@@ -165,7 +166,7 @@ export default function TeamPage() {
     setSavingIndustry(true);
     try {
       await updateOrganization({ id: currentOrgId, industry });
-      addToast(`Industry profile updated to ${INDUSTRY_PRESETS[industry].label}`, "success");
+      addToast(t("team.industryUpdated", { label: INDUSTRY_PRESETS[industry].label }), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     } finally {
@@ -537,10 +538,10 @@ export default function TeamPage() {
         <div className="divide-y divide-[var(--border)]">
           {(
             [
-              { type: "EXPIRY_WINDOW", label: "Expiry Window (days)", defaultThreshold: 14 },
-              { type: "OVERDUE_PO", label: "Overdue Purchase Order (days)", defaultThreshold: 7 },
-              { type: "LOW_STOCK", label: "Low Stock Threshold (%)", defaultThreshold: 100 },
-              { type: "CAPACITY", label: "Capacity Warning (%)", defaultThreshold: 85 },
+              { type: "EXPIRY_WINDOW", get label() { return i18n.t("team.expiryWindowDays"); }, defaultThreshold: 14 },
+              { type: "OVERDUE_PO", get label() { return i18n.t("team.overduePurchaseOrderDays"); }, defaultThreshold: 7 },
+              { type: "LOW_STOCK", get label() { return i18n.t("team.lowStockThreshold"); }, defaultThreshold: 100 },
+              { type: "CAPACITY", get label() { return i18n.t("team.capacityWarning"); }, defaultThreshold: 85 },
             ] as const
           ).map((def) => {
             const existing = alertRules?.find((r) => r.ruleType === def.type);
@@ -605,7 +606,7 @@ export default function TeamPage() {
                             enabled,
                             thresholdValue: val,
                           });
-                          addToast(`${def.label} rule saved`, "success");
+                          addToast(t("team.ruleSaved", { label: def.label }), "success");
                         } catch (err) {
                           addToast(getFriendlyErrorMessage(err), "error");
                         } finally {

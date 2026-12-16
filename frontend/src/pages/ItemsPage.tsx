@@ -449,7 +449,7 @@ export default function ItemsPage() {
       customFields: form.customFields && Object.keys(form.customFields).length > 0 ? form.customFields : undefined,
     });
     if (err) { addToast(err, "error"); return; }
-    addToast(`${domain.terms.item} created`, "success");
+    addToast(t("common.termCreated", { term: domain.terms.item }), "success");
     setCreateOpen(false);
   }
 
@@ -477,7 +477,7 @@ export default function ItemsPage() {
       customFields: form.customFields,
     });
     if (err) { addToast(err, "error"); return; }
-    addToast(`${domain.terms.item} updated`, "success");
+    addToast(t("common.termUpdated", { term: domain.terms.item }), "success");
     setEditTarget(null);
   }
 
@@ -541,8 +541,8 @@ export default function ItemsPage() {
       if (err) errors.push(err);
     }
     const done = selectedItems.size - errors.length;
-    if (errors.length > 0) addToast(`Updated ${done} of ${selectedItems.size}. ${errors[0]}`, "error");
-    else addToast(`Updated ${done} items to ${status}`, "success");
+    if (errors.length > 0) addToast(t("items.updatedPartial", { done, total: selectedItems.size, error: errors[0] }), "error");
+    else addToast(t("items.updatedStatus", { count: done, status }), "success");
     setSelectedItems(new Set());
     setBulkSelectMode(false);
   }
@@ -556,9 +556,9 @@ export default function ItemsPage() {
     
     const deleted = selectedItems.size - errors.length;
     if (errors.length > 0) {
-      addToast(`Deleted ${deleted} of ${selectedItems.size}. ${errors[0]}`, "error");
+      addToast(t("common.deletedPartial", { done: deleted, total: selectedItems.size, error: errors[0] }), "error");
     } else {
-      addToast(`Deleted ${deleted} items`, "success");
+      addToast(t("items.deletedCount", { count: deleted }), "success");
     }
     
     setSelectedItems(new Set());
@@ -604,7 +604,7 @@ export default function ItemsPage() {
       ...listCustomFields.map((f) => formatCustomFieldValue(c.customFields?.[f.key])),
     ]);
     exportToExcel(headers, rows, `items_${new Date().toISOString().split("T")[0]}`);
-    addToast(`${domain.terms.items} exported to Excel`, "success");
+    addToast(t("common.exportedExcel", { what: domain.terms.items }), "success");
   }
 
   return (
@@ -976,7 +976,7 @@ export default function ItemsPage() {
         onImport={async (rows) => {
           if (!currentOrgId) throw new Error("No organization selected");
           const res = await bulkImportItems({ organizationId: currentOrgId, rows });
-          addToast(`Imported ${res.imported} ${domain.terms.items.toLowerCase()}`, "success");
+          addToast(t("common.importedCount", { count: res.imported, what: domain.terms.items.toLowerCase() }), "success");
           return res;
         }}
       />

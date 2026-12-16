@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { Link } from "react-router-dom";
@@ -23,10 +24,10 @@ import { getDomainConfig } from "../config/domain";
 type LotStatus = "ACTIVE" | "QA_HOLD" | "RECALLED" | "EXPIRED";
 
 const LOT_STATUS_META: Record<LotStatus, { label: string; badgeClass: string }> = {
-  ACTIVE: { label: "Active", badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
-  QA_HOLD: { label: "QA Hold", badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
-  RECALLED: { label: "Recalled", badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
-  EXPIRED: { label: "Expired", badgeClass: "bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30" },
+  ACTIVE: { get label() { return i18n.t("lots.active"); }, badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
+  QA_HOLD: { get label() { return i18n.t("lots.qaHold"); }, badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+  RECALLED: { get label() { return i18n.t("lots.recalled"); }, badgeClass: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" },
+  EXPIRED: { get label() { return i18n.t("lots.expired"); }, badgeClass: "bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30" },
 };
 
 export default function LotsPage() {
@@ -145,7 +146,7 @@ export default function LotsPage() {
         notes: notes.trim() || undefined,
         customFields: Object.keys(lotCustomFields).length > 0 ? lotCustomFields : undefined,
       });
-      addToast(`Lot ${lotNumber.trim()} created`, "success");
+      addToast(t("lots.created", { number: lotNumber.trim() }), "success");
       setCreateOpen(false);
       setItemId("");
       setLotNumber("");
@@ -167,7 +168,7 @@ export default function LotsPage() {
   async function handleStatusChange(id: Id<"lots">, status: LotStatus) {
     try {
       await updateLotStatus({ id, status });
-      addToast(`Lot status updated to ${LOT_STATUS_META[status].label}`, "success");
+      addToast(t("lots.statusUpdated", { status: LOT_STATUS_META[status].label }), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     }

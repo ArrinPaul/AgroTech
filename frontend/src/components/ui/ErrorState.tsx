@@ -4,7 +4,7 @@ import { Button } from "./Button";
 
 export function ErrorState({
   title = "Unable to load data",
-  message = "Check your connection and try again.",
+  message,
   onRetry,
 }: {
   title?: string;
@@ -29,7 +29,7 @@ export function ErrorState({
           <p className="text-sm font-semibold" style={{ color: "var(--status-danger-text)" }}>
             {title}
           </p>
-          <p className="text-xs mt-0.5 text-[var(--text-secondary)]">{message}</p>
+          <p className="text-xs mt-0.5 text-[var(--text-secondary)]">{message ?? t("errors.checkConnection")}</p>
         </div>
       </div>
       {onRetry && (

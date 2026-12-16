@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -113,10 +114,10 @@ export default function AIInsightsPage() {
   const infoCount = active.filter((s) => s.severity === "info").length;
 
   const tabs = [
-    { key: "insights" as const, label: "AI Insights", icon: BrainCircuit },
-    { key: "warehouse" as const, label: "Warehouse Optimization", icon: Warehouse },
-    { key: "resource" as const, label: "Resource Forecast", icon: FlaskConical },
-    { key: "demand" as const, label: "Demand Forecast", icon: Sprout },
+    { key: "insights" as const, get label() { return i18n.t("nav.aiInsights"); }, icon: BrainCircuit },
+    { key: "warehouse" as const, get label() { return i18n.t("aiInsights.warehouseOptimization"); }, icon: Warehouse },
+    { key: "resource" as const, get label() { return i18n.t("aiInsights.resourceForecast"); }, icon: FlaskConical },
+    { key: "demand" as const, get label() { return i18n.t("aiInsights.demandForecast"); }, icon: Sprout },
   ];
 
   const UTIL_COLOR = (pct: number) => pct > 95 ? "var(--chart-5)" : pct > 80 ? "var(--chart-3)" : "var(--chart-1)";
