@@ -1,3 +1,4 @@
+import { SkeletonDetail } from "../components/Skeleton";
 import { useTranslation } from "react-i18next";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { BookOpen, Calendar, Package, FlaskConical, GitMerge } from "lucide-react";
@@ -31,9 +32,7 @@ export default function ItemDetailPage() {
     );
     if (!item && isLoading) {
         return (
-            <div role="status" aria-label={t("common.loadingShort")} className="flex justify-center py-20">
-                <div className="w-7 h-7 border-2 border-[var(--brand-500)] border-t-transparent rounded-full animate-spin" />
-            </div>
+            <SkeletonDetail />
         );
     }
     if (!item) {

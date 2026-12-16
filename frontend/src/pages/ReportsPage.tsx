@@ -1,3 +1,4 @@
+import { SkeletonPage } from "../components/Skeleton";
 import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
@@ -231,12 +232,7 @@ export default function ReportsPage() {
 
     if (isLoading) {
         return (
-            <div role="status" className="flex items-center justify-center h-64">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[var(--status-success-border)] mx-auto mb-3"></div>
-                    <p style={{ color: "var(--text-muted)" }}>{t("reports.loadingReport")}</p>
-                </div>
-            </div>
+            <SkeletonPage />
         );
     }
 

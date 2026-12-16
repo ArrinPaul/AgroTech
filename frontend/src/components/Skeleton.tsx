@@ -89,3 +89,63 @@ export function SkeletonChart() {
         </div>
     );
 }
+
+/** A whole page while its code or data loads: title, three figures, a list. Same shape as most pages. */
+export function SkeletonPage() {
+  const { t } = useTranslation();
+  return (
+    <div role="status" aria-label={t("common.loadingShort")} className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-9 w-64" style={{ borderRadius: "0.5rem" }} />
+        <Skeleton className="h-4 w-80 max-w-full" style={{ borderRadius: "0.375rem" }} />
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="card space-y-3 p-5">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-8 w-32" />
+            <Skeleton className="h-3 w-20" />
+          </div>
+        ))}
+      </div>
+      <SkeletonTable rows={5} cols={4} />
+    </div>
+  );
+}
+
+/** A detail page (one item, one allocation): heading, then a wide card beside a narrow one. */
+export function SkeletonDetail() {
+  const { t } = useTranslation();
+  return (
+    <div role="status" aria-label={t("common.loadingShort")} className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-9 w-72 max-w-full" style={{ borderRadius: "0.5rem" }} />
+      </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="card space-y-4 p-5 lg:col-span-2">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="flex justify-between gap-6">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-4 w-40" />
+            </div>
+          ))}
+        </div>
+        <div className="card space-y-3 p-5">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-20 w-full" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A panel-sized placeholder for a chart or list that loads on its own. */
+export function SkeletonBlock({ height = 200, label }: { height?: number; label?: string }) {
+  const { t } = useTranslation();
+  return (
+    <div role="status" aria-label={label ?? t("common.loadingShort")} className="p-4">
+      <Skeleton className="w-full" style={{ height, borderRadius: "0.5rem" }} />
+    </div>
+  );
+}

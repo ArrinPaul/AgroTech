@@ -20,7 +20,7 @@ import { SavedViewsBar } from "../components/SavedViewsBar";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
 import EmptyState from "../components/EmptyState";
-import { SkeletonTable } from "../components/Skeleton";
+import { SkeletonTable, SkeletonBlock } from "../components/Skeleton";
 import { PageHeader, Button, ProgressMeter, Input, Tabs, KPI, ActionMenu, ActionMenuItem } from "../components/ui";
 import { usePagination } from "../hooks/usePagination";
 import { usePermissions } from "../hooks/usePermissions";
@@ -441,7 +441,7 @@ export default function WarehousesPage() {
       {/* Heatmap View */}
       {viewMode === "heatmap" && (
         <div className="card p-6">
-          <Suspense fallback={<div role="status" aria-label={t("warehouses.loadingHeatmap")} className="flex justify-center py-12"><div className="w-7 h-7 border-2 border-[var(--brand-500)] border-t-transparent rounded-full animate-spin" /></div>}>
+          <Suspense fallback={<SkeletonBlock height={220} label={t("warehouses.loadingHeatmap")} />}>
             <WarehouseHeatmap onWarehouseClick={(id) => {
               const wh = warehouses.find(w => w._id === id);
               if (wh && canManage) setEditTarget(wh);

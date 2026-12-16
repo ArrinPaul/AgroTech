@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { SkeletonBlock } from "../components/Skeleton";
 import { useNavigate } from "react-router-dom";
 import {
   Warehouse, BookOpen, FlaskConical, GitMerge,
@@ -53,9 +54,7 @@ const SEV_STYLE: Record<string, { bg: string; border: string; text: string }> = 
 function ChartFallback() {
   const { t } = useTranslation();
   return (
-    <div role="status" aria-label={t("dashboard.loadingChart")} className="h-[200px] flex items-center justify-center">
-      <div className="w-6 h-6 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
-    </div>
+    <SkeletonBlock height={200} label={t("dashboard.loadingChart")} />
   );
 }
 
@@ -657,9 +656,7 @@ export default function DashboardPage() {
               />
               <CardBody className="p-0">
                 {isLoading && recentAllocations.length === 0 ? (
-                  <div role="status" aria-label={t("dashboard.loadingAllocations")} className="py-12 flex justify-center">
-                    <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
-                  </div>
+                  <SkeletonBlock height={160} label={t("dashboard.loadingAllocations")} />
                 ) : recentAllocations.length === 0 ? (
                   <div className="p-5">
                     <EmptyState
@@ -713,9 +710,7 @@ export default function DashboardPage() {
               />
               <CardBody>
                 {isLoading && topSuggestions.length === 0 ? (
-                  <div role="status" aria-label={t("dashboard.loadingInsights")} className="py-12 flex justify-center">
-                    <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
-                  </div>
+                  <SkeletonBlock height={160} label={t("dashboard.loadingInsights")} />
                 ) : topSuggestions.length === 0 ? (
                   <EmptyState
                     icon={<BrainCircuit size={20} />}

@@ -1,4 +1,5 @@
 import i18n from "../i18n";
+import { SkeletonCard } from "../components/Skeleton";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -498,9 +499,10 @@ function StatCard({ label, value, color }: { label: string; value: string | numb
 
 function LoadingSkeleton({ label }: { label: string }) {
   return (
-    <div role="status" className="card p-12 text-center">
-      <div className="animate-spin rounded-full h-9 w-9 border-2 border-[var(--accent)] border-t-transparent mx-auto mb-4" />
-      <p style={{ color: "var(--text-muted)" }}>{label}</p>
+    <div role="status" aria-label={label} className="space-y-3">
+      <SkeletonCard />
+      <SkeletonCard />
+      <SkeletonCard />
     </div>
   );
 }

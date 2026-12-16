@@ -1,3 +1,4 @@
+import { SkeletonDetail } from "../components/Skeleton";
 import { useTranslation } from "react-i18next";
 import { useParams, useNavigate } from "react-router-dom";
 import { GitMerge, Calendar, Warehouse, BookOpen, User } from "lucide-react";
@@ -17,9 +18,7 @@ export default function AllocationDetailPage() {
     const allocation = allocations.find((a) => a._id === id);
     if (!allocation && isLoading) {
         return (
-            <div role="status" aria-label={t("common.loadingShort")} className="flex justify-center py-20">
-                <div className="w-7 h-7 border-2 border-[var(--brand-500)] border-t-transparent rounded-full animate-spin" />
-            </div>
+            <SkeletonDetail />
         );
     }
     if (!allocation) {

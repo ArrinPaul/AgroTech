@@ -1,3 +1,4 @@
+import { SkeletonPage } from "./components/Skeleton";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "./auth/authContext";
 import { useConvexAuth, useQuery } from "convex/react";
@@ -51,9 +52,7 @@ function LoadingFallback() {
 
 function PageFallback() {
   return (
-    <div className="flex items-center justify-center py-24" role="status" aria-label="Loading page">
-      <div className="w-6 h-6 border-2 border-[var(--status-success-border)] border-t-transparent rounded-full animate-spin" />
-    </div>
+    <SkeletonPage />
   );
 }
 
