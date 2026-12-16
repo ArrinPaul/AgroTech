@@ -23,6 +23,9 @@ import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button } from "../components/ui";
 import { getDomainConfig, getResourceTypeLabel } from "../config/domain";
+import { CustomFieldsInput } from "../components/CustomFieldsInput";
+import { formatCustomFieldValue, useCustomFieldsForEntity } from "../hooks/useCustomFields";
+import type { CustomFieldValue } from "../types";
 import type { Resource, ResourceType, IndustryProfile } from "../types";
 
 const TYPE_COLORS: Record<ResourceType, string> = {
@@ -212,6 +215,8 @@ function SuppliersModal({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [leadTime, setLeadTime] = useState("");
+  const [supplierCustomFields, setSupplierCustomFields] = useState<Record<string, CustomFieldValue>>({});
+  const supplierFieldDefs = useCustomFieldsForEntity("supplier");
   const [saving, setSaving] = useState(false);
 
   async function handleAdd(e: React.FormEvent) {
@@ -224,11 +229,13 @@ function SuppliersModal({
         name: name.trim(),
         contactEmail: email.trim() || undefined,
         leadTimeDays: leadTime.trim() ? Number(leadTime) : undefined,
+        customFields: Object.keys(supplierCustomFields).length > 0 ? supplierCustomFields : undefined,
       });
       addToast(t("resources.supplierAdded"), "success");
       setName("");
       setEmail("");
       setLeadTime("");
+      setSupplierCustomFields({});
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     } finally {
@@ -246,6 +253,9 @@ function SuppliersModal({
             <input type="number" min={0} value={leadTime} onChange={(e) => setLeadTime(e.target.value)} className="input" placeholder={t("resources.leadDays")} />
             <Button type="submit" variant="primary" disabled={saving || !name.trim()}>Add</Button>
           </div>
+          <div className="sm:col-span-3">
+            <CustomFieldsInput defs={supplierFieldDefs} values={supplierCustomFields} onChange={setSupplierCustomFields} />
+          </div>
         </form>
       )}
       <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md max-h-64 overflow-y-auto">
@@ -260,6 +270,11 @@ function SuppliersModal({
                 <span className="font-medium text-[var(--text-primary)]">{s.name}</span>
                 {s.contactEmail && <span className="ml-2 text-[var(--text-secondary)]">· {s.contactEmail}</span>}
                 {s.leadTimeDays !== undefined && <span className="ml-2 text-[var(--text-muted)]">({s.leadTimeDays}d lead)</span>}
+                {supplierFieldDefs.filter((f) => f.showInList).map((f) => (
+                  <span key={f._id} className="ml-2 text-[var(--text-muted)]">
+                    {f.name}: {formatCustomFieldValue((s as { customFields?: Record<string, CustomFieldValue> }).customFields?.[f.key])}
+                  </span>
+                ))}
               </div>
               {canManage && (
                 <button
@@ -303,6 +318,8 @@ function PurchaseOrdersModal({
   const cancelPO = useMutation(api.purchaseOrders.cancelPurchaseOrder);
   const [resourceId, setResourceId] = useState("");
   const [qty, setQty] = useState("");
+  const [poCustomFields, setPoCustomFields] = useState<Record<string, CustomFieldValue>>({});
+  const poFieldDefs = useCustomFieldsForEntity("purchaseOrder");
   const [partialQty, setPartialQty] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
@@ -311,10 +328,13 @@ function PurchaseOrdersModal({
     if (!resourceId || Number(qty) <= 0) return;
     setSaving(true);
     try {
-      await createPO({ organizationId, resourceId: resourceId as Id<"resources">, quantity: Number(qty) });
+      await createPO({ organizationId, resourceId: resourceId as Id<"resources">, quantity: Number(qty),
+        customFields: Object.keys(poCustomFields).length > 0 ? poCustomFields : undefined,
+      });
       addToast(t("resources.purchaseOrderCreated"), "success");
       setResourceId("");
       setQty("");
+      setPoCustomFields({});
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     } finally {
@@ -371,6 +391,9 @@ function PurchaseOrdersModal({
             <input required type="number" min={1} value={qty} onChange={(e) => setQty(e.target.value)} className="input" placeholder={t("salesOrders.qty")} />
             <Button type="submit" variant="primary" disabled={saving || !resourceId}>{t("resources.order")}</Button>
           </div>
+          <div className="sm:col-span-3">
+            <CustomFieldsInput defs={poFieldDefs} values={poCustomFields} onChange={setPoCustomFields} />
+          </div>
         </form>
       )}
       <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md max-h-64 overflow-y-auto">
@@ -394,6 +417,11 @@ function PurchaseOrdersModal({
                     {t("resources.status")} <span className="font-semibold">{po.status}</span>
                     {po.supplierName ? ` · ${po.supplierName}` : ""}
                   </p>
+                  {poFieldDefs.filter((f) => f.showInList).map((f) => (
+                    <p key={f._id} className="text-[11px] text-[var(--text-muted)]">
+                      {f.name}: {formatCustomFieldValue((po as { customFields?: Record<string, CustomFieldValue> }).customFields?.[f.key])}
+                    </p>
+                  ))}
                 </div>
                 <div className="flex items-center gap-1.5">
                   {canManage && po.status === "DRAFT" && (

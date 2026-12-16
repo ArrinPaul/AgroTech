@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { expectConvexError, seedWorld } from "./test.setup";
+import { expectConvexError, insertWarehouse, seedWorld } from "./test.setup";
 
 describe("customFields per item category", () => {
   it("validates required, numeric, and select custom fields on createItem and updateItem", async () => {
@@ -192,5 +192,94 @@ describe("customFields per item category", () => {
     // Tenancy: org B cannot read or modify org A definitions
     expect(await b.as.ADMIN.query(api.customFields.listCustomFields, { organizationId: b.orgId })).toEqual([]);
     await expectConvexError(b.as.ADMIN.mutation(api.customFields.archiveCustomField, { id: codeFieldId }));
+  });
+});
+
+describe("customFields on sales, purchase and work orders", () => {
+  it("requires and persists custom fields on sales orders, purchase orders and work orders", async () => {
+    const { a, t } = await seedWorld();
+    const whId = await insertWarehouse(t, a.orgId, { totalCapacity: 500 });
+    const itemId = await a.as.MANAGER.mutation(api.items.createItem, {
+      organizationId: a.orgId,
+      name: "Widget",
+      quantity: 10,
+      sku: "WGT-1",
+      status: "READY",
+    });
+    const resourceId = await a.as.MANAGER.mutation(api.resources.createResource, {
+      organizationId: a.orgId,
+      name: "Cartons",
+      type: "PACKAGING",
+      stockQuantity: 5,
+    });
+
+    for (const entityType of ["salesOrder", "purchaseOrder", "workOrder"] as const) {
+      await a.as.ADMIN.mutation(api.customFields.createCustomField, {
+        organizationId: a.orgId,
+        entityType,
+        name: "Priority",
+        fieldType: "select",
+        options: ["low", "high"],
+        required: true,
+      });
+    }
+
+    // Required field missing -> rejected on every entity
+    await expectConvexError(
+      a.as.MANAGER.mutation(api.salesOrders.createSalesOrder, {
+        organizationId: a.orgId,
+        orderNumber: "SO-CF-0",
+        customerName: "Acme",
+        lines: [{ itemId, warehouseId: whId, quantity: 1 }],
+      }),
+      /Priority/
+    );
+    await expectConvexError(
+      a.as.MANAGER.mutation(api.purchaseOrders.createPurchaseOrder, {
+        organizationId: a.orgId,
+        resourceId,
+        quantity: 5,
+      }),
+      /Priority/
+    );
+    await expectConvexError(
+      a.as.MANAGER.mutation(api.workOrders.createWorkOrder, {
+        organizationId: a.orgId,
+        orderNumber: "WO-CF-0",
+        outputItemId: itemId,
+        targetQuantity: 1,
+      }),
+      /Priority/
+    );
+
+    // Invalid option rejected
+    await expectConvexError(
+      a.as.MANAGER.mutation(api.purchaseOrders.createPurchaseOrder, {
+        organizationId: a.orgId,
+        resourceId,
+        quantity: 5,
+        customFields: { priority: "urgent" },
+      })
+    );
+
+    // Valid values persist
+    const poId = await a.as.MANAGER.mutation(api.purchaseOrders.createPurchaseOrder, {
+      organizationId: a.orgId,
+      resourceId,
+      quantity: 5,
+      customFields: { priority: "high" },
+    });
+    const pos = await a.as.MANAGER.query(api.purchaseOrders.listPurchaseOrders, { organizationId: a.orgId });
+    expect(pos.find((p) => p._id === poId)?.customFields).toEqual({ priority: "high" });
+
+    await a.as.MANAGER.mutation(api.workOrders.createWorkOrder, {
+      organizationId: a.orgId,
+      orderNumber: "WO-CF-1",
+      outputItemId: itemId,
+      targetQuantity: 1,
+      customFields: { priority: "low" },
+    });
+    const wos = await a.as.MANAGER.query(api.workOrders.listWorkOrders, { organizationId: a.orgId });
+    expect(wos.find((w) => w.orderNumber === "WO-CF-1")?.customFields).toEqual({ priority: "low" });
   });
 });

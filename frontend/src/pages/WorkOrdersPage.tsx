@@ -16,6 +16,9 @@ import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button, KPI } from "../components/ui";
 import { getDomainConfig } from "../config/domain";
+import { CustomFieldsInput } from "../components/CustomFieldsInput";
+import { formatCustomFieldValue, useCustomFieldsForEntity } from "../hooks/useCustomFields";
+import type { CustomFieldValue } from "../types";
 
 type WorkOrderStatus = "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 
@@ -60,6 +63,9 @@ export default function WorkOrdersPage() {
   const [targetQuantity, setTargetQuantity] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
   const [notes, setNotes] = useState("");
+  const [orderCustomFields, setOrderCustomFields] = useState<Record<string, CustomFieldValue>>({});
+  const customFieldDefs = useCustomFieldsForEntity("workOrder");
+  const listCustomFields = useMemo(() => customFieldDefs.filter((f) => f.showInList), [customFieldDefs]);
   const [creating, setCreating] = useState(false);
 
   // Complete modal state
@@ -114,6 +120,7 @@ export default function WorkOrdersPage() {
         targetQuantity: qty,
         warehouseId: warehouseId ? (warehouseId as Id<"warehouses">) : undefined,
         notes: notes.trim() || undefined,
+        customFields: Object.keys(orderCustomFields).length > 0 ? orderCustomFields : undefined,
       });
       addToast(t("workOrders.created", { number: orderNumber.trim() }), "success");
       setCreateOpen(false);
@@ -122,6 +129,7 @@ export default function WorkOrdersPage() {
       setTargetQuantity("");
       setWarehouseId("");
       setNotes("");
+      setOrderCustomFields({});
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     } finally {
@@ -305,6 +313,9 @@ export default function WorkOrdersPage() {
                 <th className="py-3 px-4 text-right">{t("workOrders.produced")}</th>
                 <th className="py-3 px-4">{domain.terms.warehouse}</th>
                 <th className="py-3 px-4">{t("allocationDetail.status")}</th>
+                {listCustomFields.map((f) => (
+                  <th key={f._id} className="py-3 px-4">{f.name}</th>
+                ))}
                 <th className="py-3 px-4 text-right">{t("common.actions")}</th>
               </tr>
             </thead>
@@ -333,6 +344,13 @@ export default function WorkOrdersPage() {
                         {meta.label}
                       </span>
                     </td>
+                    {listCustomFields.map((f) => (
+                      <td key={f._id} className="py-3 px-4 text-xs text-[var(--text-secondary)]">
+                        {formatCustomFieldValue(
+                          (wo as { customFields?: Record<string, CustomFieldValue> }).customFields?.[f.key]
+                        )}
+                      </td>
+                    ))}
                     <td className="py-3 px-4 text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                         {wo.status === "PLANNED" && (
@@ -453,6 +471,12 @@ export default function WorkOrdersPage() {
               />
             </div>
           </div>
+
+          <CustomFieldsInput
+            defs={customFieldDefs}
+            values={orderCustomFields}
+            onChange={setOrderCustomFields}
+          />
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>

@@ -16,6 +16,9 @@ import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button, KPI } from "../components/ui";
 import { getDomainConfig } from "../config/domain";
+import { CustomFieldsInput } from "../components/CustomFieldsInput";
+import { formatCustomFieldValue, useCustomFieldsForEntity } from "../hooks/useCustomFields";
+import type { CustomFieldValue } from "../types";
 
 type SalesOrderStatus = "DRAFT" | "RESERVED" | "PICKED" | "SHIPPED" | "CANCELLED";
 
@@ -82,6 +85,9 @@ export default function SalesOrdersPage() {
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [notes, setNotes] = useState("");
+  const [orderCustomFields, setOrderCustomFields] = useState<Record<string, CustomFieldValue>>({});
+  const customFieldDefs = useCustomFieldsForEntity("salesOrder");
+  const listCustomFields = useMemo(() => customFieldDefs.filter((f) => f.showInList), [customFieldDefs]);
   const [lines, setLines] = useState<OrderLineDraft[]>([
     { itemId: "", warehouseId: "", binId: "", lotId: "", quantity: "1" },
   ]);
@@ -150,6 +156,7 @@ export default function SalesOrdersPage() {
         customerName: customerName.trim(),
         customerEmail: customerEmail.trim() || undefined,
         notes: notes.trim() || undefined,
+        customFields: Object.keys(orderCustomFields).length > 0 ? orderCustomFields : undefined,
         lines: parsedLines,
       });
       addToast(t("salesOrders.created", { number: orderNumber.trim() }), "success");
@@ -158,6 +165,7 @@ export default function SalesOrdersPage() {
       setCustomerName("");
       setCustomerEmail("");
       setNotes("");
+      setOrderCustomFields({});
       setLines([{ itemId: "", warehouseId: "", binId: "", lotId: "", quantity: "1" }]);
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
@@ -248,6 +256,9 @@ export default function SalesOrdersPage() {
                 <th className="py-3 px-4">{t("salesOrders.lines")}</th>
                 <th className="py-3 px-4">{t("allocationDetail.status")}</th>
                 <th className="py-3 px-4">{t("salesOrders.created")}</th>
+                {listCustomFields.map((f) => (
+                  <th key={f._id} className="py-3 px-4">{f.name}</th>
+                ))}
                 <th className="py-3 px-4 text-right">{t("common.actions")}</th>
               </tr>
             </thead>
@@ -280,6 +291,13 @@ export default function SalesOrdersPage() {
                     <td className="py-3 px-4 text-xs text-[var(--text-muted)]">
                       {new Date(order.createdAt).toLocaleDateString()}
                     </td>
+                    {listCustomFields.map((f) => (
+                      <td key={f._id} className="py-3 px-4 text-xs text-[var(--text-secondary)]">
+                        {formatCustomFieldValue(
+                          (order as { customFields?: Record<string, CustomFieldValue> }).customFields?.[f.key]
+                        )}
+                      </td>
+                    ))}
                     <td className="py-3 px-4 text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                         <Button
@@ -468,6 +486,12 @@ export default function SalesOrdersPage() {
               />
             </div>
           </div>
+
+          <CustomFieldsInput
+            defs={customFieldDefs}
+            values={orderCustomFields}
+            onChange={setOrderCustomFields}
+          />
 
           <div className="space-y-2.5 pt-2 border-t border-[var(--border)]">
             <div className="flex items-center justify-between">
