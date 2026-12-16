@@ -42,7 +42,7 @@ export default function ItemDetailPage() {
                 <Sprout size={40} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
                 <p className="font-medium" style={{ color: "var(--text-muted)" }}>{domain.terms.item} not found</p>
                 <button onClick={() => navigate("/items")} className="text-sm hover:underline mt-2" style={{ color: "var(--brand-600)" }}>
-                    Back to {domain.terms.items}
+                    {t("allocationDetail.backTo")} {domain.terms.items}
                 </button>
             </div>
         );
@@ -171,7 +171,7 @@ export default function ItemDetailPage() {
             {variants && variants.length > 0 && (
                 <div className="card p-5">
                     <h2 className="text-[14px] font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
-                        Variants ({variants.length})
+                        {t("itemDetail.variants")} ({variants.length})
                     </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         {variants.map((v) => (

@@ -165,15 +165,15 @@ function WarehouseBinsModal({
           <input value={zone} onChange={(e) => setZone(e.target.value)} className="input" placeholder={t("warehouses.zoneEGCold")} />
           <div className="flex gap-2">
             <input type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} className="input" placeholder={t("warehouses.cap")} />
-            <Button type="submit" variant="primary" disabled={saving || !code.trim()}>Add</Button>
+            <Button type="submit" variant="primary" disabled={saving || !code.trim()}>{t("resources.add")}</Button>
           </div>
         </form>
       )}
       <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md max-h-64 overflow-y-auto">
         {!bins ? (
-          <p className="p-4 text-xs text-[var(--text-muted)]">Loading bins…</p>
+          <p className="p-4 text-xs text-[var(--text-muted)]">{t("warehouses.loadingBins")}</p>
         ) : bins.length === 0 ? (
-          <p className="p-4 text-xs text-[var(--text-muted)]">No bins/zones defined for {warehouse.name}.</p>
+          <p className="p-4 text-xs text-[var(--text-muted)]">{t("warehouses.noBinsZonesDefinedFor")} {warehouse.name}.</p>
         ) : (
           bins.map((b) => (
             <div key={b._id} className="px-3.5 py-2.5 flex items-center justify-between text-xs">

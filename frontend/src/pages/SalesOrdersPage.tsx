@@ -251,7 +251,7 @@ export default function SalesOrdersPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                <th className="py-3 px-4">Order #</th>
+                <th className="py-3 px-4">{t("salesOrders.order")}</th>
                 <th className="py-3 px-4">{t("salesOrders.customer")}</th>
                 <th className="py-3 px-4">{t("salesOrders.lines")}</th>
                 <th className="py-3 px-4">{t("allocationDetail.status")}</th>
@@ -378,7 +378,7 @@ export default function SalesOrdersPage() {
                   <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)] text-[11px] uppercase text-[var(--text-muted)]">
                     <th className="py-2 px-3">{domain.terms.warehouse} / Bin</th>
                     <th className="py-2 px-3">{domain.terms.item}</th>
-                    <th className="py-2 px-3">Lot</th>
+                    <th className="py-2 px-3">{t("customFieldsPage.lot")}</th>
                     <th className="py-2 px-3 text-right">{t("salesOrders.pickQty")}</th>
                     <th className="py-2 px-3 text-right">{t("salesOrders.picked")}</th>
                   </tr>
@@ -433,7 +433,7 @@ export default function SalesOrdersPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor={`${uid}-so-num`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Order Number *
+                {t("salesOrders.orderNumber")}
               </label>
               <input
                 id={`${uid}-so-num`}
@@ -446,7 +446,7 @@ export default function SalesOrdersPage() {
             </div>
             <div>
               <label htmlFor={`${uid}-cust`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Customer Name *
+                {t("salesOrders.customerName")}
               </label>
               <input
                 id={`${uid}-cust`}
@@ -496,7 +496,7 @@ export default function SalesOrdersPage() {
           <div className="space-y-2.5 pt-2 border-t border-[var(--border)]">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Order Lines ({lines.length})
+                {t("salesOrders.orderLines")} ({lines.length})
               </span>
               <button
                 type="button"
@@ -524,7 +524,7 @@ export default function SalesOrdersPage() {
                       }}
                       className="input text-xs"
                     >
-                      <option value="">Select {domain.terms.item.toLowerCase()}...</option>
+                      <option value="">{t("team.select")} {domain.terms.item.toLowerCase()}...</option>
                       {items.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
                     </select>
                     <select
@@ -537,7 +537,7 @@ export default function SalesOrdersPage() {
                       }}
                       className="input text-xs"
                     >
-                      <option value="">Select {domain.terms.warehouse.toLowerCase()}...</option>
+                      <option value="">{t("team.select")} {domain.terms.warehouse.toLowerCase()}...</option>
                       {warehouses.map((w) => <option key={w._id} value={w._id}>{w.name}</option>)}
                     </select>
                   </div>

@@ -130,7 +130,7 @@ export default function AIInsightsPage() {
         actions={
           dismissed.size > 0 && activeTab === "insights" ? (
             <Button variant="secondary" size="sm" onClick={() => setDismissed(new Set())}>
-              Restore {dismissed.size} dismissed
+              {t("customFieldsPage.restore")} {dismissed.size} dismissed
             </Button>
           ) : undefined
         }

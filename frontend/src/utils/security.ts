@@ -1,4 +1,4 @@
-// Security utilities for AgroTech platform
+// Security utilities for the StockLedger platform
 
 /**
  * Input validation utilities

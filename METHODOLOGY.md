@@ -1,6 +1,6 @@
 # Methodology
 
-How AgroTech decides whether an allocation can go ahead, how it estimates when a resource will run out, how it projects crop demand, and when it raises alerts. Everything here is implemented in `convex/`.
+How StockLedger decides whether an allocation can go ahead, how it estimates when a resource will run out, how it projects item demand, and when it raises alerts. Everything here is implemented in `convex/`.
 
 There is no machine learning in this project. The "AI Insights" are simple statistics with fixed constants, and this document says exactly which ones, so you can judge how far to trust them.
 
@@ -11,7 +11,7 @@ There is no machine learning in this project. The "AI Insights" are simple stati
 1. [Allocation transaction](#1-allocation-transaction)
 2. [Warehouse optimization](#2-warehouse-optimization)
 3. [Resource depletion forecast](#3-resource-depletion-forecast)
-4. [Crop demand forecast](#4-crop-demand-forecast)
+4. [Item demand forecast](#4-item-demand-forecast)
 5. [Confidence labels](#5-confidence-labels)
 6. [Alert thresholds](#6-alert-thresholds)
 7. [Caching and rate limiting](#7-caching-and-rate-limiting)
@@ -21,22 +21,22 @@ There is no machine learning in this project. The "AI Insights" are simple stati
 
 ## 1. Allocation transaction
 
-Allocating a quantity $q$ of a crop to a warehouse runs as one Convex mutation, which Convex executes as a single transaction: either every change happens or none does.
+Allocating a quantity $q$ of an item to a warehouse runs as one Convex mutation, which Convex executes as a single transaction: either every change happens or none does.
 
 1. **Warehouse check.** The warehouse must exist and belong to the organization.
 2. **Capacity check.** The remaining capacity must cover the quantity:
 
 $$q \le C_{\text{total}} - C_{\text{used}}$$
 
-3. **Crop check.** The crop must exist and belong to the organization.
-4. **Resource check.** For every resource $r$ linked to the crop, with $n_r$ units required per crop unit, the stock must cover the need:
+3. **Item check.** The item must exist and belong to the organization.
+4. **Resource check.** For every resource $r$ linked to the item, with $n_r$ units required per item unit, the stock must cover the need:
 
 $$S_r \ge n_r \cdot q$$
 
    If any resource falls short, the whole allocation is refused with a message listing each shortfall.
 5. **Apply.** For each linked resource, $S_r \leftarrow S_r - n_r q$. The warehouse's used capacity becomes $C_{\text{used}} + q$. An allocation record and resource-usage history rows are written.
 
-**Deallocation** reverses it: used capacity drops by the allocated quantity (never below 0) and each resource's stock is restored by $n_r \cdot q$, using the *current* per-unit requirement. If a crop's requirement was edited after the allocation was made, the restored amount can differ from what was originally consumed.
+**Deallocation** reverses it: used capacity drops by the allocated quantity (never below 0) and each resource's stock is restored by $n_r \cdot q$, using the *current* per-unit requirement. If a item's requirement was edited after the allocation was made, the restored amount can differ from what was originally consumed.
 
 ## 2. Warehouse optimization
 
@@ -58,7 +58,7 @@ A forecast suggestion appears when $D_{\text{full}} < 30$ days, and it is marked
 
 For each resource, the app estimates how many days of stock remain from recent usage.
 
-**Usage.** Over the last 30 days, each allocation of a linked crop consumes $n_r \cdot q$ of the resource. The average daily usage is:
+**Usage.** Over the last 30 days, each allocation of a linked item consumes $n_r \cdot q$ of the resource. The average daily usage is:
 
 $$\bar{u} = \frac{\text{total usage over 30 days}}{30},\qquad D_{\text{deplete}} = \left\lfloor \frac{S_r}{\bar{u}} \right\rfloor$$
 
@@ -80,9 +80,9 @@ If the older weeks had no usage, the label is `new_usage` when there is recent u
 
 A separate query in `resourceTracking.ts` (`predictResourceDepletion`) does a related calculation over a resource's whole usage history, with its own half-versus-half trend comparison using a 10% band.
 
-## 4. Crop demand forecast
+## 4. Item demand forecast
 
-For each crop with at least two allocations, a six-month demand projection is built in two steps.
+For each item with at least two allocations, a six-month demand projection is built in two steps.
 
 **Base daily rate.** Total allocated quantity divided by the days between the first and last allocation (at least 1 day):
 
@@ -110,7 +110,7 @@ Confidence is simply the amount of history, not a statistical interval:
 | 5 to 9 | medium |
 | fewer than 5 | low |
 
-Crops with fewer than 2 allocations get `insufficient_data` and no forecast.
+Items with fewer than 2 allocations get `insufficient_data` and no forecast.
 
 ## 6. Alert thresholds
 

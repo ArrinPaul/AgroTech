@@ -73,7 +73,7 @@ export const deleteUser = orgMutation({
   },
 });
 
-// Add an existing AgroTech user (they must have signed up once) to the
+// Add an existing StockLedger user (they must have signed up once) to the
 // caller's organization by email (Admin only). They join with the given role.
 //
 // Safety: the target is only moved if their current organization is an unused

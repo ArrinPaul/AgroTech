@@ -292,15 +292,15 @@ export default function TeamPage() {
           <form onSubmit={handleSaveThresholds} className="px-5 py-3.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3 bg-[var(--surface-subtle)]">
             <div className="text-xs">
               <p className="font-medium text-[var(--text-primary)]">{t("team.capacityAlertThresholds")}</p>
-              <p className="text-[var(--text-muted)]">Trigger warning and critical alerts per facility utilization %</p>
+              <p className="text-[var(--text-muted)]">{t("team.triggerWarningAndCriticalAlerts")}</p>
             </div>
             <div className="flex items-center gap-2">
               <label className="text-xs text-[var(--text-secondary)]">
-                Warn %
+                {t("team.warn")}
                 <input type="number" min={1} max={99} value={warnPct} onChange={(e) => setWarnPct(e.target.value)} className="input w-16 ml-1.5 py-1 text-xs" />
               </label>
               <label className="text-xs text-[var(--text-secondary)]">
-                Crit %
+                {t("team.crit")}
                 <input type="number" min={1} max={100} value={critPct} onChange={(e) => setCritPct(e.target.value)} className="input w-16 ml-1.5 py-1 text-xs" />
               </label>
               <Button type="submit" variant="secondary" disabled={savingThresholds}>
@@ -359,9 +359,9 @@ export default function TeamPage() {
               className="input text-xs"
               aria-label={t("team.inventoryValuationMethod")}
             >
-              <option value="FIFO">Valuation: FIFO</option>
-              <option value="FEFO">Valuation: FEFO</option>
-              <option value="WEIGHTED_AVG">Valuation: Weighted Avg</option>
+              <option value="FIFO">{t("team.valuationFifo")}</option>
+              <option value="FEFO">{t("team.valuationFefo")}</option>
+              <option value="WEIGHTED_AVG">{t("team.valuationWeightedAvg")}</option>
             </select>
           </div>
         </form>
@@ -827,7 +827,7 @@ export default function TeamPage() {
                   <span className="font-medium text-[var(--text-primary)]">{f.name}</span>
                   <span className="font-mono text-[var(--text-muted)]">{f.key}</span>
                   <span className="px-1.5 py-0.5 rounded bg-[var(--surface-hover)] text-[var(--text-secondary)]">{f.fieldType}</span>
-                  {f.category && <span className="text-[var(--text-muted)]">Category: {f.category}</span>}
+                  {f.category && <span className="text-[var(--text-muted)]">{t("team.category")} {f.category}</span>}
                   {f.required && <span className="text-rose-600 font-medium">{t("customFieldsPage.required")}</span>}
                 </div>
                 {isAdmin && (

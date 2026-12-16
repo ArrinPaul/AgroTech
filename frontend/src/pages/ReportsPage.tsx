@@ -406,7 +406,7 @@ export default function ReportsPage() {
                     {/* Utilization Chart */}
                     {warehouseReport.warehouses && warehouseReport.warehouses.length > 0 && (
                         <div className="card p-6">
-                            <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">Warehouse Utilization (%)</h2>
+                            <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">{t("reports.warehouseUtilization")}</h2>
                             <ResponsiveContainer width="100%" height={250}>
                                 <BarChart data={warehouseReport.warehouses} barSize={40}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
@@ -479,7 +479,7 @@ export default function ReportsPage() {
                     {allocationReport.groups && allocationReport.groups.length > 0 && (
                         <div className="card p-6">
                             <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">
-                                Allocation Trends (Grouped by {groupBy})
+                                {t("reports.allocationTrendsGroupedBy")} {groupBy})
                             </h2>
                             <ResponsiveContainer width="100%" height={250}>
                                 <LineChart data={allocationReport.groups}>
@@ -588,7 +588,7 @@ export default function ReportsPage() {
                                                     </span>
                                                 </div>
                                             ) : (
-                                                <span style={{ color: "var(--text-muted)" }}>N/A</span>
+                                                <span style={{ color: "var(--text-muted)" }}>{t("reports.nA")}</span>
                                             )}
                                         </td>
                                     </tr>
@@ -707,7 +707,7 @@ export default function ReportsPage() {
                                 <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
                                     <th scope="col" className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("allocationDetail.name")}</th>
                                     <th scope="col" className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("customFieldsPage.type")}</th>
-                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Qty</th>
+                                    <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("salesOrders.qty")}</th>
                                     <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.unitCost")}</th>
                                     <th scope="col" className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>{t("reports.totalValue")}</th>
                                 </tr>
@@ -749,7 +749,7 @@ export default function ReportsPage() {
                         {tab === "valuation" && valuationReport && `${valuationReport.items.length} ${domain.terms.items.toLowerCase()}, ${valuationReport.resources.length} ${domain.terms.resources.toLowerCase()} (${valuationReport.method})`}
                     </span>
                     <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-                        Report generated: {new Date().toLocaleString("en-IN")}
+                        {t("reports.reportGenerated")} {new Date().toLocaleString("en-IN")}
                     </span>
                 </div>
             </div>

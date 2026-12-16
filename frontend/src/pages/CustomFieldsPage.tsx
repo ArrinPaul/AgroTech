@@ -181,14 +181,14 @@ export default function CustomFieldsPage() {
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={15} style={{ color: "var(--accent)" }} aria-hidden="true" />
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Add field to {ENTITY_TYPES.find((e) => e.value === selectedEntity)?.label}
+              {t("customFieldsPage.addFieldTo")} {ENTITY_TYPES.find((e) => e.value === selectedEntity)?.label}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Field name *
+                {t("customFieldsPage.fieldName")}
               </label>
               <input
                 type="text"
@@ -220,7 +220,7 @@ export default function CustomFieldsPage() {
             {(fieldType === "select" || fieldType === "multiselect") && (
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                  Options (comma-separated) *
+                  {t("customFieldsPage.optionsCommaSeparated")}
                 </label>
                 <input
                   type="text"
@@ -248,7 +248,7 @@ export default function CustomFieldsPage() {
                   <option value="item">{t("customFieldsPage.item")}</option>
                   <option value="warehouse">{t("allocationDetail.warehouse")}</option>
                   <option value="supplier">{t("customFieldsPage.supplier")}</option>
-                  <option value="lot">Lot</option>
+                  <option value="lot">{t("customFieldsPage.lot")}</option>
                 </select>
               </div>
             )}
@@ -350,7 +350,7 @@ export default function CustomFieldsPage() {
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text-muted)] uppercase tracking-wider">
                   <th className="text-left px-4 py-3 font-semibold">{t("allocationDetail.name")}</th>
-                  <th className="text-left px-4 py-3 font-semibold">Key</th>
+                  <th className="text-left px-4 py-3 font-semibold">{t("customFieldsPage.key")}</th>
                   <th className="text-left px-4 py-3 font-semibold">{t("customFieldsPage.type")}</th>
                   <th className="text-left px-4 py-3 font-semibold">{t("customFieldsPage.rules")}</th>
                   <th className="text-left px-4 py-3 font-semibold">{t("customFieldsPage.version")}</th>

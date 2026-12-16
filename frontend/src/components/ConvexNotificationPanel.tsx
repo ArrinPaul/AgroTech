@@ -139,7 +139,7 @@ export default function ConvexNotificationPanel() {
             {/* Header */}
             <div className="px-4 py-3 flex items-center justify-between flex-shrink-0" style={{ borderBottom: "1px solid var(--border)" }}>
               <h3 className="text-sm font-semibold flex items-center gap-2" style={{ color: "var(--text-primary)" }}>
-                Notifications
+                {t("notifications.notifications")}
                 {displayCount > 0 && (
                   <span
                     className="text-xs px-2 py-0.5 rounded-sm border font-mono"

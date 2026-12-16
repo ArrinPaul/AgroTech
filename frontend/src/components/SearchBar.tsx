@@ -188,7 +188,7 @@ export default function SearchBar({
               onChange={(e) => handleFilterChange(filter.key, e.target.value)}
               className="input"
             >
-              <option value="">All</option>
+              <option value="">{t("common.all")}</option>
               {filter.options?.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -369,7 +369,7 @@ export default function SearchBar({
                 onClick={clearAllFilters}
                 className="text-sm text-red-600 dark:text-red-400 hover:underline"
               >
-                Clear all ({activeFiltersCount})
+                {t("common.clearAll")} ({activeFiltersCount})
               </button>
             )}
           </div>

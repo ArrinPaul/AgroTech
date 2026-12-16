@@ -189,7 +189,7 @@ export default function CsvImportModal<T>({
                   {parsed.errors.length} row{parsed.errors.length === 1 ? "" : "s"} skipped:
                 </div>
                 {parsed.errors.slice(0, 5).map((e, i) => (
-                  <p key={i} className="pl-5">Row {e.row}: {e.message}</p>
+                  <p key={i} className="pl-5">{t("csv.row")} {e.row}: {e.message}</p>
                 ))}
               </div>
             )}

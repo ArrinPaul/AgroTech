@@ -166,10 +166,11 @@ def apply(spec):
         taken = set(existing.values())
         resolved = {}
         for text, hindi in spec['strings'].items():
-            if text in existing:
-                resolved[text] = (existing[text], hindi)
+            base_text = text[:-1].rstrip() if text.endswith('(') else text
+            if base_text in existing:
+                resolved[text] = (existing[base_text], hindi)
             else:
-                k = auto_key(spec['ns'], text, taken)
+                k = auto_key(spec['ns'], base_text, taken)
                 taken.add(k)
                 resolved[text] = (k, hindi)
         spec['strings'] = resolved
@@ -177,6 +178,13 @@ def apply(spec):
         t = re.escape(text)
         n = 0
         s, c = re.subn(r'>(\s*)' + t + r'(\s*)<', lambda m: f'>{m.group(1)}{{t("{key}")}}{m.group(2)}<', s)
+        n += c
+        # text followed by an expression: >Label {value}  or  >Label ({count})
+        if text.endswith('('):
+            base = re.escape(text[:-1].rstrip())
+            s, c = re.subn(r'>(\s*)' + base + r'(\s*\()(?=\{)', lambda m: f'>{m.group(1)}{{t("{key}")}}{m.group(2)}', s)
+        else:
+            s, c = re.subn(r'>(\s*)' + t + r'(\s*)(?=\{)', lambda m: f'>{m.group(1)}{{t("{key}")}}{m.group(2)}', s)
         n += c
         s, c = re.subn(r'\b(placeholder|title|aria-label|label|alt)="' + t + '"', lambda m: f'{m.group(1)}={{t("{key}")}}', s)
         n += c
@@ -186,7 +194,7 @@ def apply(spec):
             print(f'  ! not found in {spec["file"]}: {text!r}')
             continue
         used += n
-        en, a1 = add_key(en, key, text)
+        en, a1 = add_key(en, key, text[:-1].rstrip() if text.endswith('(') else text)
         hi, a2 = add_key(hi, key, hindi)
     # insert hooks
     if 't("' in s:

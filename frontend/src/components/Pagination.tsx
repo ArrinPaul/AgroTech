@@ -119,7 +119,7 @@ export default function Pagination({
               fontFamily: "var(--font-body)",
             }}
           >
-            Showing{" "}
+            {t("common.showing")}{" "}
             <span style={{ fontWeight: 600, color: "var(--text-primary)" }}>
               {startItem}
             </span>{" "}

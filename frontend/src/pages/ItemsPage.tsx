@@ -275,12 +275,12 @@ function ItemForm({ initial, itemLabel, customFieldDefs, categories, units, pare
           <input id={`${uid}-bar`} value={form.barcode} onChange={(e) => set("barcode", e.target.value)} className="input font-mono" placeholder={t("items.scanOrEnterCode")} />
         </div>
         <div>
-          <label htmlFor={`${uid}-cost`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Unit Cost ($)</label>
+          <label htmlFor={`${uid}-cost`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.unitCost")}</label>
           <input id={`${uid}-cost`} type="number" min={0} step="0.01" value={form.unitCost} onChange={(e) => set("unitCost", e.target.value)} className="input" placeholder="0.00" />
         </div>
       </div>
       <div>
-        <label htmlFor={`${uid}-f2`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Quantity (units) *</label>
+        <label htmlFor={`${uid}-f2`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.quantityUnits")}</label>
         <input id={`${uid}-f2`} required type="number" min={1} value={form.quantity} onChange={(e) => set("quantity", e.target.value)}
           className={`input ${errors.quantity ? "input-error" : ""}`}
           placeholder={t("items.eG500")} />
@@ -343,7 +343,7 @@ function ResourceLinkPanel({ item, resources, itemResources, onLink, onUnlink, c
         <div className="flex gap-2">
           <select aria-label={t("items.resourceToLink")} value={selRes} onChange={(e) => setSelRes(e.target.value)}
             className="input flex-1">
-            <option value="">Select resource…</option>
+            <option value="">{t("items.selectResource")}</option>
             {resources.filter((r) => !linkedIds.has(r._id)).map((r) => (
               <option key={r._id} value={r._id}>{r.name} ({r.type})</option>
             ))}
@@ -690,7 +690,7 @@ export default function ItemsPage() {
                   onClick={() => handleBulkStatusUpdate(s.value)}
                   className="px-3 py-1 text-xs bg-blue-100 dark:bg-blue-800 text-blue-700 dark:text-blue-300 rounded-md hover:bg-blue-200 dark:hover:bg-blue-700"
                 >
-                  Set {s.label}
+                  {t("items.set")} {s.label}
                 </button>
               ))}
               {canManage && (
@@ -734,7 +734,7 @@ export default function ItemsPage() {
           onChange={(e) => setStatusFilter(e.target.value as ItemStatus | "ALL")}
           className="input w-full sm:w-44"
         >
-          <option value="ALL">All statuses ({items.length})</option>
+          <option value="ALL">{t("items.allStatuses")} ({items.length})</option>
           {domain.statuses.map((s) => (
             <option key={s.value} value={s.value}>
               {s.label}

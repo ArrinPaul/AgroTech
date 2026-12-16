@@ -16,11 +16,11 @@ const DIRS = ["pages", "components", "layouts"];
 const SKIP = new Set(["pages/LandingPage.tsx"]);
 
 // Acronyms, URLs, example emails and language/timezone names that stay the same in every language.
-const NOT_TRANSLATABLE = /^(FIFO|FEFO|https?:\/\/|name@|English \(en\)|Asia\/Kolkata|Europe\/London)/;
+const NOT_TRANSLATABLE = /^(FIFO|FEFO|SKU|UTC|USD|https?:\/\/|name@|English \(en\)|Asia\/Kolkata|Europe\/London)/;
 
 const PATTERNS = [
   // JSX text node: >Some text<  (needs a letter and 2+ chars; ignores {expressions})
-  { re: />\s*([A-Z][A-Za-z0-9 ,.'’&/()-]{2,}[A-Za-z0-9.!?:)])\s*</g, group: 1 },
+  { re: />\s*([A-Z][A-Za-z0-9 ,.'’&/()#$%*+:…\-]{2,}?)\s*(?=[<{])/g, group: 1 },
   // UI attributes with literal text
   { re: /\b(?:placeholder|title|aria-label|label|alt)="([A-Za-z][^"{}]{2,})"/g, group: 1 },
   // toast messages (plain and template literals)

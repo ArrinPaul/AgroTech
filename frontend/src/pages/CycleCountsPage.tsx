@@ -355,7 +355,7 @@ export default function CycleCountsPage() {
                 onChange={(e) => setWarehouseId(e.target.value)}
                 className="input"
               >
-                <option value="">Select {domain.terms.warehouse.toLowerCase()}...</option>
+                <option value="">{t("team.select")} {domain.terms.warehouse.toLowerCase()}...</option>
                 {warehouses.map((w) => <option key={w._id} value={w._id}>{w.name}</option>)}
               </select>
             </div>
@@ -375,7 +375,7 @@ export default function CycleCountsPage() {
 
           <div className="space-y-2 max-h-64 overflow-y-auto border border-[var(--border)] rounded-lg p-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Select {domain.terms.items} & {domain.terms.resources} to Count
+              {t("team.select")} {domain.terms.items} & {domain.terms.resources} to Count
             </p>
             {items.map((c) => {
               const key = `item:${c._id}`;

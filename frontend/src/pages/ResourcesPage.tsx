@@ -100,21 +100,21 @@ function ResourceForm({ initial, industry, suppliers, onSubmit, onClose }: {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor={`${uid}-f1`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Name *</label>
+        <label htmlFor={`${uid}-f1`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("resources.name")}</label>
         <input id={`${uid}-f1`} required value={form.name} onChange={(e) => set("name", e.target.value)}
           className={`input ${errors.name ? "input-error" : ""}`}
           placeholder={t("resources.eGNpkFertilizer")} />
         {errors.name && <p role="alert" className="mt-1 text-sm text-rose-600 dark:text-rose-400">{errors.name}</p>}
       </div>
       <div>
-        <label htmlFor={`${uid}-f2`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Type *</label>
+        <label htmlFor={`${uid}-f2`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("resources.type")}</label>
         <select id={`${uid}-f2`} value={form.type} onChange={(e) => set("type", e.target.value)}
           className="input">
           {domain.resourceTypes.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
       </div>
       <div>
-        <label htmlFor={`${uid}-f3`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Stock Quantity *</label>
+        <label htmlFor={`${uid}-f3`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("resources.stockQuantity")}</label>
         <input id={`${uid}-f3`} required type="number" min={0} value={form.stockQuantity} onChange={(e) => set("stockQuantity", e.target.value)}
           className={`input ${errors.stockQuantity ? "input-error" : ""}`}
           placeholder={t("resources.eG100")} />
@@ -138,7 +138,7 @@ function ResourceForm({ initial, industry, suppliers, onSubmit, onClose }: {
           <input id={`${uid}-bar`} value={form.barcode} onChange={(e) => set("barcode", e.target.value)} className="input font-mono" placeholder={t("items.scanOrEnterCode")} />
         </div>
         <div>
-          <label htmlFor={`${uid}-cost`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Unit Cost ($)</label>
+          <label htmlFor={`${uid}-cost`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("items.unitCost")}</label>
           <input id={`${uid}-cost`} type="number" min={0} step="0.01" value={form.unitCost} onChange={(e) => set("unitCost", e.target.value)} className="input" placeholder="0.00" />
         </div>
       </div>
@@ -177,7 +177,7 @@ function AdjustStockModal({ resource, onAdjust, onClose }: {
     <div className="space-y-4">
       <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{t("resources.currentStock")} <strong style={{ color: "var(--text-primary)" }}>{resource.stockQuantity}</strong> units</p>
       <div>
-        <label htmlFor={`${uid}-f4`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Adjustment (+ add / - deduct)</label>
+        <label htmlFor={`${uid}-f4`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("resources.adjustmentAddDeduct")}</label>
         <input id={`${uid}-f4`} type="number" value={delta} onChange={(e) => setDelta(e.target.value)}
           className="input" />
       </div>
@@ -251,7 +251,7 @@ function SuppliersModal({
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" placeholder={t("resources.contactEmail")} />
           <div className="flex gap-2">
             <input type="number" min={0} value={leadTime} onChange={(e) => setLeadTime(e.target.value)} className="input" placeholder={t("resources.leadDays")} />
-            <Button type="submit" variant="primary" disabled={saving || !name.trim()}>Add</Button>
+            <Button type="submit" variant="primary" disabled={saving || !name.trim()}>{t("resources.add")}</Button>
           </div>
           <div className="sm:col-span-3">
             <CustomFieldsInput defs={supplierFieldDefs} values={supplierCustomFields} onChange={setSupplierCustomFields} />
@@ -260,7 +260,7 @@ function SuppliersModal({
       )}
       <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md max-h-64 overflow-y-auto">
         {!suppliers ? (
-          <p className="p-4 text-xs text-[var(--text-muted)]">Loading suppliers…</p>
+          <p className="p-4 text-xs text-[var(--text-muted)]">{t("resources.loadingSuppliers")}</p>
         ) : suppliers.length === 0 ? (
           <p className="p-4 text-xs text-[var(--text-muted)]">{t("resources.noSuppliersYet")}</p>
         ) : (
@@ -347,7 +347,7 @@ function PurchaseOrdersModal({
       {suggestions && suggestions.length > 0 && (
         <div className="p-3 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 space-y-2">
           <p className="text-xs font-semibold text-amber-900 dark:text-amber-200">
-            Reorder Suggestions ({suggestions.length})
+            {t("resources.reorderSuggestions")} ({suggestions.length})
           </p>
           <div className="space-y-1.5">
             {suggestions.map((s) => (
@@ -382,7 +382,7 @@ function PurchaseOrdersModal({
       {canManage && (
         <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <select required value={resourceId} onChange={(e) => setResourceId(e.target.value)} className="input sm:col-span-2">
-            <option value="">Select resource to order…</option>
+            <option value="">{t("resources.selectResourceToOrder")}</option>
             {resources.map((r) => (
               <option key={r._id} value={r._id}>{r.name} (stock: {r.stockQuantity})</option>
             ))}
@@ -398,7 +398,7 @@ function PurchaseOrdersModal({
       )}
       <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-md max-h-64 overflow-y-auto">
         {!pos ? (
-          <p className="p-4 text-xs text-[var(--text-muted)]">Loading purchase orders…</p>
+          <p className="p-4 text-xs text-[var(--text-muted)]">{t("resources.loadingPurchaseOrders")}</p>
         ) : pos.length === 0 ? (
           <p className="p-4 text-xs text-[var(--text-muted)]">{t("resources.noPurchaseOrdersYet")}</p>
         ) : (
@@ -774,7 +774,7 @@ export default function ResourcesPage() {
                 ? "bg-[var(--accent)] text-white"
                 : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
             }`}>
-            ALL
+            {t("resources.all")}
           </button>
           {domain.resourceTypes.map((t) => (
             <button key={t.value} type="button" aria-pressed={typeFilter === t.value} onClick={() => setTypeFilter(t.value)}
@@ -845,7 +845,7 @@ export default function ResourcesPage() {
                     </div>
                     {r.supplierId && suppliers?.find((s) => s._id === r.supplierId) && (
                       <p className="text-[11px] font-normal text-[var(--text-muted)] pl-5 mt-0.5">
-                        Supplier: {suppliers.find((s) => s._id === r.supplierId)?.name}
+                        {t("resources.supplier")} {suppliers.find((s) => s._id === r.supplierId)?.name}
                       </p>
                     )}
                   </td>

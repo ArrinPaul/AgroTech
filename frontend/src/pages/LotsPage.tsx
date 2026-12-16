@@ -213,7 +213,7 @@ export default function LotsPage() {
             </h2>
           </div>
           <span className="text-xs text-[var(--text-muted)]">
-            Trace affected {domain.terms.warehouses.toLowerCase()}, bins, and {domain.terms.allocations.toLowerCase()}
+            {t("lots.traceAffected")} {domain.terms.warehouses.toLowerCase()}, bins, and {domain.terms.allocations.toLowerCase()}
           </span>
         </div>
 
@@ -256,7 +256,7 @@ export default function LotsPage() {
           <div className="space-y-3 pt-2 border-t border-[var(--border)]">
             {recallResults.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">
-                No lots matched {submittedLookup.mode === "lot" ? "lot" : "serial"} "{submittedLookup.query}".
+                {t("lots.noLotsMatched")} {submittedLookup.mode === "lot" ? "lot" : "serial"} "{submittedLookup.query}".
               </p>
             ) : (
               recallResults.map(({ lot, itemName, locations }) => (
@@ -274,12 +274,12 @@ export default function LotsPage() {
                       </span>
                     </div>
                     <span className="text-xs tabular-nums text-[var(--text-muted)]">
-                      Qty: {lot.quantity.toLocaleString()}
+                      {t("lots.qty")} {lot.quantity.toLocaleString()}
                     </span>
                   </div>
                   {lot.serialNumbers && lot.serialNumbers.length > 0 && (
                     <p className="text-[11px] font-mono text-[var(--text-muted)]">
-                      Serials: {lot.serialNumbers.join(", ")}
+                      {t("lots.serials2")} {lot.serialNumbers.join(", ")}
                     </p>
                   )}
                   {locations.length === 0 ? (
@@ -287,7 +287,7 @@ export default function LotsPage() {
                   ) : (
                     <div className="space-y-1">
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        Traced Locations ({locations.length})
+                        {t("lots.tracedLocations")} ({locations.length})
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {locations.map((loc) => (
@@ -357,9 +357,9 @@ export default function LotsPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                <th className="py-3 px-4">Lot #</th>
+                <th className="py-3 px-4">{t("lots.lot")}</th>
                 <th className="py-3 px-4">{domain.terms.item}</th>
-                <th className="py-3 px-4">Qty</th>
+                <th className="py-3 px-4">{t("salesOrders.qty")}</th>
                 <th className="py-3 px-4">{t("lots.serials")}</th>
                 <th className="py-3 px-4">{t("allocationDetail.location")}</th>
                 <th className="py-3 px-4">{t("lots.expiry")}</th>
@@ -455,7 +455,7 @@ export default function LotsPage() {
               onChange={(e) => setItemId(e.target.value)}
               className="input"
             >
-              <option value="">Select {domain.terms.item.toLowerCase()}...</option>
+              <option value="">{t("team.select")} {domain.terms.item.toLowerCase()}...</option>
               {items.map((c) => (
                 <option key={c._id} value={c._id}>{c.name}</option>
               ))}
@@ -465,7 +465,7 @@ export default function LotsPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor={`${uid}-lot`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Lot Number *
+                {t("lots.lotNumber2")}
               </label>
               <input
                 id={`${uid}-lot`}
@@ -478,7 +478,7 @@ export default function LotsPage() {
             </div>
             <div>
               <label htmlFor={`${uid}-qty`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Quantity *
+                {t("allocations.quantity")}
               </label>
               <input
                 id={`${uid}-qty`}

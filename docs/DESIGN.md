@@ -85,3 +85,17 @@ Implemented as Tailwind 4 `@theme` tokens and `:root` / `.dark` CSS custom prope
 
 - **Icons:** `lucide-react` exclusively (`16px` inline/button, `18px` nav, `20px` header). Never mix emoji glyphs or custom SVG shapes for UI icons.
 - **White-Label Config:** `frontend/src/config/brand.ts` centralizes `name`, `tagline`, `logoMark`, and optional `accentColor` override so clients can rebrand in one file.
+
+---
+
+## Localization
+
+All visible text goes through `react-i18next`. English is the source language and Hindi is the second locale.
+
+- **Files:** `frontend/src/i18n/locales/en.ts` and `hi.ts`. The Hindi file is typed against the English one, so a missing or extra key fails the type check, and `i18n.test.ts` also checks empty values and matching `{{placeholders}}`.
+- **Keys:** grouped by area (`nav`, `common`, `dashboard`, `account`, ...). Reuse a `common.*` key before adding a duplicate.
+- **Values in sentences:** use placeholders, never string concatenation (`t("lots.created", { number })`), because word order differs between languages.
+- **Labels in constants:** a module-level constant cannot call the hook, so use a getter that reads the active language when it is rendered: `get label() { return i18n.t("nav.items"); }`.
+- **Dates, numbers and currency:** use `formatDate`, `formatNumber` and `formatCurrency` from `frontend/src/i18n`.
+- **Ratchet:** `npm run i18n:check` counts hardcoded UI strings and fails if the count rises above `frontend/i18n-baseline.json` (now 0). It is a heuristic scan, so review new JSX by eye as well.
+- **Not translated on purpose:** messages thrown by the server (they stay English), the Agriculture preset terms in `frontend/src/config/domain.ts`, and the marketing landing page.

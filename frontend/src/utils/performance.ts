@@ -1,4 +1,4 @@
-// Performance optimization utilities for AgroTech platform
+// Performance optimization utilities for the StockLedger platform
 
 export interface PaginatedResult<T> {
   items: T[];

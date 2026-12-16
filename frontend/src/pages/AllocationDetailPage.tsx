@@ -28,7 +28,7 @@ export default function AllocationDetailPage() {
                 <GitMerge size={40} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
                 <p className="font-medium" style={{ color: "var(--text-muted)" }}>{domain.terms.allocation} not found</p>
                 <button onClick={() => navigate("/allocations")} className="text-sm hover:underline mt-2" style={{ color: "var(--brand-600)" }}>
-                    Back to {domain.terms.allocations}
+                    {t("allocationDetail.backTo")} {domain.terms.allocations}
                 </button>
             </div>
         );

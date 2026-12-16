@@ -101,10 +101,10 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor={`${uid}-item`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Select Item *</label>
+        <label htmlFor={`${uid}-item`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("allocations.selectItem")}</label>
         <select id={`${uid}-item`} required aria-invalid={!!errors.item} value={itemId} onChange={(e) => { setItemId(e.target.value); if (errors.item) setErrors(p => ({ ...p, item: "" })); }}
           className="input">
-          <option value="">Choose a item…</option>
+          <option value="">{t("allocations.chooseAItem")}</option>
           {items.map((c) => {
             const left = c.quantity - allocations.filter((a) => a.itemId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0);
             return <option key={c._id} value={c._id} disabled={left <= 0}>{c.name} ({left} of {c.quantity} unallocated, {c.status})</option>;
@@ -114,10 +114,10 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
       </div>
 
       <div>
-        <label htmlFor={`${uid}-wh`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Select Warehouse *</label>
+        <label htmlFor={`${uid}-wh`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("allocations.selectWarehouse")}</label>
         <select id={`${uid}-wh`} required aria-invalid={!!errors.warehouse} value={warehouseId} onChange={(e) => { setWarehouseId(e.target.value); if (errors.warehouse) setErrors(p => ({ ...p, warehouse: "" })); }}
           className="input">
-          <option value="">Choose a warehouse…</option>
+          <option value="">{t("allocations.chooseAWarehouse")}</option>
           {warehouses.map((w) => {
             const avail = w.totalCapacity - w.usedCapacity;
             const pct = w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0;
@@ -137,7 +137,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
       </div>
 
       <div>
-        <label htmlFor={`${uid}-qty`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Quantity *</label>
+        <label htmlFor={`${uid}-qty`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("allocations.quantity")}</label>
         <input id={`${uid}-qty`} aria-invalid={!!errors.quantity} required type="number" min={1} value={quantity} onChange={(e) => { setQuantity(e.target.value); if (errors.quantity) setErrors(p => ({ ...p, quantity: "" })); }}
           className={`input ${errors.quantity ? "input-error" : ""}`}
           placeholder={t("allocations.enterQuantityToAllocate")} />
@@ -145,7 +145,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
         {selectedItem && unallocated !== null && (
           <p className={`text-xs mt-1 ${itemQtyOk ? "" : "text-rose-600 dark:text-rose-400"}`} style={itemQtyOk ? { color: "var(--text-muted)" } : undefined}>
             {itemQtyOk
-              ? <>Unallocated {selectedItem.name}: <strong>{unallocated.toLocaleString()}</strong> units</>
+              ? <>{t("allocations.unallocated")} {selectedItem.name}: <strong>{unallocated.toLocaleString()}</strong> units</>
               : `Only ${unallocated} units of ${selectedItem.name} are left to allocate`}
           </p>
         )}
@@ -191,7 +191,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
                 {rc.ok ? <CheckCircle size={12} /> : <AlertTriangle size={12} />}
                 {rc.name}
               </span>
-              <span>Need {rc.needed} / Have {rc.available}</span>
+              <span>{t("allocations.need")} {rc.needed} / Have {rc.available}</span>
             </div>
           ))}
         </div>
@@ -199,7 +199,7 @@ function NewAllocationForm({ onClose }: { onClose: () => void }) {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor={`${uid}-batch`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>Batch / Lot # (optional)</label>
+          <label htmlFor={`${uid}-batch`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>{t("allocations.batchLotOptional")}</label>
           <input id={`${uid}-batch`} value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} className="input" placeholder={t("allocations.eGLot2026A")} />
         </div>
         <div>
@@ -309,10 +309,10 @@ function TransferForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <label htmlFor={`${uid}-from`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
-          Source Warehouse *
+          {t("allocations.sourceWarehouse")}
         </label>
         <select id={`${uid}-from`} required value={fromWarehouseId} onChange={(e) => { setFromWarehouseId(e.target.value); setItemId(""); }} className="input">
-          <option value="">Choose source…</option>
+          <option value="">{t("allocations.chooseSource")}</option>
           {warehouses.map((w) => (
             <option key={w._id} value={w._id}>{w.name} ({w.usedCapacity}/{w.totalCapacity} used)</option>
           ))}
@@ -321,10 +321,10 @@ function TransferForm({
 
       <div>
         <label htmlFor={`${uid}-item`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
-          Item to Transfer *
+          {t("allocations.itemToTransfer")}
         </label>
         <select id={`${uid}-item`} required value={itemId} onChange={(e) => setItemId(e.target.value)} className="input" disabled={!fromWarehouseId}>
-          <option value="">Choose item…</option>
+          <option value="">{t("allocations.chooseItem")}</option>
           {items
             .filter((c) => (availableByItem.get(c._id) ?? 0) > 0)
             .map((c) => (
@@ -335,10 +335,10 @@ function TransferForm({
 
       <div>
         <label htmlFor={`${uid}-to`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
-          Destination Warehouse *
+          {t("allocations.destinationWarehouse")}
         </label>
         <select id={`${uid}-to`} required value={toWarehouseId} onChange={(e) => setToWarehouseId(e.target.value)} className="input">
-          <option value="">Choose destination…</option>
+          <option value="">{t("allocations.chooseDestination")}</option>
           {warehouses
             .filter((w) => w._id !== fromWarehouseId)
             .map((w) => (
@@ -349,12 +349,12 @@ function TransferForm({
 
       <div>
         <label htmlFor={`${uid}-qty`} className="block text-[13px] font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
-          Quantity *
+          {t("allocations.quantity")}
         </label>
         <input id={`${uid}-qty`} required type="number" min={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} className="input" placeholder={t("allocations.eG50")} />
         {itemId && toWarehouseId && (
           <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
-            Available in source: {maxInSource.toLocaleString()} · Destination free capacity: {toFree.toLocaleString()}
+            {t("allocations.availableInSource")} {maxInSource.toLocaleString()} · Destination free capacity: {toFree.toLocaleString()}
           </p>
         )}
       </div>
@@ -552,7 +552,7 @@ export default function AllocationsPage() {
             </Button>
             <Button variant="primary" onClick={() => setCreateOpen(true)}>
               <Plus size={14} aria-hidden="true" />
-              New {domain.terms.allocation}
+              {t("allocations.new")} {domain.terms.allocation}
             </Button>
           </>
         }
@@ -575,7 +575,7 @@ export default function AllocationsPage() {
             tab === "transfers" ? "bg-[var(--accent)] text-white" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
           }`}
         >
-          Transfer Orders ({transfers?.length ?? 0})
+          {t("allocations.transferOrders")} ({transfers?.length ?? 0})
         </button>
       </div>
 
@@ -664,8 +664,8 @@ export default function AllocationsPage() {
           onChange={(e) => setSortBy(e.target.value as "newest" | "fefo")}
           className="input w-full sm:w-52"
         >
-          <option value="newest">Sort: Newest First</option>
-          <option value="fefo">Sort: FEFO (Earliest Expiry)</option>
+          <option value="newest">{t("allocations.sortNewestFirst")}</option>
+          <option value="fefo">{t("allocations.sortFefoEarliestExpiry")}</option>
         </select>
       </div>
 
@@ -717,7 +717,7 @@ export default function AllocationsPage() {
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                       {a.binId && allBins?.find((b) => b._id === a.binId) && (
                         <span className="px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] font-mono text-[10px] text-[var(--accent-text)]">
-                          Bin {allBins.find((b) => b._id === a.binId)?.code}
+                          {t("allocations.bin")} {allBins.find((b) => b._id === a.binId)?.code}
                         </span>
                       )}
                       {a.batchNumber && (
@@ -733,7 +733,7 @@ export default function AllocationsPage() {
                               ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
                               : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
                         }`}>
-                          Exp {new Date(a.expiresAt).toLocaleDateString()}
+                          {t("allocations.exp")} {new Date(a.expiresAt).toLocaleDateString()}
                         </span>
                       )}
                     </div>

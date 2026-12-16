@@ -743,9 +743,9 @@ export default function DashboardPage() {
                   className="input text-xs ml-2 w-48 py-1"
                 >
                   <option value="org">{t("dashboard.organizationDefault")}</option>
-                  <option value="role:ADMIN">Role: ADMIN</option>
-                  <option value="role:MANAGER">Role: MANAGER</option>
-                  <option value="role:OPERATOR">Role: OPERATOR</option>
+                  <option value="role:ADMIN">{t("dashboard.roleAdmin")}</option>
+                  <option value="role:MANAGER">{t("dashboard.roleManager")}</option>
+                  <option value="role:OPERATOR">{t("dashboard.roleOperator")}</option>
                   <option value="user">{t("dashboard.myPersonalLayout")}</option>
                 </select>
               </label>

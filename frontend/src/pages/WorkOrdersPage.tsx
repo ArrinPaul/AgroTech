@@ -203,7 +203,7 @@ export default function WorkOrdersPage() {
             onChange={(e) => setBomItemId(e.target.value)}
             className="input text-xs w-64"
           >
-            <option value="">Select {domain.terms.item.toLowerCase()} to inspect BOM...</option>
+            <option value="">{t("team.select")} {domain.terms.item.toLowerCase()} to inspect BOM...</option>
             {items.map((c) => (
               <option key={c._id} value={c._id}>{c.name}</option>
             ))}
@@ -213,7 +213,7 @@ export default function WorkOrdersPage() {
         {bomItemId && bom !== undefined && (
           bom.components.length === 0 ? (
             <p className="text-xs text-[var(--text-muted)]">
-              No {domain.terms.resources.toLowerCase()} linked in the BOM for this {domain.terms.item.toLowerCase()}. Link components from the {domain.terms.items} page.
+              {t("workOrders.no")} {domain.terms.resources.toLowerCase()} linked in the BOM for this {domain.terms.item.toLowerCase()}. Link components from the {domain.terms.items} page.
             </p>
           ) : (
             <div className="space-y-3">
@@ -222,7 +222,7 @@ export default function WorkOrdersPage() {
                   {bom.components.length} component{bom.components.length === 1 ? "" : "s"} required per unit
                 </span>
                 <span className="font-semibold text-[var(--text-primary)]">
-                  Max Producible Units:{" "}
+                  {t("workOrders.maxProducibleUnits")}{" "}
                   <span className="tabular-nums" style={{ color: "var(--accent)" }}>
                     {bom.maxProducibleUnits !== null ? bom.maxProducibleUnits.toLocaleString() : "—"}
                   </span>
@@ -307,8 +307,8 @@ export default function WorkOrdersPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                <th className="py-3 px-4">Order #</th>
-                <th className="py-3 px-4">Output {domain.terms.item}</th>
+                <th className="py-3 px-4">{t("salesOrders.order")}</th>
+                <th className="py-3 px-4">{t("workOrders.output2")} {domain.terms.item}</th>
                 <th className="py-3 px-4 text-right">{t("workOrders.target")}</th>
                 <th className="py-3 px-4 text-right">{t("workOrders.produced")}</th>
                 <th className="py-3 px-4">{domain.terms.warehouse}</th>
@@ -398,7 +398,7 @@ export default function WorkOrdersPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor={`${uid}-wo-num`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Work Order # *
+                {t("workOrders.workOrder")}
               </label>
               <input
                 id={`${uid}-wo-num`}
@@ -411,7 +411,7 @@ export default function WorkOrdersPage() {
             </div>
             <div>
               <label htmlFor={`${uid}-wo-qty`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Target Quantity *
+                {t("workOrders.targetQuantity")}
               </label>
               <input
                 id={`${uid}-wo-qty`}
@@ -429,7 +429,7 @@ export default function WorkOrdersPage() {
 
           <div>
             <label htmlFor={`${uid}-wo-item`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-              Output {domain.terms.item} *
+              {t("workOrders.output2")} {domain.terms.item} *
             </label>
             <select
               id={`${uid}-wo-item`}
@@ -438,7 +438,7 @@ export default function WorkOrdersPage() {
               onChange={(e) => setOutputItemId(e.target.value)}
               className="input"
             >
-              <option value="">Select {domain.terms.item.toLowerCase()}...</option>
+              <option value="">{t("team.select")} {domain.terms.item.toLowerCase()}...</option>
               {items.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
             </select>
           </div>
@@ -446,7 +446,7 @@ export default function WorkOrdersPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor={`${uid}-wo-wh`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Destination {domain.terms.warehouse}
+                {t("workOrders.destination")} {domain.terms.warehouse}
               </label>
               <select
                 id={`${uid}-wo-wh`}
@@ -502,7 +502,7 @@ export default function WorkOrdersPage() {
             </p>
             <div>
               <label htmlFor={`${uid}-prod-qty`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
-                Produced Quantity *
+                {t("workOrders.producedQuantity")}
               </label>
               <input
                 id={`${uid}-prod-qty`}
