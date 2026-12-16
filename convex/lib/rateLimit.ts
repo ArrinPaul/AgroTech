@@ -32,7 +32,11 @@ export function rateLimitKey(operation: string, userId: Id<"users">): string {
 
 export async function enforceRateLimit(ctx: MutationCtx, userId: Id<"users">, operation: string): Promise<void> {
   const config = RATE_LIMITS[operation] ?? DEFAULT_RATE_LIMIT;
-  const key = rateLimitKey(operation, userId);
+  await enforceKeyedRateLimit(ctx, rateLimitKey(operation, userId), config);
+}
+
+/** Rate limit on an arbitrary key (for example a caller's IP on a public endpoint). */
+export async function enforceKeyedRateLimit(ctx: MutationCtx, key: string, config: RateLimitConfig): Promise<void> {
   const now = Date.now();
 
   const existing = await ctx.db

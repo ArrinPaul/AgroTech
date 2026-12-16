@@ -19,6 +19,7 @@ import type * as authInternal from "../authInternal.js";
 import type * as invites from "../invites.js";
 import type * as invitesInternal from "../invitesInternal.js";
 import type * as barcodes from "../barcodes.js";
+import type * as contact from "../contact.js";
 import type * as crons from "../crons.js";
 import type * as customFields from "../customFields.js";
 import type * as cycleCounts from "../cycleCounts.js";
@@ -75,6 +76,7 @@ declare const fullApi: ApiFromModules<{
   invites: typeof invites;
   invitesInternal: typeof invitesInternal;
   barcodes: typeof barcodes;
+  contact: typeof contact;
   crons: typeof crons;
   customFields: typeof customFields;
   cycleCounts: typeof cycleCounts;

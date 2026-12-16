@@ -154,15 +154,37 @@ contact='''
 <div class="wrap"><div class="pagehead"><span class="eyebrow">Early access</span><h1>Tell us about your stockroom.</h1>
 <p class="lead">A few lines is plenty. We would like to know what you store and what goes wrong with it now.</p></div>
 <div class="contact">
-<!-- TODO before launch: point this form at a real endpoint (or a mailto: address). It does not send anything yet. -->
-<form action="#" method="post" onsubmit="return false">
- <label for="name">Your name</label><input id="name" name="name" autocomplete="name" required>
- <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required>
+<form id="contact-form" method="post" novalidate>
+ <label for="name">Your name</label><input id="name" name="name" autocomplete="name" required maxlength="100">
+ <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="200">
  <label for="kind">What do you store?</label>
  <select id="kind" name="kind"><option>General goods</option><option>Food or cold storage</option><option>Parts and components</option><option>Something else</option></select>
- <label for="msg">How do you track it today?</label><textarea id="msg" name="msg"></textarea>
+ <label for="msg">How do you track it today?</label><textarea id="msg" name="message" required minlength="10" maxlength="4000"></textarea>
+ <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
  <button class="btn" type="submit">Send request</button>
+ <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
 </form>
+<script>
+(function(){
+ var f=document.getElementById('contact-form'),st=document.getElementById('form-status'),url="__CONTACT_ENDPOINT__";
+ f.addEventListener('submit',function(e){
+  e.preventDefault();
+  if(!f.checkValidity()){f.reportValidity();return}
+  if(!url){st.className='form-status err';st.textContent='The form is not connected yet. Please try again later.';return}
+  var b=f.querySelector('button');b.disabled=true;st.className='form-status';st.textContent='Sending…';
+  var d={};new FormData(f).forEach(function(v,k){d[k]=v});
+  var ac=new AbortController(),to=setTimeout(function(){ac.abort()},10000);
+  fetch(url,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
+   .then(function(r){return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok,j:j}})})
+   .then(function(x){
+     if(x.ok){f.reset();st.className='form-status ok';st.textContent='Thank you. We will reply by email soon.'}
+     else{st.className='form-status err';st.textContent=x.j.error||'Something went wrong. Please try again.'}
+   })
+   .catch(function(){st.className='form-status err';st.textContent='Could not reach the server. Please try again.'})
+   .then(function(){clearTimeout(to);b.disabled=false});
+ });
+})();
+</script>
 <div><span class="eyebrow">What happens next</span>
 <ol class="steps">
  <li><b>01</b>You tell us about your stockroom.</li>
@@ -179,4 +201,16 @@ contact='''
 <details><summary>What does it cost?</summary><p>Pricing is not set yet. We will talk about it with you during early access.</p></details>
 </section></div>
 '''
+# The form posts to the Convex HTTP route /contact. The endpoint is derived from the
+# app's VITE_CONVEX_URL (.convex.cloud -> .convex.site) or CONTACT_ENDPOINT; empty means "not connected".
+import os, re
+def _endpoint():
+    if os.environ.get("CONTACT_ENDPOINT"): return os.environ["CONTACT_ENDPOINT"]
+    try:
+        env=open(os.path.join(os.path.dirname(__file__),"..","frontend",".env.local"),encoding="utf8").read()
+        m=re.search(r"^VITE_CONVEX_URL=(\S+)",env,re.M)
+        if m and m.group(1).endswith(".convex.cloud"): return m.group(1)[:-len(".convex.cloud")]+".convex.site/contact"
+    except OSError: pass
+    return ""
+contact=contact.replace("__CONTACT_ENDPOINT__",_endpoint())
 page("contact.html","Contact — StockLedger",contact,"Request early access to StockLedger.")

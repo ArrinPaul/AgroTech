@@ -344,6 +344,16 @@ export default defineSchema({
     .index("by_organization", ["organizationId"])
     .index("by_status", ["organizationId", "status"]),
 
+  // Messages from the public marketing-site contact form. Global (no organization:
+  // the sender is not signed in), so it is on the tenancy allowlist.
+  contactMessages: defineTable({
+    name: v.string(),
+    email: v.string(),
+    kind: v.optional(v.string()),
+    message: v.string(),
+    createdAt: v.number(),
+  }).index("by_created", ["createdAt"]),
+
   // Rate limiting table
   rateLimits: defineTable({
     key: v.string(),

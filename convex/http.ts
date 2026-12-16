@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { httpRouter } from "convex/server";
+import { ConvexError } from "convex/values";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { publicJwks } from "./lib/jwt";
@@ -79,6 +80,55 @@ http.route({
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
+  }),
+});
+
+// Public contact form (marketing site). Set CONTACT_ALLOWED_ORIGIN to the site's
+// origin in production; it falls back to "*" because the route only stores a message.
+function contactHeaders() {
+  return {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": process.env.CONTACT_ALLOWED_ORIGIN || "*",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+  };
+}
+
+http.route({
+  path: "/contact",
+  method: "OPTIONS",
+  handler: httpAction(async () => new Response(null, { status: 204, headers: contactHeaders() })),
+});
+
+http.route({
+  path: "/contact",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const reply = (status: number, body: Record<string, unknown>) =>
+      new Response(JSON.stringify(body), { status, headers: contactHeaders() });
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return reply(400, { error: "Invalid request." });
+    }
+    // Honeypot: real visitors never fill the hidden "website" field. Pretend success.
+    if (typeof body.website === "string" && body.website.trim() !== "") return reply(200, { ok: true });
+    const text = (x: unknown) => (typeof x === "string" ? x : "");
+    const caller = (request.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim() || "unknown";
+    try {
+      await ctx.runMutation(internal.contact.submit, {
+        name: text(body.name),
+        email: text(body.email),
+        kind: text(body.kind) || undefined,
+        message: text(body.message),
+        caller,
+      });
+      return reply(200, { ok: true });
+    } catch (err) {
+      const msg = err instanceof ConvexError && typeof err.data === "string" ? err.data : "Something went wrong. Please try again.";
+      return reply(err instanceof ConvexError ? 400 : 500, { error: msg });
+    }
   }),
 });
 

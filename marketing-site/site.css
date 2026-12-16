@@ -182,3 +182,10 @@ input:user-invalid,textarea:user-invalid{border-color:var(--red)}
  .faq summary{font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){.js .rv,.js .feat,.js .split>*,.js .who>div,.js .also>div{opacity:1;transform:none;transition:none}.btn:hover,.sheet:hover{transform:none}}
+
+/* contact form */
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.form-status{font:600 14px var(--mono);margin-top:14px;min-height:20px}
+.form-status.ok{color:#2B6E57}.form-status.err{color:var(--red)}
+html[data-theme=dark] .form-status.ok{color:#7FD3AE}
+.btn:disabled{opacity:.6;cursor:wait}
