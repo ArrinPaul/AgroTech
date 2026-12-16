@@ -21,7 +21,7 @@ export default function ResourceStockChart({ data }: { data: ResourceData[] }) {
               key={i}
               fill={
                 entry.stock === 0
-                  ? "var(--chart-5)"
+                  ? "var(--chart-danger)"
                   : entry.stock < 50
                     ? "var(--chart-3)"
                     : "var(--chart-1)"

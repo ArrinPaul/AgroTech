@@ -4,9 +4,14 @@ import {
 
 const STATUS_COLORS: Record<string, string> = {
   PLANTED: "var(--chart-1)",
-  GROWING: "var(--chart-2)",
+  GROWING: "var(--chart-4)",
   HARVESTED: "var(--chart-3)",
   STORED: "var(--chart-4)",
+  INBOUND: "var(--chart-5)",
+  IN_PROGRESS: "var(--chart-3)",
+  READY: "var(--chart-1)",
+  DISPATCHED: "var(--text-muted)",
+  QA_HOLD: "var(--chart-danger)",
 };
 
 interface ItemStatusData {

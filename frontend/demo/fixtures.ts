@@ -1,0 +1,48 @@
+const day = 86_400_000;
+const now = Date.now();
+const ORG = "org1";
+
+export const user = { _id: "u1", email: "asha@demo.example", name: "Asha Verma", role: "ADMIN", organizationId: ORG, createdAt: now - 90 * day };
+export const organization = { _id: ORG, name: "Verma Traders", industry: "GENERAL", capacityWarningPct: 75, capacityCriticalPct: 90, valuationMethod: "FIFO", createdAt: now - 90 * day };
+
+export const warehouses = [
+  { _id: "w1", name: "Bay A", location: "Pune, main yard", totalCapacity: 240, usedCapacity: 148, organizationId: ORG, createdAt: now - 80 * day },
+  { _id: "w2", name: "Bay B", location: "Pune, main yard", totalCapacity: 240, usedCapacity: 240, organizationId: ORG, createdAt: now - 80 * day },
+  { _id: "w3", name: "Cold room", location: "Pune, rear block", totalCapacity: 100, usedCapacity: 38, organizationId: ORG, createdAt: now - 60 * day },
+];
+
+const names = ["Bearing 6204", "Hydraulic hose 2m", "Cable ties 300mm", "Pallet wrap 500mm", "Gasket kit G-12", "Safety gloves M", "Label roll 100x50", "Oil filter OF-77", "Brake pad set", "Packing tape 48mm"];
+const statuses = ["STORED", "STORED", "INBOUND", "READY", "QA_HOLD", "STORED", "DISPATCHED", "STORED", "READY", "STORED"];
+export const items = names.map((name, i) => ({
+  _id: `i${i}`, name, sku: `SKU-${1040 + i}`, category: ["Parts", "Packaging", "Safety"][i % 3], unit: "pcs", unitCost: 40 + i * 13,
+  quantity: [420, 12, 0, 88, 30, 260, 15, 74, 9, 150][i], status: statuses[i], organizationId: ORG, createdAt: now - (60 - i * 4) * day,
+}));
+
+export const resources = [
+  { _id: "r1", name: "Steel stock 12mm", type: "RAW_MATERIAL", stockQuantity: 320, unit: "kg", unitCost: 62, minStockThreshold: 100, reorderQuantity: 200, organizationId: ORG },
+  { _id: "r2", name: "Packaging film", type: "PACKAGING", stockQuantity: 14, unit: "rolls", unitCost: 410, minStockThreshold: 20, reorderQuantity: 40, organizationId: ORG },
+  { _id: "r3", name: "Cutting oil", type: "CONSUMABLE", stockQuantity: 45, unit: "L", unitCost: 150, minStockThreshold: 30, reorderQuantity: 60, organizationId: ORG },
+];
+export const itemResources = [{ _id: "ir1", itemId: "i0", resourceId: "r1", requiredQuantity: 2 }];
+
+export const allocations = items.slice(0, 6).map((it, i) => ({
+  _id: `a${i}`, itemId: it._id, warehouseId: warehouses[i % 3]._id, allocatedQuantity: 20 + i * 11, batchNumber: `B-${200 + i}`, createdBy: "u1",
+  organizationId: ORG, createdAt: now - i * day, itemName: it.name, warehouseName: warehouses[i % 3].name, createdByName: "Asha Verma",
+}));
+
+export const auditLogs = ["created item", "allocated stock", "adjusted count", "approved count", "invited member", "updated warehouse"].map((action, i) => ({
+  _id: `l${i}`, action, entityType: ["item", "allocation", "count", "count", "user", "warehouse"][i], entityId: `x${i}`, performedBy: "u1", performedByName: "Asha Verma", timestamp: now - i * 3_600_000 * 5,
+}));
+
+export const byFunction: Record<string, unknown> = {
+  "auth:getCurrentUser": user,
+  "organizations:listOrganizations": [{ ...organization, role: "ADMIN" }],
+  "organizations:getOrganization": organization,
+  "warehouses:listWarehouses": warehouses,
+  "items:listItems": items,
+  "resources:listResources": resources,
+  "resources:listItemResources": itemResources,
+  "allocations:listAllocations": allocations,
+  "auditLogs:listAuditLogs": auditLogs,
+  "users:listUsers": [user, { _id: "u2", email: "ravi@demo.example", name: "Ravi Nair", role: "MANAGER", organizationId: ORG, createdAt: now - 40 * day }, { _id: "u3", email: "meera@demo.example", name: "Meera Shah", role: "OPERATOR", organizationId: ORG, createdAt: now - 12 * day }],
+};

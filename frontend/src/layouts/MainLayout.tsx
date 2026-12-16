@@ -231,41 +231,9 @@ export default function MainLayout() {
         </nav>
 
         {/* Footer */}
-        <div className="p-3 space-y-1">
-          <button
-            type="button"
-            onClick={() => setAppLocale(i18n.language === "hi" ? "en" : "hi")}
-            aria-label={t("common.language")}
-            className={`flex items-center gap-2.5 w-full px-2.5 py-2 text-xs font-medium rounded-md transition-colors hover:bg-white/5 ${
- !expanded ? "justify-center" : ""
-            }`}
-            style={{ color: "var(--rail-text-muted)" }}
-          >
-            <Globe size={15} aria-hidden="true" />
-            {expanded && (
-              <span>{((i18n.language as SupportedLocale) === "hi" ? "हिन्दी (HI)" : "English (EN)")}</span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className={`flex items-center gap-2.5 w-full px-2.5 py-2 text-xs font-medium rounded-md transition-colors hover:bg-white/5 ${
- !expanded ? "justify-center" : ""
-            }`}
-            style={{ color: "var(--rail-text-muted)" }}
-          >
-            {theme === "dark" ? (
-              <Sun size={15} aria-hidden="true" />
-            ) : (
-              <Moon size={15} aria-hidden="true" />
-            )}
-            {expanded && <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>}
-          </button>
-
+        <div className="p-3 space-y-2">
           {expanded ? (
-            <div className="flex items-center gap-2.5 px-2.5 py-2 mt-1 rounded-lg" style={{ background: "var(--rail-surface)" }}>
+            <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg" style={{ background: "var(--rail-surface)" }}>
               <div
                 className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-semibold"
                 style={{ background: "var(--rail-active-bg)", color: "var(--rail-active-text)" }}
@@ -283,11 +251,7 @@ export default function MainLayout() {
                   {userName}
                 </Link>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                    style={{ backgroundColor: dotColor }}
-                    aria-hidden="true"
-                  />
+                  <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: dotColor }} aria-hidden="true" />
                   <span className="text-[11px] capitalize" style={{ color: "var(--rail-text-muted)" }}>
                     {userRole.toLowerCase()}
                   </span>
@@ -306,17 +270,40 @@ export default function MainLayout() {
             </div>
           )}
 
-          {expanded && (
+          <div className={`flex gap-1 ${expanded ? "" : "flex-col items-center"}`}>
+            <button
+              type="button"
+              onClick={() => setAppLocale(i18n.language === "hi" ? "en" : "hi")}
+              aria-label={t("common.language")}
+              title={(i18n.language as SupportedLocale) === "hi" ? "हिन्दी (HI)" : "English (EN)"}
+              className="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-[11px] font-semibold rounded-md transition-colors hover:bg-white/10"
+              style={{ color: "var(--rail-text-muted)" }}
+            >
+              <Globe size={15} aria-hidden="true" />
+              {expanded && <span>{(i18n.language as SupportedLocale) === "hi" ? "HI" : "EN"}</span>}
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={theme === "dark" ? "Light mode" : "Dark mode"}
+              className="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-[11px] font-semibold rounded-md transition-colors hover:bg-white/10"
+              style={{ color: "var(--rail-text-muted)" }}
+            >
+              {theme === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+              {expanded && <span>{theme === "dark" ? "Light" : "Dark"}</span>}
+            </button>
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-2.5 w-full px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger-text)]"
+              aria-label={t("common.signOut")}
+              title={t("common.signOut")}
+              className="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-[11px] font-semibold rounded-md transition-colors hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger-text)]"
               style={{ color: "var(--rail-text-muted)" }}
             >
               <LogOut size={15} aria-hidden="true" />
-              <span>{t("common.signOut")}</span>
             </button>
-          )}
+          </div>
         </div>
       </>
     );

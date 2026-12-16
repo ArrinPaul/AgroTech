@@ -96,6 +96,7 @@
   --chart-3: #F2B84B;
   --chart-4: #2B6E57;
   --chart-5: #2A5F7E;
+  --chart-danger: #C8442B;
   --chart-grid: #E3DABF;
   --chart-track: #E9E0C6;
 
@@ -182,6 +183,7 @@
   --chart-3: #F2B84B;
   --chart-4: #7FD3AE;
   --chart-5: #8FC4DE;
+  --chart-danger: #E0644A;
   --chart-grid: #302F2B;
   --chart-track: #2A2926;
 
@@ -251,7 +253,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
   background: var(--surface);
   border: 2px solid var(--edge);
   border-radius: var(--radius-md);
-  box-shadow: 4px 4px 0 var(--edge-shadow);
+  box-shadow: 3px 3px 0 var(--edge-shadow);
   transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
 }
 .card-hover:hover {
@@ -282,6 +284,11 @@ label { font-family: var(--font-mono); letter-spacing: 0.05em; }
 @keyframes riseIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .table-row { cursor: default; }
 tbody tr:hover td { background: var(--surface-hover); }
+
+/* Header actions: one clear primary, the rest quiet */
+.page-actions .btn-secondary { font-size: 0.75rem; padding: 0.4rem 0.7rem; border-width: 1px; box-shadow: none; }
+.page-actions .btn-secondary:hover:not(:disabled) { box-shadow: none; transform: none; }
+.page-actions .btn-primary { padding: 0.55rem 1.1rem; }
 
 /* ── Buttons ───────────────────────────────────────────────────── */
 .btn {
@@ -395,9 +402,9 @@ tbody tr:hover td { background: var(--surface-hover); }
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.4rem 0.75rem;
   border-radius: var(--radius-sm);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--rail-text-muted);
   font-family: var(--font-mono);

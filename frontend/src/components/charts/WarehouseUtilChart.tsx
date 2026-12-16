@@ -4,7 +4,7 @@ import {
 } from "recharts";
 
 const UTIL_COLOR = (pct: number) =>
-  pct > 95 ? "var(--chart-5)" : pct > 80 ? "var(--chart-3)" : "var(--chart-1)";
+  pct > 95 ? "var(--chart-danger)" : pct > 80 ? "var(--chart-3)" : "var(--chart-1)";
 
 interface WarehouseUtilData {
   name: string;
@@ -34,7 +34,7 @@ export default function WarehouseUtilChart({ data }: { data: WarehouseUtilData[]
       <div className="flex items-center justify-center gap-4 text-[11px] text-[var(--text-muted)]">
         <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-1)" }} />Normal (&le;80%)</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-3)" }} />High (81–95%)</span>
-        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-5)" }} />Critical (&gt;95%)</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-danger)" }} />Critical (&gt;95%)</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-track)" }} />{t("charts.freeCapacity")}</span>
       </div>
     </div>
